@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-tmp=$(mktemp -d /tmp/wh-stage-ci.XXXXXX)
+node_modules/.bin/tsx scripts/test_wuhan_scoring_db.ts
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/wh-stage-ci.XXXXXX")
 pg=/usr/lib/postgresql/18/bin
 api=""
 trap 'if [[ -n "$api" ]]; then kill "$api" >/dev/null 2>&1 || true; wait "$api" >/dev/null 2>&1 || true; fi; "$pg/pg_ctl" -D "$tmp/db" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
@@ -17,6 +18,26 @@ psql -h 127.0.0.1 -p "$port" -d wuhan_stage_ci -v ON_ERROR_STOP=1 -q -c 'CREATE 
 for f in wuhan_research_report_archive wuhan_research_report_erasure wuhan_research_attempt_ticket wuhan_research_strict_archive wuhan_research_scoring_queue wuhan_research_scoring_stage wuhan_research_scoring_runtime; do
  psql -h 127.0.0.1 -p "$port" -d wuhan_stage_ci -v ON_ERROR_STOP=1 -q -f "ops/db/drafts/$f.sql"
 done
+psql -h 127.0.0.1 -p "$port" -d wuhan_stage_ci -v ON_ERROR_STOP=1 -q <<'SQL'
+CREATE ROLE wuhan_scoring_ingress NOLOGIN;
+CREATE ROLE wuhan_scoring_worker NOLOGIN;
+CREATE ROLE wuhan_scoring_archive NOLOGIN;
+CREATE ROLE wuhan_scoring_reader NOLOGIN;
+SQL
+for f in wuhan_research_scoring_roles wuhan_research_scoring_identity; do
+ psql -h 127.0.0.1 -p "$port" -d wuhan_stage_ci -v ON_ERROR_STOP=1 -q -f "ops/db/drafts/$f.sql"
+done
+psql -h 127.0.0.1 -p "$port" -d wuhan_stage_ci -v ON_ERROR_STOP=1 -q <<'SQL'
+REVOKE CONNECT ON DATABASE wuhan_stage_ci FROM PUBLIC;
+GRANT CONNECT ON DATABASE wuhan_stage_ci TO CURRENT_USER;
+GRANT wuhan_scoring_ingress_runtime,wuhan_scoring_worker_runtime,wuhan_scoring_archive_runtime,wuhan_scoring_reader_runtime TO CURRENT_USER;
+SQL
+export WUHAN_STAGE_INGRESS_DB="postgres://$(id -un):$pw@127.0.0.1:$port/wuhan_stage_ci?options=-c%20role%3Dwuhan_scoring_ingress_runtime"
+export WUHAN_STAGE_WORKER_DB="postgres://$(id -un):$pw@127.0.0.1:$port/wuhan_stage_ci?options=-c%20role%3Dwuhan_scoring_worker_runtime"
+export WUHAN_STAGE_ARCHIVE_DB="postgres://$(id -un):$pw@127.0.0.1:$port/wuhan_stage_ci?options=-c%20role%3Dwuhan_scoring_archive_runtime"
+export WUHAN_STAGE_READER_DB="postgres://$(id -un):$pw@127.0.0.1:$port/wuhan_stage_ci?options=-c%20role%3Dwuhan_scoring_reader_runtime"
+export SOCTHINK_WUHAN_SCORING_DATABASE_URL="$WUHAN_STAGE_INGRESS_DB"
+export SOCTHINK_WUHAN_SCORING_READER_DATABASE_URL="$WUHAN_STAGE_READER_DB"
 node_modules/.bin/tsx scripts/test_wuhan_scoring_stage.ts
 
 if [[ "${WUHAN_R92_REAL_WORKER:-0}" == "1" || "${WUHAN_R92_ROUTES:-0}" == "1" ]]; then
@@ -40,7 +61,7 @@ if [[ "${WUHAN_R92_REAL_WORKER:-0}" == "1" ]]; then
  cargo build --manifest-path backend/socthink-core/Cargo.toml --locked --offline --bin socthink-commerce-api >/dev/null
  if [[ "${WUHAN_R94_ARCHIVE:-0}" == "1" ]]; then
   export SOCTHINK_WUHAN_PRIVATE_ARCHIVE=1 SOCTHINK_WUHAN_ARCHIVE_MODE=test
-  export SOCTHINK_WUHAN_ARCHIVE_DATABASE_URL="$WUHAN_STAGE_TEST_DB" SOCTHINK_WUHAN_ARCHIVE_BIND="$SOCTHINK_COMMERCE_BIND"
+  export SOCTHINK_WUHAN_ARCHIVE_DATABASE_URL="$WUHAN_STAGE_ARCHIVE_DB" SOCTHINK_WUHAN_ARCHIVE_BIND="$SOCTHINK_COMMERCE_BIND"
   export SOCTHINK_WUHAN_ARCHIVE_KEY_FILE="$tmp/archive-key"
   printf '%s' "$SOCTHINK_RESEARCH_ARCHIVE_KEY" > "$SOCTHINK_WUHAN_ARCHIVE_KEY_FILE";chmod 600 "$SOCTHINK_WUHAN_ARCHIVE_KEY_FILE"
   cargo build --manifest-path backend/socthink-core/Cargo.toml --locked --offline --bin wuhan_archive_api >/dev/null

@@ -5,7 +5,7 @@ import {runScoringWorkerOnce} from "../src/lib/wuhan-scoring-worker";
 import {createHmac} from "node:crypto";
 function secret(name:string){
  const fd=openSync(process.env[name]||"",constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
- try{const st=fstatSync(fd);if(!st.isFile()||st.size>4096||(st.mode&0o077)!==0)throw Error("private credential required");return readFileSync(fd,"utf8").trim()}finally{closeSync(fd)}
+ try{const st=fstatSync(fd);if(!st.isFile()||(typeof process.getuid!=="function"||st.uid!==process.getuid())||st.nlink!==1||st.size>4096||(st.mode&0o077)!==0||(st.mode&0o400)===0)throw Error("private credential required");return readFileSync(fd,"utf8").trim()}finally{closeSync(fd)}
 }
 function key(name:string){const k=secret(name);if(!/^[a-f0-9]{64}$/.test(k))throw Error("invalid credential");return Buffer.from(k,"hex")}
 function localOrigin(value:string|undefined){if(!value||!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(value))throw Error("local origin required");return value}

@@ -1,4 +1,4 @@
--- Execute as owner of an independent scoring schema. Roles precreated NOLOGIN.
+-- Least-privilege groups plus distinct NOLOGIN runtime identities.
 BEGIN;
 REVOKE ALL ON SCHEMA exam_access_draft FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA exam_access_draft FROM PUBLIC;
@@ -20,4 +20,27 @@ GRANT EXECUTE ON FUNCTION exam_access_draft.inspect_research_attempt_access(text
  exam_access_draft.complete_research_scoring(text,text,uuid,text,jsonb) TO wuhan_scoring_archive;
 GRANT EXECUTE ON FUNCTION exam_access_draft.read_research_report(text,text),
  exam_access_draft.read_research_scoring(text,text) TO wuhan_scoring_reader;
+DO $$
+DECLARE role_name text;
+BEGIN
+ FOREACH role_name IN ARRAY ARRAY[
+  'wuhan_scoring_ingress_runtime',
+  'wuhan_scoring_worker_runtime',
+  'wuhan_scoring_archive_runtime',
+  'wuhan_scoring_reader_runtime'
+ ] LOOP
+  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=role_name) THEN
+   EXECUTE format('CREATE ROLE %I NOLOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',role_name);
+  END IF;
+ END LOOP;
+END $$;
+GRANT wuhan_scoring_ingress TO wuhan_scoring_ingress_runtime;
+GRANT wuhan_scoring_worker TO wuhan_scoring_worker_runtime;
+GRANT wuhan_scoring_archive TO wuhan_scoring_archive_runtime;
+GRANT wuhan_scoring_reader TO wuhan_scoring_reader_runtime;
+GRANT USAGE ON SCHEMA exam_access_draft TO wuhan_scoring_ingress_runtime,wuhan_scoring_worker_runtime,wuhan_scoring_archive_runtime,wuhan_scoring_reader_runtime;
+DO $$
+BEGIN
+ EXECUTE format('GRANT CONNECT ON DATABASE %I TO wuhan_scoring_ingress_runtime,wuhan_scoring_worker_runtime,wuhan_scoring_archive_runtime,wuhan_scoring_reader_runtime',current_database());
+END $$;
 COMMIT;

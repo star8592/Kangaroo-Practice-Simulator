@@ -907,10 +907,8 @@ pub async fn wuhan_private_archive_router() -> Result<Router, Box<dyn std::error
     let pool=PgPoolOptions::new().max_connections(2).connect(&db).await?;
     let ready:bool=sqlx::query_scalar("SELECT has_function_privilege(current_user,'exam_access_draft.complete_research_scoring(text,text,uuid,text,jsonb)','EXECUTE')").fetch_one(&pool).await?;
     if !ready { return Err("archive role unavailable".into()); }
-    if mode=="production" {
-        let restricted:bool=sqlx::query_scalar("SELECT NOT has_table_privilege(current_user,'exam_access_draft.research_scoring_stage','SELECT') AND NOT has_function_privilege(current_user,'exam_access_draft.archive_research_report(text,text,jsonb)','EXECUTE') AND NOT has_function_privilege(current_user,'exam_access_draft.claim_research_scoring()','EXECUTE')").fetch_one(&pool).await?;
-        if !restricted {return Err("archive role too broad".into());}
-    }
+    let restricted:bool=sqlx::query_scalar("SELECT NOT has_table_privilege(current_user,'exam_access_draft.research_scoring_stage','SELECT') AND NOT has_function_privilege(current_user,'exam_access_draft.archive_research_report(text,text,jsonb)','EXECUTE') AND NOT has_function_privilege(current_user,'exam_access_draft.claim_research_scoring()','EXECUTE') AND has_function_privilege(current_user,'exam_access_draft.inspect_scoring_stage_access(text,uuid)','EXECUTE')").fetch_one(&pool).await?;
+    if !restricted {return Err("archive role too broad or missing scoped access".into());}
     Ok(Router::new()
         .route("/healthz", get(health))
         .route("/internal/research/wuhan/complete-scoring",post(wuhan_private_complete).layer(DefaultBodyLimit::max(262144)))

@@ -1,10 +1,5 @@
 -- Isolated database only, use synthetic entries and roll back.
-CREATE ROLE wuhan_scoring_ingress NOLOGIN;
-CREATE ROLE wuhan_scoring_worker NOLOGIN;
-CREATE ROLE wuhan_scoring_archive NOLOGIN;
-CREATE ROLE wuhan_scoring_reader NOLOGIN;
-\ir ../ops/db/drafts/wuhan_research_scoring_roles.sql
--- Role script commits; the disposable DB is deleted by shell harness.
+-- Roles and scoped grants are installed by the isolated shell harness before this test.
 DO $$
 DECLARE a text:='par_1111111111111111'; t jsonb; r text; j jsonb; l uuid; v text; n integer;
 BEGIN
@@ -25,12 +20,39 @@ BEGIN
 END $$;
 DO $$
 BEGIN
- IF has_table_privilege('wuhan_scoring_worker','exam_access_draft.research_scoring_stage','SELECT') OR
- has_function_privilege('wuhan_scoring_worker','exam_access_draft.complete_research_scoring(text,text,uuid,text,jsonb)','EXECUTE') OR
- has_function_privilege('wuhan_scoring_ingress','exam_access_draft.load_research_scoring(text,uuid)','EXECUTE') OR
- has_function_privilege('wuhan_scoring_archive','exam_access_draft.archive_research_report(text,text,jsonb)','EXECUTE') OR
- has_function_privilege('wuhan_scoring_reader','exam_access_draft.claim_research_scoring()','EXECUTE') THEN RAISE EXCEPTION 'role bypass'; END IF;
- IF NOT has_function_privilege('wuhan_scoring_worker','exam_access_draft.renew_scoring_lease(text,uuid)','EXECUTE') OR
- NOT has_function_privilege('wuhan_scoring_archive','exam_access_draft.complete_research_scoring(text,text,uuid,text,jsonb)','EXECUTE') THEN RAISE EXCEPTION 'missing role grant'; END IF;
+ IF has_table_privilege('wuhan_scoring_worker_runtime','exam_access_draft.research_scoring_stage','SELECT') OR
+ has_function_privilege('wuhan_scoring_worker_runtime','exam_access_draft.complete_research_scoring(text,text,uuid,text,jsonb)','EXECUTE') OR
+ has_function_privilege('wuhan_scoring_ingress_runtime','exam_access_draft.load_research_scoring(text,uuid)','EXECUTE') OR
+ has_function_privilege('wuhan_scoring_archive_runtime','exam_access_draft.archive_research_report(text,text,jsonb)','EXECUTE') OR
+ has_function_privilege('wuhan_scoring_archive_runtime','exam_access_draft.claim_research_scoring()','EXECUTE') OR
+ has_function_privilege('wuhan_scoring_reader_runtime','exam_access_draft.claim_research_scoring()','EXECUTE') OR
+ has_table_privilege('wuhan_scoring_archive_runtime','exam_access_draft.research_scoring_stage','SELECT') OR
+ has_table_privilege('wuhan_scoring_reader_runtime','exam_access_draft.research_scoring_stage','SELECT') THEN RAISE EXCEPTION 'role bypass'; END IF;
+ IF NOT has_function_privilege('wuhan_scoring_worker_runtime','exam_access_draft.renew_scoring_lease(text,uuid)','EXECUTE') OR
+ NOT has_function_privilege('wuhan_scoring_archive_runtime','exam_access_draft.complete_research_scoring(text,text,uuid,text,jsonb)','EXECUTE') OR
+ NOT has_function_privilege('wuhan_scoring_archive_runtime','exam_access_draft.inspect_scoring_stage_access(text,uuid)','EXECUTE') OR
+ NOT has_function_privilege('wuhan_scoring_reader_runtime','exam_access_draft.read_research_report(text,text)','EXECUTE') THEN RAISE EXCEPTION 'missing role grant'; END IF;
 END $$;
+DO $$
+DECLARE ok boolean;
+BEGIN
+ SELECT
+ has_function_privilege('wuhan_scoring_ingress_runtime','exam_access_draft.issue_research_ticket(text,bigint,text,bigint)','EXECUTE')
+ AND has_function_privilege('wuhan_scoring_ingress_runtime','exam_access_draft.stage_research_scoring(text,text,text,text,bytea)','EXECUTE')
+ AND NOT has_function_privilege('wuhan_scoring_ingress_runtime','exam_access_draft.load_research_scoring(text,uuid)','EXECUTE')
+ AND has_function_privilege('wuhan_scoring_worker_runtime','exam_access_draft.load_research_scoring(text,uuid)','EXECUTE')
+ AND has_function_privilege('wuhan_scoring_worker_runtime','exam_access_draft.renew_scoring_lease(text,uuid)','EXECUTE')
+ AND NOT has_table_privilege('wuhan_scoring_worker_runtime','exam_access_draft.research_scoring_stage','SELECT')
+ AND NOT has_function_privilege('wuhan_scoring_worker_runtime','exam_access_draft.complete_research_scoring(text,text,uuid,text,jsonb)','EXECUTE')
+ AND has_function_privilege('wuhan_scoring_archive_runtime','exam_access_draft.complete_research_scoring(text,text,uuid,text,jsonb)','EXECUTE')
+ AND has_function_privilege('wuhan_scoring_archive_runtime','exam_access_draft.inspect_scoring_stage_access(text,uuid)','EXECUTE')
+ AND NOT has_function_privilege('wuhan_scoring_archive_runtime','exam_access_draft.claim_research_scoring()','EXECUTE')
+ AND NOT has_table_privilege('wuhan_scoring_archive_runtime','exam_access_draft.research_scoring_stage','SELECT')
+ AND has_function_privilege('wuhan_scoring_reader_runtime','exam_access_draft.read_research_report(text,text)','EXECUTE')
+ AND NOT has_function_privilege('wuhan_scoring_reader_runtime','exam_access_draft.claim_research_scoring()','EXECUTE')
+ AND NOT has_table_privilege('wuhan_scoring_reader_runtime','exam_access_draft.research_scoring_stage','SELECT')
+ INTO ok;
+ IF NOT ok THEN RAISE EXCEPTION 'R96 installer role matrix failed'; END IF;
+END $$;
+SELECT 'R96_INSTALLER_ROLE_MATRIX_PASS';
 SELECT 'R93_RUNTIME_LEASE_ROLE_CLEANUP_PASS';

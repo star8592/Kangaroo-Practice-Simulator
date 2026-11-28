@@ -1,0 +1,1 @@
+postgres://wuhan_scoring_archive_runtime:REPLACE_WITH_HEX_PASSWORD@127.0.0.1/socthink_wuhan_scoring_prod

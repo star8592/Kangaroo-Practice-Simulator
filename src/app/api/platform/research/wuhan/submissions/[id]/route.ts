@@ -1,22 +1,18 @@
-// Isolated preview only. Production requests fail closed.
+// Asynchronous research scoring; production requires the dedicated DB and explicit feature flag.
 import {NextRequest,NextResponse} from "next/server";
-import {constants,openSync,fstatSync,readFileSync,closeSync} from "node:fs";
-import {voucherPreviewEnabled} from "@/lib/commerce/voucher-preview";
+import {wuhanScoringEnabled,wuhanScoringPool} from "@/lib/wuhan-scoring-db";
+import {readWuhanStageKey} from "@/lib/wuhan-stage-key";
 import {sameOriginMutation} from "@/lib/site-owner-bootstrap";
 import {parentFromSessionToken,PARENT_SESSION_COOKIE} from "@/lib/parent-auth";
-import {billingPool} from "@/lib/billing-ledger";
+
 import {parseScoringSubmission} from "@/lib/wuhan-scoring-submit";
 import {sealScoringStage} from "@/lib/wuhan-scoring-stage";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const limit=28000000;
 function answer(status:number,code:string,extra:Record<string,unknown>={}){return NextResponse.json({code,...extra},{status,headers:{"Cache-Control":"private, no-store","Vary":"Cookie"}})}
-function stageKey(){
- const fd=openSync(process.env.SOCTHINK_WUHAN_STAGE_KEY_FILE||"",constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
- try{const st=fstatSync(fd);if(!st.isFile()||(st.mode&0o077)!==0||st.size>128)throw Error("key");const text=readFileSync(fd,"utf8").trim();if(!/^[a-f0-9]{64}$/.test(text))throw Error("key");return Buffer.from(text,"hex")}finally{closeSync(fd)}
-}
 async function identity(req:NextRequest,id:string){
- if(!voucherPreviewEnabled()||process.env.SOCTHINK_WUHAN_ASYNC_PREVIEW!=="1")return answer(404,"DISABLED");
+ if(!wuhanScoringEnabled())return answer(404,"DISABLED");
  if(!/^[a-f0-9]{32}$/.test(id))return answer(404,"NOT_FOUND");
  if(!sameOriginMutation(req))return answer(403,"ORIGIN_REQUIRED");
  const user=parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
@@ -38,8 +34,8 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{id:string}>
  let s:ReturnType<typeof parseScoringSubmission>;
  try{s=parseScoringSubmission(id,await readBody(req))}catch{return answer(400,"INVALID_SUBMISSION")}
  let key:Buffer;
- try{key=stageKey()}catch{return answer(503,"STAGE_UNAVAILABLE")}
- const c=await billingPool().connect().catch(()=>null);
+ try{key=readWuhanStageKey()}catch{return answer(503,"STAGE_UNAVAILABLE")}
+ const c=await wuhanScoringPool().connect().catch(()=>null);
  if(!c){key.fill(0);return answer(503,"STAGE_UNAVAILABLE")}
  try{
   await c.query("BEGIN");
@@ -57,6 +53,6 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{id:string}>
 }
 export async function DELETE(req:NextRequest,{params}:{params:Promise<{id:string}>}){
  const {id}=await params;const who=await identity(req,id);if(who instanceof NextResponse)return who;
- try{const result=(await billingPool().query("SELECT exam_access_draft.revoke_scoring_consent($1,$2) AS v",[who.id,id])).rows[0]?.v;return result===true?answer(200,"RECORDING_CONSENT_REVOKED"):answer(404,"NOT_FOUND")}
+ try{const result=(await wuhanScoringPool().query("SELECT exam_access_draft.revoke_scoring_consent($1,$2) AS v",[who.id,id])).rows[0]?.v;return result===true?answer(200,"RECORDING_CONSENT_REVOKED"):answer(404,"NOT_FOUND")}
  catch{return answer(503,"STAGE_UNAVAILABLE")}
 }
