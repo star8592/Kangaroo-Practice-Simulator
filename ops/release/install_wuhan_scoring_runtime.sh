@@ -2,10 +2,11 @@
 set -Eeuo pipefail
 if [[ ${EUID:-$(id -u)} -ne 0 ]]; then echo 'Run as root' >&2; exit 1; fi
 root=/opt/socthink-wuhan-scoring
-release=$root/releases/r97
+release=$root/releases/r98
 cfg=/etc/socthink/wuhan-scoring
 units=/etc/systemd/system
 fail(){ echo "Wuhan scoring runtime preflight failed: $*" >&2; exit 1; }
+source "$(dirname "$0")/wuhan-scoring-release-link.sh"
 for f in "$release/wuhan_archive_api" "$release/worker.cjs" "$cfg/archive.env" "$cfg/worker.env" "$cfg/archive-db-url" "$cfg/worker-db-url" "$cfg/archive.key" "$cfg/stage.key" /etc/socthink/wuhan-r92-private/rpc.key /etc/socthink-math-wuhan-scoring.env; do
  [[ -f "$f" ]] || fail "missing required file: $f"
  [[ $(stat -c '%U:%G:%a' "$f") == root:root:600 ]] || fail "file must be root:root 0600: $f"
@@ -61,9 +62,9 @@ done
 cmp -s "$cfg/stage.key" "$cfg/archive.key" && fail 'stage and archive keys must differ'
 cmp -s "$cfg/stage.key" /etc/socthink/wuhan-r92-private/rpc.key && fail 'stage and RPC keys must differ'
 cmp -s "$cfg/archive.key" /etc/socthink/wuhan-r92-private/rpc.key && fail 'archive and RPC keys must differ'
-previous_target=$(readlink -f "$root/current" 2>/dev/null || true)
+previous_link=$(wuhan_capture_current_link "$root") || fail 'current path exists but is not a symlink'
 install -d -m 0755 "$root"
-ln -sfn "$release" "$root/current"
+wuhan_switch_current_link "$root" "$release"
 install -m 0644 "$(dirname "$0")/../systemd/socthink-wuhan-scoring-archive.service" "$units/socthink-wuhan-scoring-archive.service"
 install -m 0644 "$(dirname "$0")/../systemd/socthink-wuhan-scoring-worker.service" "$units/socthink-wuhan-scoring-worker.service"
 install -d -m 0755 "$units/socthink-math.service.d"
@@ -73,7 +74,7 @@ systemctl daemon-reload
 rollback(){
  systemctl disable --now socthink-wuhan-scoring-worker.service >/dev/null 2>&1 || true
  systemctl disable --now socthink-wuhan-scoring-archive.service >/dev/null 2>&1 || true
- if [[ -n "$previous_target" ]]; then ln -sfn "$previous_target" "$root/current"; else rm -f "$root/current"; fi
+ wuhan_restore_current_link "$root" "$previous_link"
 }
 trap rollback ERR
 systemctl enable --now socthink-wuhan-scoring-archive.service

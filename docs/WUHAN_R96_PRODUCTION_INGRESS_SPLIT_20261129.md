@@ -35,3 +35,6 @@
 ## R97 reliability refinement
 The ingress, reader and worker PostgreSQL pools now register idle-client error handlers. node-postgres documents that idle clients can emit pool-level errors during backend outages/network partitions, and that an unhandled pool error can become an uncaught process error. The handler logs a generic component code only; no connection string, SQL parameters or user data are emitted. Pool sizing remains bounded (2 clients per API role and 2 for the worker).
 Reference: https://node-postgres.com/apis/pool
+
+## R98 deployment-package and rollback correction
+The production installer now ships inside the versioned release package together with its systemd units, environment examples and helper scripts. It no longer assumes a separate repository checkout on the production host. The current-release symlink rollback preserves only a valid previous link; an absent or broken link is restored to absent, and a non-symlink path is rejected. This was tested for absent, broken, valid and non-symlink current paths. No production symlink was switched during this test.
