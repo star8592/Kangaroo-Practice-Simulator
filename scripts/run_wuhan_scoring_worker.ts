@@ -21,6 +21,7 @@ async function main(){
  const settings={origin:localOrigin(process.env.SOCTHINK_WUHAN_PRIVATE_ORIGIN),key:rpcKey,revision};
  const archive={origin:localOrigin(process.env.SOCTHINK_WUHAN_ARCHIVE_ORIGIN),key:archiveKey};
  const pool=new Pool({connectionString:db,max:2,connectionTimeoutMillis:3000,statement_timeout:15000,application_name:"wuhan-scoring-worker"});
+ pool.on("error",()=>console.error("WUHAN_SCORING_WORKER_IDLE_DB_ERROR"));
  let stopped=false;process.once("SIGTERM",()=>{stopped=true});process.once("SIGINT",()=>{stopped=true});
  try{
   const check=(await pool.query("SELECT has_function_privilege(current_user,'exam_access_draft.claim_research_scoring()','EXECUTE') AND NOT has_table_privilege(current_user,'exam_access_draft.research_scoring_stage','SELECT') AND NOT has_function_privilege(current_user,'exam_access_draft.complete_research_scoring(text,text,uuid,text,jsonb)','EXECUTE') AS ok")).rows[0];

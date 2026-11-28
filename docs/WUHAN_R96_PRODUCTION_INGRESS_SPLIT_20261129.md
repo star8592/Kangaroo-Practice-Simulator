@@ -31,3 +31,7 @@
 - Existing math site, accent service and cleanup timer are active. New archive and worker services are inactive; port 37873 has no listener.
 - The existing billing database has no R96 scoring job/stage/archive tables. The new routes use only the dedicated scoring pool.
 - R96 archive/worker artifacts are uploaded to the versioned release directory and checksum-verified, but the current symlink is not switched and no service has been started.
+
+## R97 reliability refinement
+The ingress, reader and worker PostgreSQL pools now register idle-client error handlers. node-postgres documents that idle clients can emit pool-level errors during backend outages/network partitions, and that an unhandled pool error can become an uncaught process error. The handler logs a generic component code only; no connection string, SQL parameters or user data are emitted. Pool sizing remains bounded (2 clients per API role and 2 for the worker).
+Reference: https://node-postgres.com/apis/pool

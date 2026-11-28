@@ -24,14 +24,21 @@ export function wuhanScoringEnabled(env:NodeJS.ProcessEnv=process.env){
   validUrl(env.SOCTHINK_WUHAN_SCORING_READER_DATABASE_URL,"reader",env);
 }
 let ingress:Pool|undefined,reader:Pool|undefined;
+function createPool(config:ConstructorParameters<typeof Pool>[0],label:string){
+ const pool=new Pool(config);
+ // node-postgres emits idle-client errors on the pool; without a listener an
+ // otherwise recoverable connection reset can become an uncaught process error.
+ pool.on("error",()=>console.error(label+"_IDLE_CONNECTION_ERROR"));
+ return pool;
+}
 export function wuhanScoringPool(){
  if(!wuhanScoringEnabled())throw new Error("Wuhan scoring database is disabled");
- if(!ingress)ingress=new Pool({connectionString:process.env.SOCTHINK_WUHAN_SCORING_DATABASE_URL,max:2,connectionTimeoutMillis:3000,idleTimeoutMillis:10000,statement_timeout:15000,application_name:"socthink-wuhan-ingress"});
+ if(!ingress)ingress=createPool({connectionString:process.env.SOCTHINK_WUHAN_SCORING_DATABASE_URL,max:2,connectionTimeoutMillis:3000,idleTimeoutMillis:10000,statement_timeout:15000,application_name:"socthink-wuhan-ingress"},"WUHAN_INGRESS_DB");
  return ingress;
 }
 export function wuhanScoringReaderPool(){
  if(!wuhanScoringEnabled())throw new Error("Wuhan scoring database is disabled");
- if(!reader)reader=new Pool({connectionString:process.env.SOCTHINK_WUHAN_SCORING_READER_DATABASE_URL,max:2,connectionTimeoutMillis:3000,idleTimeoutMillis:10000,statement_timeout:10000,application_name:"socthink-wuhan-reader"});
+ if(!reader)reader=createPool({connectionString:process.env.SOCTHINK_WUHAN_SCORING_READER_DATABASE_URL,max:2,connectionTimeoutMillis:3000,idleTimeoutMillis:10000,statement_timeout:10000,application_name:"socthink-wuhan-reader"},"WUHAN_READER_DB");
  return reader;
 }
 export async function closeWuhanScoringPoolsForTests(){

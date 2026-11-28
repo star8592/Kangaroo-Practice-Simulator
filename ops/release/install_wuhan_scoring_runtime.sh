@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 if [[ ${EUID:-$(id -u)} -ne 0 ]]; then echo 'Run as root' >&2; exit 1; fi
 root=/opt/socthink-wuhan-scoring
-release=$root/releases/r96
+release=$root/releases/r97
 cfg=/etc/socthink/wuhan-scoring
 units=/etc/systemd/system
 fail(){ echo "Wuhan scoring runtime preflight failed: $*" >&2; exit 1; }
