@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+// Only run against a freshly initialized, explicitly marked synthetic database.
+const url=new URL(process.env.SOCTHINK_PLATFORM_DATABASE_URL||"invalid:");
+assert.equal(url.hostname,"127.0.0.1");
+assert.equal(url.pathname,"/teacher_bridge_fixture");
+const marker=process.env.SOCTHINK_TEACHER_BRIDGE_FIXTURE;
+assert(marker&&/^[a-f0-9]{32}$/.test(marker));
 const data=fs.mkdtempSync(path.join(os.tmpdir(),"teacher-bridge-fixture-"));
 process.env.SOCTHINK_USER_DATA_DIR=data;
 process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY="fixture-backend-"+"a".repeat(48);
@@ -18,6 +24,8 @@ function request({product="ai-teacher",key=process.env.SOCTHINK_AI_TEACHER_BACKE
 }
 const db=platformPool();
 try{
+ const proof=await db.query("SELECT marker FROM public.teacher_bridge_fixture_marker");
+ assert.deepEqual(proof.rows,[{marker}]);
  delete process.env.SOCTHINK_AI_TEACHER_ENABLED;
  assert.equal((await POST(request())).status,503);
  process.env.SOCTHINK_AI_TEACHER_ENABLED="1";
