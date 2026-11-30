@@ -10,6 +10,7 @@ export const PLATFORM_CAPABILITIES=[
     managementUrl:item.managementUrl,
     implemented:item.managementUrl!==null,
   })),
+  {id:"education.ai_teacher",name:"AI学情助手",product:"SOC THINK · AI学情助手",managementUrl:null,implemented:false},
   {id:"math.competition",name:"数学竞赛",product:"SOC THINK · 数学",
     managementUrl:null,implemented:false},
 ] as const;
