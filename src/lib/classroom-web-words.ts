@@ -6,6 +6,7 @@ import type {PoolClient} from "pg";
 import {classInvitationLink} from "./classroom-invitations";
 import {type Actor,ClassroomFailure,digest,enrolled,id,jsonBody,newShareToken,teacher,tx,txt} from "./classroom-web-core";
 import {readClassroomReference,prepareClassroomReferences} from "./classroom-reference-audio";
+import {buildWordRetestEvidence} from "./classroom-teacher-review";
 import {scoreClassroomAudio,saveClassroomRecording,classroomRecordingRoot} from "./classroom-web-assessment";
 
 /** Strict target words, not 12-character pseudo-sentences.
@@ -177,14 +178,14 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
    ].join(" "),[tenant,assignment]);
    const history=await db.query([
     "SELECT a.id AS attempt_id,a.student_id,i.target_word AS word,",
-    "a.score,a.model_version,a.recorded_at AS at FROM accent.word_assignment_attempts a",
+    "a.score,a.model_version,a.result_json->>'engine' AS engine,a.recorded_at AS at FROM accent.word_assignment_attempts a",
     "JOIN accent.word_assignment_items i ON i.tenant_id=a.tenant_id AND i.id=a.item_id",
     "WHERE a.tenant_id=$1 AND a.assignment_id=$2",
-    "ORDER BY a.recorded_at DESC LIMIT 300"
+    "ORDER BY a.recorded_at DESC,a.id DESC LIMIT 300"
    ].join(" "),[tenant,assignment]);
    return {assignment_id:assignment,title:r.rows[0].title,
     total:students.rows.length,submitted:students.rows.filter(x=>x.submitted).length,
-    students:students.rows,items:items.rows,attempt_history:history.rows};
+    students:students.rows,items:items.rows,attempt_history:history.rows,retest_evidence:r.rows[0].target_student_id?buildWordRetestEvidence(history.rows):[],retest_window_limit:300};
   });
  }
  if(p[2]==="w"&&(p.length===4||p.length===5||p.length===7)){

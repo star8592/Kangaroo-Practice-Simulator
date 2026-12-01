@@ -183,8 +183,29 @@ try {
    }
    console.log("PASS old unfiltered queries cannot see private word assignment or child rows");
   });
+  if(process.env.CLASSROOM_REAL_RETEST==="1"){
+   const original=globalThis.fetch;
+   globalThis.fetch=((input:RequestInfo|URL,init?:RequestInit)=>String(input)==="http://127.0.0.1:18099/pronunciation"?original("http://127.0.0.1:8099/pronunciation",init):original(input,init)) as typeof fetch;
+   try{
+    for(const [index,text] of ["evening","morning"].entries()){
+     const recording=path.join(root,"retest-"+index+".webm"),source=path.join(root,"retest-"+index+".wav");
+     run("/usr/bin/espeak-ng",["-v","en-us","-s","130","-w",source,text]);
+     run("/usr/bin/ffmpeg",["-v","error","-y","-i",source,"-c:a","libopus",recording]);
+     const result=ok(await api(students[0],"POST",[...personalPath,"items",ownWords.items[0].item_id,"attempts"],new Uint8Array(fs.readFileSync(recording))),200,"Real scorer retest "+(index+1));
+     if(typeof result.score!=="number"||result.score<0||result.score>100)throw Error("No valid score");
+     console.log("Actual synthetic score",index+1,result.score,result.model_version);
+    }
+   }finally{globalThis.fetch=original;}
+  }
   const report=ok(await api(teacher,"GET",["tenants",first.tenant_id,"word-assignments",personal.assignment_id,"report"]),200,"Teacher personal word report");
   if(report.total!==1||report.students[0].student_id!==studentIds[0])throw Error("Personal report audience mismatch");
+  if(process.env.CLASSROOM_REAL_RETEST==="1"){
+   const e=report.retest_evidence[0];
+   if(!e||e.attempt_count!==2||e.first_attempt_id===e.latest_attempt_id||Math.abs(e.delta-(e.latest_score-e.first_score))>0.11)throw Error("Retest evidence missing or wrong");
+   console.log("PASS real scorer same target and model comparison",e.first_score,e.latest_score,e.delta);
+   ok(await api(students[0],"GET",["tenants",first.tenant_id,"word-recordings",e.latest_attempt_id]),200,"Own retest recording");
+   ok(await api(students[1],"GET",["tenants",first.tenant_id,"word-recordings",e.latest_attempt_id]),404,"Classmate cannot read personal retest recording");
+  }
   ok(await api(teacher,"POST",[...base,"personal-word-assignments"],{title:"Invalid target",words:["morning"],rights_confirmed:true,target_student_id:crypto.randomUUID()}),403,"Reject nonmember target");
   const empty=ok(await api(teacher,"GET",[...reportPath,"review",studentIds[0]]),200,"Teacher can review unpracticed task");
   if(empty.practiced!==0||empty.average!==null)throw Error("Unpracticed task must not fabricate a grade");

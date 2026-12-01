@@ -49,3 +49,18 @@ export function buildWeakWordCandidates(rows:Array<{assignment_id:string;sentenc
  }
  return [...words.values()].map(v=>({word:v.word,assignment_count:v.assignments.size,context_count:v.contexts,needs_review:true})).sort((a,b)=>b.assignment_count-a.assignment_count||b.context_count-a.context_count||a.word.localeCompare(b.word)).slice(0,20);
 }
+
+/** Only compare separate recordings of the same target and explicitly named scorer.
+ * Rows must be newest first; the window is the latest 300 report records. */
+export function buildWordRetestEvidence(rows:Array<{student_id:string;word:string;attempt_id:string;score:number;model_version:string;engine?:string;at:string}>){
+ const groups=new Map<string,typeof rows>();const seen=new Set<string>();
+ for(const r of rows){
+  if(seen.has(r.attempt_id)||score(r.score)===null||!r.engine||!r.model_version||r.model_version==="unspecified")continue;
+  seen.add(r.attempt_id);const key=JSON.stringify([r.student_id,r.word,r.engine,r.model_version]);
+  const list=groups.get(key)||[];list.push(r);groups.set(key,list);
+ }
+ return [...groups.values()].filter(g=>g.length>=2).map(g=>{
+  const latest=g[0],first=g[g.length-1];
+  return {student_id:latest.student_id,word:latest.word,engine:latest.engine,model_version:latest.model_version,attempt_count:g.length,first_score:first.score,latest_score:latest.score,delta:Math.round((latest.score-first.score)*10)/10,first_attempt_id:first.attempt_id,latest_attempt_id:latest.attempt_id};
+ }).slice(0,40);
+}
