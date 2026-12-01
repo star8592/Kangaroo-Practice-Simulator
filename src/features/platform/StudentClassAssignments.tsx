@@ -52,10 +52,10 @@ export default function StudentClassAssignments({tenant,classId}:{
   if(opening||task.lifecycle!=="published")return;
   setOpening(task.id);setOpenError("");
   try{
-   const response=await fetch(ROOT+"/student/tenants/"+tenant+"/assignments/"+task.id+"/open",{method:"POST",credentials:"same-origin",cache:"no-store"});
+   const response=await fetch(ROOT+"/student/tenants/"+tenant+(task.kind==="word"?"/word-assignments/":"/assignments/")+task.id+"/open",{method:"POST",credentials:"same-origin",cache:"no-store"});
    const body=await response.json();
-   const prefix="/english/pronunciation/app/a/"+tenant+"/";
-   if(!response.ok||typeof body.practice_path!=="string"||!body.practice_path.startsWith(prefix)||!/^[a-f0-9]{64}$/.test(body.practice_path.slice(prefix.length)))throw Error(body.error||"无法打开作业");
+   const prefix="/english/pronunciation/app/"+(task.kind==="word"?"w/":"a/")+tenant+"/";
+   if(!response.ok||typeof body.practice_path!=="string"||!body.practice_path.startsWith(prefix)||!(task.kind==="word"?body.practice_path===prefix+task.id:/^[a-f0-9]{64}$/.test(body.practice_path.slice(prefix.length))))throw Error(body.error||"无法打开作业");
    window.location.assign(body.practice_path);
   }catch(e){setOpenError(e instanceof Error?e.message:"无法打开作业");}
   finally{setOpening(null);}
@@ -66,6 +66,11 @@ export default function StudentClassAssignments({tenant,classId}:{
   if(!ID.test(task.id))return;
   setSelected(task.id);setDetail(null);setDetailError("");setDetailLoading(true);
   try{
+   if(task.kind==="word"){
+    const result=await get<{task:StudentTaskItems;history:StudentTaskHistory}>(ROOT+"/student/tenants/"+tenant+"/word-assignments/"+task.id+"/detail");
+    if(result.task.assignment_id!==task.id)throw Error("作业编号不一致");
+    setDetail(result);return;
+   }
    const historyUrl=ROOT+"/tenants/"+tenant+"/assignments/"+task.id+"/my-attempts";
    const taskUrl=ROOT+"/student/tenants/"+tenant+"/assignments/"+task.id+"/items";
    const [taskData,historyData]=await Promise.all([
@@ -81,19 +86,19 @@ export default function StudentClassAssignments({tenant,classId}:{
  const finished=items.filter(a=>a.submitted).length;
  return <section className={styles.taskSection} aria-labelledby="student-class-tasks">
   <div className={styles.taskHeader}>
-   <h4 id="student-class-tasks">老师布置的跟读作业</h4>
+   <h4 id="student-class-tasks">老师布置的英语作业</h4>
    {!loading&&!visibleError?<span className={styles.taskCounts}>待完成 {pending} · 已提交 {finished}</span>:null}
   </div>
   {loading&&!invalid?<p role="status" className={styles.taskNotice}>正在读取本班真实作业…</p>:null}
   {visibleError?<p role="alert" className={styles.classError}>本班作业读取失败：{visibleError}。这不影响你继续自主学习。</p>:null}
-  {!loading&&!visibleError&&items.length===0?<p className={styles.taskNotice}>这个班级暂未发布跟读作业。请确认老师布置作业的班级是否与当前班级一致。</p>:null}
+  {!loading&&!visibleError&&items.length===0?<p className={styles.taskNotice}>这个班级暂未发布英语作业。请确认老师布置作业的班级是否与当前班级一致。</p>:null}
   {openError?<p role="alert" className={styles.classError}>{openError}</p>:null}
   {!visibleError&&items.length>0?<div className={styles.taskList}>
    {items.map(task=><div className={styles.taskCard} key={task.id}>
     <div className={styles.taskCardBody}>
      <div className={styles.taskTitle}><strong>{task.title}</strong>
       <span className={styles.taskStatus}>{assignmentStatus(task)}</span></div>
-     <p>{task.sentence_count} 句跟读 · 已保存评分 {task.attempt_count} 次 · 最佳 {scoreLabel(task.best_score)}
+     <p>{task.sentence_count} {task.kind==="word"?"个单词或短语":"句跟读"} · 已保存评分 {task.attempt_count} 次 · 最佳 {scoreLabel(task.best_score)}
       {task.feedback_count>0?" · 老师反馈 "+task.feedback_count+" 条":""}</p>
     </div>
     {task.lifecycle==="published"?<button type="button" disabled={opening!==null} onClick={()=>void startTask(task)}>{opening===task.id?"正在打开…":task.submitted?"再次练习":task.claimed?"继续作业":"领取作业"}</button>:null}
@@ -105,7 +110,7 @@ export default function StudentClassAssignments({tenant,classId}:{
       {detailLoading?<p role="status">正在核对本人的作业和反馈…</p>:null}
       {detailError?<p role="alert" className={styles.classError}>{detailError}</p>:null}
       {detail&&!detailLoading?<div>
-        <h5>本次要练习的句子</h5>
+        <h5>{task.kind==="word"?"本次要练习的词汇":"本次要练习的句子"}</h5>
         <ol>{Array.isArray(detail.task.items)&&detail.task.items.length?
           detail.task.items.map((item,i)=><li key={i}>{item.sentence}</li>):
           <li>当前作业暂无已发布的句子。</li>}</ol>
@@ -120,7 +125,7 @@ export default function StudentClassAssignments({tenant,classId}:{
         {Array.isArray(detail.history.teacher_feedback)&&detail.history.teacher_feedback.length?
           <div className={styles.taskFeedback}><h5>老师给我的反馈</h5>
            {detail.history.teacher_feedback.map((f,i)=><p key={i}>{f.comment}</p>)}
-          </div>:<p>老师暂未针对本作业留下反馈。</p>}
+          </div>:<p>{task.kind==="word"?"词汇练习暂不支持教师文字反馈。":"老师暂未针对本作业留下反馈。"}</p>}
 
        </div>:null}
      </div>:null}

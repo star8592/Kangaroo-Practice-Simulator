@@ -55,7 +55,18 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         "ORDER BY CASE WHEN x.lifecycle='published' THEN 0 ELSE 1 END,",
         "x.published_at DESC NULLS LAST,x.id LIMIT 100"
       ].join(" "),[tenant,cl,a.accountId]);
-      return {tenant_id:tenant,class_id:cl,assignments:rows.rows};
+      const words=await db.query([
+        "SELECT w.id,w.title,CASE WHEN w.expires_at>now() THEN 'published' ELSE 'closed' END AS lifecycle,w.created_at AS published_at,",
+        "(SELECT count(*)::int FROM accent.word_assignment_items i WHERE i.tenant_id=w.tenant_id AND i.assignment_id=w.id) AS sentence_count,",
+        "coalesce(r.status,'not_started') AS receipt_status,(r.claimed_at IS NOT NULL) AS claimed,coalesce(r.status='submitted',false) AS submitted,",
+        "(SELECT count(*)::int FROM accent.word_assignment_attempts a WHERE a.tenant_id=w.tenant_id AND a.assignment_id=w.id AND a.student_id=$3) AS attempt_count,",
+        "(SELECT max(a.score)::float8 FROM accent.word_assignment_attempts a WHERE a.tenant_id=w.tenant_id AND a.assignment_id=w.id AND a.student_id=$3) AS best_score,0 AS feedback_count",
+        "FROM accent.word_assignments w LEFT JOIN accent.word_assignment_receipts r ON r.tenant_id=w.tenant_id AND r.assignment_id=w.id AND r.student_id=$3",
+        "WHERE w.tenant_id=$1 AND w.class_id=$2 ORDER BY (w.expires_at>now()) DESC,w.created_at DESC LIMIT 100"
+      ].join(" "),[tenant,cl,a.accountId]);
+      const assignments=[...rows.rows.map(x=>({...x,kind:'sentence'})),...words.rows.map(x=>({...x,kind:'word'}))];
+      assignments.sort((x,y)=>Number(y.lifecycle==='published')-Number(x.lifecycle==='published')||Number(new Date(y.published_at||0))-Number(new Date(x.published_at||0)));
+      return {tenant_id:tenant,class_id:cl,assignments:assignments.slice(0,100)};
     });
   }
   // An approved student can open published homework from their own class,

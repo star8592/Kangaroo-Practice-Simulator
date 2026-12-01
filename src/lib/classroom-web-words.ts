@@ -35,6 +35,15 @@ async function wordInvite(db:PoolClient,tenant:string,raw:string){
  if(!found.rows.length)throw new ClassroomFailure(404,"单词作业链接已过期或不存在");
  return found.rows[0] as {id:string;class_id:string;title:string};
 }
+// Direct entry is an identifier, never an invitation or a credential.
+// Each request independently verifies the current enrollment and task expiry.
+async function directWordAssignment(db:PoolClient,tenant:string,raw:string,actor:Actor,allowClosed=false){
+ const found=await db.query("SELECT id,class_id,title,expires_at>now() AS active FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",[tenant,id(raw)]);
+ if(!found.rows.length)throw new ClassroomFailure(404,"单词作业不存在");
+ const assignment=found.rows[0];await enrolled(db,actor,tenant,assignment.class_id);
+ if(!allowClosed&&!assignment.active)throw new ClassroomFailure(409,"单词作业已结束");
+ return assignment as {id:string;class_id:string;title:string;active:boolean};
+}
 function shareUrl(tenant:string,raw:string){
  return "https://socthink.cn/english/pronunciation/app/w/"+tenant+"/"+raw;
 }
@@ -53,6 +62,21 @@ async function listWordProgress(db:PoolClient,tenant:string,assignment:string,st
   submitted:receipt.rows[0]?.status==="submitted"};
 }
 export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor):Promise<unknown|Response|undefined>{
+ if(p[0]==="student"&&p[1]==="tenants"&&p[3]==="word-assignments"&&p.length===6){
+  const tenant=id(p[2]),assignmentId=id(p[4]);
+  if(p[5]==="open"&&req.method==="POST")return tx({tenant,account:actor.accountId},async db=>{
+   await directWordAssignment(db,tenant,assignmentId,actor);
+   await db.query("INSERT INTO accent.word_assignment_receipts(tenant_id,assignment_id,student_id,status) VALUES($1,$2,$3,'in_progress') ON CONFLICT(tenant_id,assignment_id,student_id) DO NOTHING",[tenant,assignmentId,actor.accountId]);
+   return {practice_path:"/english/pronunciation/app/w/"+tenant+"/"+assignmentId};
+  });
+  if(p[5]==="detail"&&req.method==="GET")return tx({tenant,account:actor.accountId},async db=>{
+   const w=await directWordAssignment(db,tenant,assignmentId,actor,true);
+   const items=await db.query("SELECT ordinal,target_word AS sentence FROM accent.word_assignment_items WHERE tenant_id=$1 AND assignment_id=$2 ORDER BY ordinal",[tenant,assignmentId]);
+   const progress=await listWordProgress(db,tenant,assignmentId,actor.accountId);
+   return {task:{assignment_id:assignmentId,title:w.title,lifecycle:w.active?'published':'closed',items:items.rows},history:{receipt_status:progress.status,submitted:progress.submitted,attempt_count:progress.attempts.length,attempts:progress.attempts.map(x=>({attempt_id:x.attempt_id,score:x.score,time:x.recorded_at,model_version:x.model_version})),teacher_feedback:[]}};
+  });
+  return undefined;
+ }
  if(p[0]!=="tenants"||p.length<4)return undefined;
  const tenant=id(p[1]);
  // Teacher-owned creation, listing and reports use the SAME verified class ACL.
@@ -156,8 +180,10 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
  }
  if(p[2]==="w"&&(p.length===4||p.length===5||p.length===7)){
   const raw=p[3];
+  const direct=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(raw);
+  const resolve=(db:PoolClient)=>direct?directWordAssignment(db,tenant,raw,actor):wordInvite(db,tenant,raw);
   if(p.length===4&&req.method==="GET")return tx({tenant,account:actor.accountId},async db=>{
-   const assignment=await wordInvite(db,tenant,raw);
+   const assignment=await resolve(db);
    // A valid link cannot enroll a student or disclose other students' records.
    const exists=await db.query([
     "SELECT 1 FROM accent.class_enrollments e JOIN accent.memberships m",
@@ -183,7 +209,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
   if(p.length===7&&p[4]==="items"&&p[6]==="reference"&&req.method==="GET"){
    const item=id(p[5]);
    const expected=await tx({tenant,account:actor.accountId},async db=>{
-    const assignment=await wordInvite(db,tenant,raw);await enrolled(db,actor,tenant,assignment.class_id);
+    const assignment=await resolve(db);await enrolled(db,actor,tenant,assignment.class_id);
     const found=await db.query("SELECT target_word FROM accent.word_assignment_items WHERE tenant_id=$1 AND assignment_id=$2 AND id=$3",[tenant,assignment.id,item]);
     if(found.rows.length!==1)throw new ClassroomFailure(404,"单词不属于当前作业");return validWordTarget(found.rows[0].target_word);
    });
@@ -201,7 +227,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
    if(bytes.length<1024||bytes.length>2*1024*1024)
     throw new ClassroomFailure(413,"录音内容过短或超出2MB");
    return tx({tenant,account:actor.accountId},async db=>{
-    const assignment=await wordInvite(db,tenant,raw);
+    const assignment=await resolve(db);
     await enrolled(db,actor,tenant,assignment.class_id);
     await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
       ["word:"+tenant+":"+assignment.id+":"+actor.accountId+":"+requestId]);
