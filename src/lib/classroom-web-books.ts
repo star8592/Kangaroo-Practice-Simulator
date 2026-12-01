@@ -2,6 +2,7 @@ import path from "node:path";
 import {readFile,access} from "node:fs/promises";
 import type {NextRequest} from "next/server";
 import type {PoolClient} from "pg";
+import {companionCandidates,companionPreviewResponse} from "@/lib/classroom-book-companion";
 import {
  type Actor,ClassroomFailure,id,teacher,tx,jsonBody
 } from "@/lib/classroom-web-core";
@@ -87,6 +88,7 @@ async function pageDraft(db:PoolClient,tenant:string,cl:string,p:number,book:Boo
  ].join(" "),[tenant,cl,BOOK_ID,p]);
  const saved=reviewed.rows[0];
  const source_note=await reviewedSourceNote(book,p);
+ const companion_media=(await companionCandidates(ROOT(),BOOK_ID,SOURCE_SHA,p)).map(({asset})=>({id:asset.media_id,kind:asset.kind,activity_number:asset.activity_number,duration_seconds:asset.duration_seconds,verification:asset.verification}));
  try{
   const data=JSON.parse(await readFile(
    path.join(ROOT(),"ocr","page-"+String(p).padStart(3,"0")+".json"),"utf8")) as
@@ -96,12 +98,12 @@ async function pageDraft(db:PoolClient,tenant:string,cl:string,p:number,book:Boo
    text_draft:saved?.reviewed_text??data.text_draft,
    review_status:saved?"teacher_verified":"unverified_ocr_draft",
    reviewed_version:saved?.version??0,reviewed_at:saved?.reviewed_at??null,
-   source_note,student_scoring_ready:false};
+   source_note,companion_media,companion_preview_enabled:process.env.SOCTHINK_KIDSBOX_TEACHER_MEDIA_PREVIEW==="1",student_scoring_ready:false};
  }catch{
   return {pdf_page:p,confidence:null,text_draft:saved?.reviewed_text??"",
    review_status:saved?"teacher_verified":"not_available",
    reviewed_version:saved?.version??0,reviewed_at:saved?.reviewed_at??null,
-   source_note,student_scoring_ready:false};
+   source_note,companion_media,companion_preview_enabled:process.env.SOCTHINK_KIDSBOX_TEACHER_MEDIA_PREVIEW==="1",student_scoring_ready:false};
  }
 }
 function privateMedia(data:Buffer,type:string,name?:string):Response{
@@ -151,6 +153,14 @@ export async function teacherBookHandler(req:NextRequest,p:string[],a:Actor):
    const page=Number(p[7]);
    if(!Number.isInteger(page)||page<1||page>94||String(page)!==p[7])
     throw new ClassroomFailure(404,"页码不存在");
+   if(p.length===9&&/^[a-f0-9]{64}$/.test(p[8])&&req.method==="GET"){
+    // Teacher permission checked above; no student route or public static path.
+    // Until rights are confirmed, staged resources are listed but not streamed.
+    if(process.env.SOCTHINK_KIDSBOX_TEACHER_MEDIA_PREVIEW!=="1")throw new ClassroomFailure(403,"教材媒体尚未启用");
+    const candidate=(await companionCandidates(ROOT(),BOOK_ID,SOURCE_SHA,page)).find(c=>c.asset.media_id===p[8]);
+    if(!candidate)throw new ClassroomFailure(404,"教材媒体不存在");
+    return companionPreviewResponse(req,candidate);
+   }
    if(p.length===9&&p[8]==="ocr"&&req.method==="GET")
     return pageDraft(db,tenant,cl,page,book);
    if(p.length===9&&p[8]==="review"&&req.method==="POST"){
