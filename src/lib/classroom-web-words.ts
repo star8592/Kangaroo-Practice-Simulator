@@ -27,20 +27,22 @@ function words(value:unknown):string[]{
   throw new ClassroomFailure(400,"单词列表包含重复内容");
  return approved;
 }
-async function wordInvite(db:PoolClient,tenant:string,raw:string){
+async function wordInvite(db:PoolClient,tenant:string,raw:string,actor:Actor){
  const found=await db.query([
-  "SELECT id,class_id,title FROM accent.word_assignments",
+  "SELECT id,class_id,title,target_student_id FROM accent.word_assignments",
   "WHERE tenant_id=$1 AND token_digest=decode($2,'hex') AND expires_at>now()"
  ].join(" "),[tenant,digest(raw)]);
  if(!found.rows.length)throw new ClassroomFailure(404,"单词作业链接已过期或不存在");
+ if(found.rows[0].target_student_id&&found.rows[0].target_student_id!==actor.accountId)throw new ClassroomFailure(403,"这份个人复习作业不属于当前账号");
  return found.rows[0] as {id:string;class_id:string;title:string};
 }
 // Direct entry is an identifier, never an invitation or a credential.
 // Each request independently verifies the current enrollment and task expiry.
 async function directWordAssignment(db:PoolClient,tenant:string,raw:string,actor:Actor,allowClosed=false){
- const found=await db.query("SELECT id,class_id,title,expires_at>now() AS active FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",[tenant,id(raw)]);
+ const found=await db.query("SELECT id,class_id,title,target_student_id,expires_at>now() AS active FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",[tenant,id(raw)]);
  if(!found.rows.length)throw new ClassroomFailure(404,"单词作业不存在");
  const assignment=found.rows[0];await enrolled(db,actor,tenant,assignment.class_id);
+ if(assignment.target_student_id&&assignment.target_student_id!==actor.accountId)throw new ClassroomFailure(403,"这份个人复习作业不属于当前账号");
  if(!allowClosed&&!assignment.active)throw new ClassroomFailure(409,"单词作业已结束");
  return assignment as {id:string;class_id:string;title:string;active:boolean};
 }
@@ -86,33 +88,40 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
   await tx({tenant,account:actor.accountId},async db=>{await teacher(db,actor,tenant,cl);});
   await prepareClassroomReferences(targets,'word');return {ready:true,count:targets.length};
  }
- if(p[2]==="classes"&&p.length===5&&p[4]==="word-assignments"){
+ if(p[2]==="classes"&&p.length===5&&(p[4]==="word-assignments"||p[4]==="personal-word-assignments"&&req.method==="POST")){
   const cl=id(p[3]);
   if(req.method==="POST"){
    const body=await jsonBody(req,16000);
    const title=txt(body.title,160,2),targets=words(body.words);
+   const personal=p[4]==="personal-word-assignments";
+   const target=personal?id(body.target_student_id as string):null;
+   if(!personal&&body.target_student_id!=null)throw new ClassroomFailure(400,"个人作业请使用个人复习接口");
    if(body.rights_confirmed!==true)throw new ClassroomFailure(400,"请确认教材内容可用于本班教学");
    const raw=newShareToken(),assignment=crypto.randomUUID();
    return tx({tenant,account:actor.accountId},async db=>{
     await teacher(db,actor,tenant,cl);
+    if(target){
+     const member=await db.query("SELECT 1 FROM accent.class_enrollments e JOIN accent.memberships m ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id WHERE e.tenant_id=$1 AND e.class_id=$2 AND e.account_id=$3 AND e.role='student' AND m.role='student' AND m.state='active'",[tenant,cl,target]);
+     if(!member.rows.length)throw new ClassroomFailure(403,"该学生不属于本班");
+    }
     for(const target of targets)if(!await readClassroomReference(target,'word'))throw new ClassroomFailure(409,"单词示范音尚未准备好，请重新发布");
     await db.query([
      "INSERT INTO accent.word_assignments",
-     "(tenant_id,id,class_id,assigned_by,title,token_digest,expires_at)",
-     "VALUES($1,$2,$3,$4,$5,decode($6,'hex'),now()+interval '7 days')"
-    ].join(" "),[tenant,assignment,cl,actor.accountId,title,digest(raw)]);
+     "(tenant_id,id,class_id,assigned_by,title,token_digest,expires_at,target_student_id)",
+     "VALUES($1,$2,$3,$4,$5,decode($6,'hex'),now()+interval '7 days',$7)"
+    ].join(" "),[tenant,assignment,cl,actor.accountId,title,digest(raw),target]);
     for(let i=0;i<targets.length;i++)
      await db.query([
       "INSERT INTO accent.word_assignment_items(tenant_id,assignment_id,ordinal,target_word)",
       "VALUES($1,$2,$3,$4)"
      ].join(" "),[tenant,assignment,i+1,targets[i]]);
-    return {assignment_id:assignment,title,count:targets.length,share_url:shareUrl(tenant,raw)};
+    return {assignment_id:assignment,title,count:targets.length,share_url:shareUrl(tenant,raw),target_student_id:target};
    });
   }
   if(req.method==="GET")return tx({tenant,account:actor.accountId},async db=>{
    await teacher(db,actor,tenant,cl);
    const result=await db.query([
-    "SELECT a.id,a.title,a.created_at,a.expires_at,",
+    "SELECT a.id,a.title,a.created_at,a.expires_at,a.target_student_id,",
     "(SELECT count(*)::int FROM accent.word_assignment_items i WHERE i.tenant_id=a.tenant_id AND i.assignment_id=a.id) AS word_count,",
     "(SELECT count(*)::int FROM accent.word_assignment_receipts r WHERE r.tenant_id=a.tenant_id AND r.assignment_id=a.id AND r.status='submitted') AS submitted",
     "FROM accent.word_assignments a WHERE a.tenant_id=$1 AND a.class_id=$2",
@@ -124,7 +133,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
  if(p[2]==="word-assignments"&&p.length===5&&["renew","close"].includes(p[4])&&req.method==="POST"){
   const assignment=id(p[3]);
   return tx({tenant,account:actor.accountId},async db=>{
-   const r=await db.query("SELECT class_id,title FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",
+   const r=await db.query("SELECT class_id,title,target_student_id FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",
     [tenant,assignment]);
    if(!r.rows.length)throw new ClassroomFailure(404,"单词作业不存在");
    await teacher(db,actor,tenant,r.rows[0].class_id);
@@ -138,13 +147,13 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
     "UPDATE accent.word_assignments SET token_digest=decode($3,'hex'),expires_at=now()+interval '7 days'",
     "WHERE tenant_id=$1 AND id=$2"
    ].join(" "),[tenant,assignment,digest(raw)]);
-   return {renewed:true,assignment_id:assignment,title:r.rows[0].title,share_url:shareUrl(tenant,raw)};
+   return {renewed:true,assignment_id:assignment,title:r.rows[0].title,share_url:shareUrl(tenant,raw),target_student_id:r.rows[0].target_student_id};
   });
  }
  if(p[2]==="word-assignments"&&p.length===5&&p[4]==="report"&&req.method==="GET"){
   const assignment=id(p[3]);
   return tx({tenant,account:actor.accountId},async db=>{
-   const r=await db.query("SELECT class_id,title FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",[tenant,assignment]);
+   const r=await db.query("SELECT class_id,title,target_student_id FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",[tenant,assignment]);
    if(!r.rows.length)throw new ClassroomFailure(404,"未找到这份单词作业");
    await teacher(db,actor,tenant,r.rows[0].class_id);
    const students=await db.query([
@@ -155,9 +164,9 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
     "COALESCE(r.status='submitted',false) AS submitted",
     "FROM accent.class_enrollments e JOIN accent.memberships m ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id",
     "LEFT JOIN accent.word_assignment_receipts r ON r.tenant_id=e.tenant_id AND r.assignment_id=$3 AND r.student_id=e.account_id",
-    "WHERE e.tenant_id=$1 AND e.class_id=$2 AND e.role='student' AND m.state='active'",
+    "WHERE e.tenant_id=$1 AND e.class_id=$2 AND e.role='student' AND m.state='active' AND ($4::uuid IS NULL OR e.account_id=$4)",
     "ORDER BY m.display_name LIMIT 200"
-   ].join(" "),[tenant,r.rows[0].class_id,assignment]);
+   ].join(" "),[tenant,r.rows[0].class_id,assignment,r.rows[0].target_student_id]);
    const items=await db.query([
     "SELECT i.id,i.target_word,i.ordinal,round(avg(a.score)::numeric,1)::float8 AS average_score,",
     "count(DISTINCT a.student_id)::int AS student_count",
@@ -181,7 +190,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
  if(p[2]==="w"&&(p.length===4||p.length===5||p.length===7)){
   const raw=p[3];
   const direct=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(raw);
-  const resolve=(db:PoolClient)=>direct?directWordAssignment(db,tenant,raw,actor):wordInvite(db,tenant,raw);
+  const resolve=(db:PoolClient)=>direct?directWordAssignment(db,tenant,raw,actor):wordInvite(db,tenant,raw,actor);
   if(p.length===4&&req.method==="GET")return tx({tenant,account:actor.accountId},async db=>{
    const assignment=await resolve(db);
    // A valid link cannot enroll a student or disclose other students' records.

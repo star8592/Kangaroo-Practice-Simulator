@@ -71,6 +71,7 @@ try {
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_teacher_book_page_reviews.sql")]);
 
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/013_platform_capability_grants.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261202_accent_personal_word_homework.sql")]);
   for(let repeat=0;repeat<2;repeat++)run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261201_accent_teacher_voice_feedback.sql")]);
   const role="classroom_e2e_app";
   const password=crypto.randomBytes(18).toString("hex");
@@ -152,6 +153,39 @@ try {
     studentIds.push(homework.student_id);
     ok(await api(students[i],"POST",["tenants",first.tenant_id,"a",token,"claim"],{}),200,"Claim homework");
   }
+  const wordWav=path.join(root,"word.wav"),wordMp3=path.join(root,"word.mp3");
+  run("/usr/bin/espeak-ng",["-v","en-us","-w",wordWav,"morning"]);
+  run("/usr/bin/ffmpeg",["-v","error","-y","-i",wordWav,"-c:a","libmp3lame",wordMp3]);
+  fs.copyFileSync(wordMp3,path.join(referenceDir,crypto.createHash("sha256").update("kokoro-af_heart-v1\0morning").digest("hex")+".mp3"));
+  ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Wrong endpoint",words:["morning"],rights_confirmed:true,target_student_id:studentIds[0]}),400,"Class-wide endpoint cannot silently publish a personal task");
+  const personal=ok(await api(teacher,"POST",[...base,"personal-word-assignments"],{title:"个人单词复习",words:["morning"],rights_confirmed:true,target_student_id:studentIds[0]}),200,"Create personal vocabulary task");
+  const personalPath=["tenants",first.tenant_id,"w",personal.share_url.split("/").pop()];
+  const directPath=["tenants",first.tenant_id,"w",personal.assignment_id];
+  const ownWords=ok(await api(students[0],"GET",personalPath),200,"Personal task owner can use share link");
+  ok(await api(students[1],"GET",personalPath),404,"Classmate cannot use personal share link");
+  ok(await api(students[1],"GET",directPath),404,"Classmate cannot use direct UUID");
+  ok(await api(students[1],"GET",[...personalPath,"items",ownWords.items[0].item_id,"reference"]),404,"Classmate cannot obtain personal audio");
+  ok(await api(students[0],"GET",[...personalPath,"items",ownWords.items[0].item_id,"reference"]),200,"Owner obtains individual word audio");
+  const dir=["student","tenants",first.tenant_id,"classes",first.class_id,"assignments"];
+  const ownDir=ok(await api(students[0],"GET",dir),200,"Owner task directory");
+  const otherDir=ok(await api(students[1],"GET",dir),200,"Classmate task directory");
+  if(!ownDir.assignments.some((x:{id:string})=>x.id===personal.assignment_id)||otherDir.assignments.some((x:{id:string})=>x.id===personal.assignment_id))throw Error("Personal task visibility violation");
+  ok(await api(students[1],"POST",["student","tenants",first.tenant_id,"word-assignments",personal.assignment_id,"open"],{}),404,"Classmate cannot claim personal task");
+  ok(await api(students[1],"POST",[...personalPath,"items",ownWords.items[0].item_id,"attempts"],new Uint8Array(fs.readFileSync(webm))),404,"Classmate cannot submit personal recording");
+  const general=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Class-wide task",words:["morning"],rights_confirmed:true}),200,"Existing class-wide vocabulary remains available");
+  ok(await api(students[1],"GET",["tenants",first.tenant_id,"w",general.share_url.split("/").pop()]),200,"Classmate can access normal class-wide task");
+  const {tx}=await import("../src/lib/classroom-web-core");
+  await tx({tenant:first.tenant_id,account:studentIds[1]},async db=>{
+   for(const table of ["word_assignments","word_assignment_items","word_assignment_receipts","word_assignment_attempts"]){
+    const key=table==="word_assignments"?"id":"assignment_id";
+    const result=await db.query("SELECT count(*)::int AS n FROM accent."+table+" WHERE tenant_id=$1 AND "+key+"=$2",[first.tenant_id,personal.assignment_id]);
+    if(result.rows[0].n!==0)throw Error("DB audience policy leaked "+table);
+   }
+   console.log("PASS old unfiltered queries cannot see private word assignment or child rows");
+  });
+  const report=ok(await api(teacher,"GET",["tenants",first.tenant_id,"word-assignments",personal.assignment_id,"report"]),200,"Teacher personal word report");
+  if(report.total!==1||report.students[0].student_id!==studentIds[0])throw Error("Personal report audience mismatch");
+  ok(await api(teacher,"POST",[...base,"personal-word-assignments"],{title:"Invalid target",words:["morning"],rights_confirmed:true,target_student_id:crypto.randomUUID()}),403,"Reject nonmember target");
   const empty=ok(await api(teacher,"GET",[...reportPath,"review",studentIds[0]]),200,"Teacher can review unpracticed task");
   if(empty.practiced!==0||empty.average!==null)throw Error("Unpracticed task must not fabricate a grade");
   ok(await api(students[0],"GET",[...reportPath,"review",studentIds[0]]),403,"Student cannot read teacher review");
