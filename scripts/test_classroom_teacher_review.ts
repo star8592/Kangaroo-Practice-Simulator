@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {teacherFeedbackText} from "../src/lib/classroom-web-assessment";
-import {buildTeacherReview} from "../src/lib/classroom-teacher-review";
+import {buildTeacherReview,buildWeakWordCandidates} from "../src/lib/classroom-teacher-review";
 const a=buildTeacherReview(2,[{sentence_id:"s",attempt_id:"a",sentence:"Hello",score:0,result_json:{differences:{errors:[{word:"Hello"}]}}}]);
 assert.equal(a.average,0);assert.equal(a.practiced,1);assert.deepEqual(a.items[0].suspected_words,["Hello"]);assert.match(a.draft,/疑似/);assert.equal(a.needs_review,true);
 const b=buildTeacherReview(3,[]);assert.equal(b.average,null);assert.equal(b.draft,"");
@@ -24,3 +24,9 @@ assert.deepEqual(phones.items[0].suspected_words,["it"]);
 assert.equal(phones.items[0].word_error_rate,1.5);
 assert.equal(phones.items[0].phoneme_evidence[0].phones[0].heard,"i");
 console.log("PASS transcript mismatch and optional phoneme evidence; no invented fluency or word score");
+
+const row=(a:string,s:string,words:string[])=>({assignment_id:a,sentence_id:s,sentence:"Good morning!",result_json:{differences:{words_with_errors:words}}});
+const candidates=buildWeakWordCandidates([row("a","s",["Morning","morning","not-in-target"]),row("a","s",["good"]),row("b","s",["morning"]),row("c","s",["good"])]);
+assert.deepEqual(candidates,[{word:"morning",assignment_count:2,context_count:2,needs_review:true},{word:"good",assignment_count:1,context_count:1,needs_review:true}]);
+assert.deepEqual(buildWeakWordCandidates([]),[]);
+console.log("PASS distinct assignment weak-word candidates, reference filtering, duplicate suppression");

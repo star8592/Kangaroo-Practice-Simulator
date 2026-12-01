@@ -33,3 +33,19 @@ export function buildTeacherReview(required:number,rows:Row[]){
   "继续坚持练习，每一次尝试都是进步！").slice(0,480):"";
  return {required,practiced:items.length,average,items,draft,fluency_status:"待回听核实",mastery_status:"本次练习覆盖率不等于知识掌握程度",needs_review:true};
 }
+
+/** Candidate review list from latest recorded evidence in distinct classroom tasks.
+ * No inference of mastery, no automatic penalty, no raw ASR text from unrelated tasks. */
+export function buildWeakWordCandidates(rows:Array<{assignment_id:string;sentence_id:string;sentence:string;result_json:unknown}>){
+ const seen=new Set<string>(),words=new Map<string,{word:string;assignments:Set<string>;contexts:number}>();
+ for(const row of rows){
+  const context=row.assignment_id+":"+row.sentence_id;
+  if(seen.has(context))continue;seen.add(context);
+  const ref=new Set((row.sentence.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g)||[]).map(w=>w.toLowerCase().replace(/’/g,"'")));
+  const d=obj(obj(row.result_json).differences);
+  const raw=[...(Array.isArray(d.errors)?d.errors.map(e=>obj(e).word):[]),...(Array.isArray(d.words_with_errors)?d.words_with_errors:[])];
+  const matched=new Set(raw.map(w=>safe(w).toLowerCase().replace(/’/g,"'")).filter(w=>ref.has(w)));
+  for(const word of matched){const value=words.get(word)||{word,assignments:new Set<string>(),contexts:0};value.assignments.add(row.assignment_id);value.contexts++;words.set(word,value);}
+ }
+ return [...words.values()].map(v=>({word:v.word,assignment_count:v.assignments.size,context_count:v.contexts,needs_review:true})).sort((a,b)=>b.assignment_count-a.assignment_count||b.context_count-a.context_count||a.word.localeCompare(b.word)).slice(0,20);
+}
