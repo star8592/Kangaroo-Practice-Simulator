@@ -13,6 +13,8 @@ const data=path.join(root,"data"),socket=path.join(root,"sock"),users=path.join(
 for(const p of [socket,users,recordings])fs.mkdirSync(p,{mode:0o700});
 process.env.SOCTHINK_USER_DATA_DIR=users;
 process.env.SOCTHINK_CLASSROOM_RECORDINGS_DIR=recordings;
+const referenceDir=path.join(root,"reference");fs.mkdirSync(referenceDir,{mode:0o700});
+process.env.SOCTHINK_CLASSROOM_REFERENCE_DIR=referenceDir;
 process.env.SOCTHINK_TEACHER_BOOKS_DIR=process.env.TEACHER_TEST_BOOKS_DIR||'/mnt/disk2/socthink-content-private/books';
 const migrationDir=process.env.ACCENTLAB_MIGRATIONS_DIR||"";
 if(!migrationDir)throw Error("Provide ACCENTLAB_MIGRATIONS_DIR");
@@ -178,6 +180,16 @@ try {
   const claimed=ok(await api(student,"GET",directory),200,"Claim reflected in student directory");
   if(!claimed.assignments[0].claimed)throw Error("Missing claim state");
   ok(await api(students[1],"GET",["tenants",second.tenant_id,"a",token]),403,"New token cannot expose homework to nonmember");
+  const referencePath=["tenants",second.tenant_id,"a",token,"items",homework.items[0].sentence_id,"reference"];
+  ok(await api(student,"GET",referencePath),404,"Missing audio has retryable status");
+  const referenceText=homework.items[0].sentence as string;
+  const referenceHash=crypto.createHash("sha256").update("kokoro-af_heart-v1\0"+referenceText.trim()).digest("hex");
+  const referenceWav=path.join(root,"reference.wav"),referenceMp3=path.join(referenceDir,referenceHash+".mp3");
+  run("/usr/bin/espeak-ng",["-v","en-us","-s","145","-w",referenceWav,referenceText]);
+  run("/usr/bin/ffmpeg",["-v","error","-y","-i",referenceWav,"-codec:a","libmp3lame",referenceMp3]);
+  ok(await api(student,"GET",referencePath),200,"Approved student can read exact assigned audio");
+  ok(await api(students[1],"GET",referencePath),403,"Unapproved student cannot read private reference audio");
+  ok(await api(student,"GET",[...referencePath.slice(0,5),crypto.randomUUID(),"reference"]),404,"Nonassigned reference is denied");
   const wallPath=["tenants",second.tenant_id,"a",token,"wall"];
   const wall=ok(await api(student,"GET",wallPath),200,"Student wall works without a preentered roster");
   if(wall.cards.filter((c:{mine:boolean})=>c.mine).length!==1||wall.cards[0].avatar!=="🐬"||wall.cards[0].alias!=="测试学生")throw Error("Own avatar missing or wrong");
