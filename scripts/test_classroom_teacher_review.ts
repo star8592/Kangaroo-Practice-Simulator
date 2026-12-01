@@ -14,3 +14,13 @@ assert.throws(()=>teacherFeedbackText("<script>"));
 assert.throws(()=>teacherFeedbackText("x".repeat(501)));
 assert.equal(buildTeacherReview(1,[{sentence_id:"s",attempt_id:"a",sentence:"Hi",score:50,result_json:{differences:{errors:[{word:"a\u0000b"}]}}}]).items[0].suspected_words[0],"ab");
 console.log("PASS feedback multiline and plain-text constraints");
+
+const mismatch=buildTeacherReview(1,[{sentence_id:"s",attempt_id:"a",sentence:"Good morning!",score:6.6,result_json:{transcribe:"LORD MORLING",differences:{word_error_rate:1,phoneme_error_rate:1,errors:[],words_with_errors:[]}}}]);
+assert.equal(mismatch.items[0].needs_transcript_review,true);
+assert.equal(mismatch.items[0].transcript,"LORD MORLING");
+assert.match(mismatch.draft,/没有定位具体词/);
+const phones=buildTeacherReview(1,[{sentence_id:"s",attempt_id:"a",sentence:"It",score:40,result_json:{differences:{word_error_rate:1.5,errors:[{word:"it",expected:"ɪt",phones:[{expected:"ɪ",heard:"i",confidence:0.8}]}]}}}]);
+assert.deepEqual(phones.items[0].suspected_words,["it"]);
+assert.equal(phones.items[0].word_error_rate,1.5);
+assert.equal(phones.items[0].phoneme_evidence[0].phones[0].heard,"i");
+console.log("PASS transcript mismatch and optional phoneme evidence; no invented fluency or word score");
