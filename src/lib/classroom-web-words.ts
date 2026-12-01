@@ -5,6 +5,7 @@ import type {NextRequest} from "next/server";
 import type {PoolClient} from "pg";
 import {classInvitationLink} from "./classroom-invitations";
 import {type Actor,ClassroomFailure,digest,enrolled,id,jsonBody,newShareToken,teacher,tx,txt} from "./classroom-web-core";
+import {readClassroomReference,prepareClassroomReferences} from "./classroom-reference-audio";
 import {scoreClassroomAudio,saveClassroomRecording,classroomRecordingRoot} from "./classroom-web-assessment";
 
 /** Strict target words, not 12-character pseudo-sentences.
@@ -14,7 +15,7 @@ import {scoreClassroomAudio,saveClassroomRecording,classroomRecordingRoot} from 
 export function validWordTarget(value:unknown):string {
  if(typeof value!=="string")throw new ClassroomFailure(400,"单词内容不是文本");
  const word=value.trim().replace(/\s+/g," ");
- if(word.length>60||!/^[A-Za-z]+(?:['-][A-Za-z]+)*(?: [A-Za-z]+(?:['-][A-Za-z]+)*){0,3}$/.test(word))
+ if(word.length>60||!/^(?:(?:Mr|Mrs|Ms)\. )?[A-Za-z]+(?:['-][A-Za-z]+)*(?: [A-Za-z]+(?:['-][A-Za-z]+)*){0,3}$/.test(word))
   throw new ClassroomFailure(400,"请只填写英文单词或不超过4词的英文短语");
  return word;
 }
@@ -55,6 +56,12 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
  if(p[0]!=="tenants"||p.length<4)return undefined;
  const tenant=id(p[1]);
  // Teacher-owned creation, listing and reports use the SAME verified class ACL.
+ if(p[2]==="classes"&&p.length===5&&p[4]==="word-reference-prewarm"&&req.method==="POST"){
+  const cl=id(p[3]),body=await jsonBody(req,4000),targets=words(body.words);
+  if(targets.length>5||body.rights_confirmed!==true)throw new ClassroomFailure(400,"每批最多5个已确认教学权限的词汇");
+  await tx({tenant,account:actor.accountId},async db=>{await teacher(db,actor,tenant,cl);});
+  await prepareClassroomReferences(targets,'word');return {ready:true,count:targets.length};
+ }
  if(p[2]==="classes"&&p.length===5&&p[4]==="word-assignments"){
   const cl=id(p[3]);
   if(req.method==="POST"){
@@ -64,6 +71,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
    const raw=newShareToken(),assignment=crypto.randomUUID();
    return tx({tenant,account:actor.accountId},async db=>{
     await teacher(db,actor,tenant,cl);
+    for(const target of targets)if(!await readClassroomReference(target,'word'))throw new ClassroomFailure(409,"单词示范音尚未准备好，请重新发布");
     await db.query([
      "INSERT INTO accent.word_assignments",
      "(tenant_id,id,class_id,assigned_by,title,token_digest,expires_at)",
@@ -172,6 +180,17 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
    return {assignment_id:assignment.id,title:assignment.title,
     items:items.rows,...progress};
   });
+  if(p.length===7&&p[4]==="items"&&p[6]==="reference"&&req.method==="GET"){
+   const item=id(p[5]);
+   const expected=await tx({tenant,account:actor.accountId},async db=>{
+    const assignment=await wordInvite(db,tenant,raw);await enrolled(db,actor,tenant,assignment.class_id);
+    const found=await db.query("SELECT target_word FROM accent.word_assignment_items WHERE tenant_id=$1 AND assignment_id=$2 AND id=$3",[tenant,assignment.id,item]);
+    if(found.rows.length!==1)throw new ClassroomFailure(404,"单词不属于当前作业");return validWordTarget(found.rows[0].target_word);
+   });
+   const audio=await readClassroomReference(expected,'word');
+   if(!audio)throw new ClassroomFailure(404,"单词示范音正在准备，请稍后重试");
+   return new Response(new Uint8Array(audio),{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Reference-Voice":"kokoro-af-heart"}});
+  }
   if(p.length===7&&p[4]==="items"&&p[6]==="attempts"&&req.method==="POST"){
    const item=id(p[5]),requestId=id(req.headers.get("x-request-id")||"");
    const mime=(req.headers.get("content-type")||"").split(";")[0].trim();
