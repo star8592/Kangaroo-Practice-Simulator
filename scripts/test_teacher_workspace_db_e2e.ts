@@ -1,0 +1,173 @@
+#!/usr/bin/env npx tsx
+/** Disposable PG18, ordinary central-authorized teacher, two classes and private textbook homework. No production writes. */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+import net from "node:net";
+import {spawnSync} from "node:child_process";
+
+const root=fs.mkdtempSync(path.join(os.tmpdir(),"soc-classroom-e2e-"));
+fs.chmodSync(root,0o700);
+const data=path.join(root,"data"),socket=path.join(root,"sock"),users=path.join(root,"users"),recordings=path.join(root,"recordings");
+for(const p of [socket,users,recordings])fs.mkdirSync(p,{mode:0o700});
+process.env.SOCTHINK_USER_DATA_DIR=users;
+process.env.SOCTHINK_CLASSROOM_RECORDINGS_DIR=recordings;
+process.env.SOCTHINK_TEACHER_BOOKS_DIR=process.env.TEACHER_TEST_BOOKS_DIR||'/mnt/disk2/socthink-content-private/books';
+const migrationDir=process.env.ACCENTLAB_MIGRATIONS_DIR||"";
+if(!migrationDir)throw Error("Provide ACCENTLAB_MIGRATIONS_DIR");
+const PG="/usr/lib/postgresql/18/bin",L="/usr/bin/psql";
+function run(bin:string,args:string[],opts:Record<string,unknown>={}):string{
+ const out=spawnSync(bin,args,{encoding:"utf8",timeout:120000,...opts});
+ if(out.status!==0)throw Error([bin,args.join(" "),out.stderr,out.stdout].join("\n").slice(0,14000));
+ return String(out.stdout||"").trim();
+}
+async function freePort():Promise<number>{
+ const s=net.createServer();
+ await new Promise<void>(resolve=>s.listen(0,"127.0.0.1",resolve));
+ const address=s.address();
+ if(typeof address==="string"||!address)throw Error("No test TCP port");
+ const port=address.port;
+ await new Promise<void>((resolve,reject)=>s.close(err=>err?reject(err):resolve()));
+ return port;
+}
+async function main(){
+const port=await freePort();
+let started=false,success=false;
+let closePool:(()=>Promise<void>)|null=null;
+try {
+  run(PG+"/initdb",["-D",data,"--no-instructions","--auth-local=trust","--auth-host=reject","--locale=C"]);
+  fs.writeFileSync(path.join(data,"pg_hba.conf"),[
+    "# Disposable loopback-only synthetic test instance",
+    "local all all trust",
+    "host all all 127.0.0.1/32 scram-sha-256",
+    "host all all ::1/128 reject"
+  ].join("\n")+"\n");
+  run(PG+"/pg_ctl",["-D",data,"-l",path.join(root,"pg.log"),"-o",
+    "-c listen_addresses=127.0.0.1 -c unix_socket_directories="+socket+" -p "+port,"-w","start"]);
+  started=true;
+  const adminCmd=(query:string)=>run(L,["-X","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-c",query]);
+  for(let version=1;version<=7;version++){
+    const filename="000"+version+"_"+
+      ["accent_lab_core","accent_classroom_homework","accent_teacher_expected_roster",
+       "accent_parent_join_approval","accent_class_wall_public_alias",
+       "accent_assignment_claimed_at","accent_teacher_approval"][version-1]+".sql";
+    run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.join(migrationDir,filename)]);
+  }
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
+    "-f",path.resolve(process.cwd(),"ops/db/20261114_accent_teacher_admin_direct_grant.sql")]);
+  // R56 additive metadata migration; this test stays isolated from production.
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
+    "-f",path.resolve(process.cwd(),"ops/db/20261119_accent_roleplay_speakers.sql")]);
+  // Existing standalone class-invitation feature, required for unenrolled child flow.
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
+    "-f",path.resolve(process.cwd(),"ops/db/20261117_accent_independent_class_invitations.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
+    "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_word_homework.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
+    "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_teacher_book_page_reviews.sql")]);
+
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/013_platform_capability_grants.sql")]);
+  const role="classroom_e2e_app";
+  const password=crypto.randomBytes(18).toString("hex");
+  adminCmd("CREATE ROLE "+role+" LOGIN PASSWORD '"+password+"' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS");
+  adminCmd("GRANT USAGE ON SCHEMA accent TO "+role+"; GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA accent TO "+role+"; GRANT DELETE ON accent.class_expected_roster TO "+role);
+  process.env.SOCTHINK_CLASSROOM_DATABASE_URL="postgresql://"+role+":"+password+"@127.0.0.1:"+port+"/postgres";
+  adminCmd("GRANT USAGE ON SCHEMA platform TO "+role+"; GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA platform TO "+role+"; GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA platform TO "+role);
+  process.env.SOCTHINK_PLATFORM_DATABASE_URL=process.env.SOCTHINK_CLASSROOM_DATABASE_URL;
+  const {updatePlatformGrant,platformPool}=await import("../src/lib/platform-grants");
+  const {NextRequest}=await import("next/server");
+  const {GET,POST}=await import("../src/app/english/pronunciation/classroom-api/[...path]/route");
+  const {createParentSessionToken,authenticateOrCreateWechatParent,PARENT_SESSION_COOKIE}=await import("../src/lib/parent-auth");
+  const {bindSiteOwner}=await import("../src/lib/site-owner");
+  const {classroomPool}=await import("../src/lib/classroom-web-core");
+  closePool=async()=>{await Promise.all([classroomPool().end(),platformPool().end()]);};
+  const nonce=crypto.randomBytes(6).toString("hex");
+  const owner=authenticateOrCreateWechatParent({wechatId:"test-owner-"+nonce,name:"虚拟管理员"});
+  const teacher=authenticateOrCreateWechatParent({wechatId:"test-teacher-"+nonce,name:"模拟普通英语老师"});
+  const students=Array.from({length:5},(_,i)=>authenticateOrCreateWechatParent({
+    wechatId:"test-student-"+(i+1)+"-"+nonce,name:"虚拟家长"+(i+1)
+  }));
+  bindSiteOwner({parent:owner,email:"isolated-owner@example.test",adminId:"isolated-fixture-admin"});
+  await updatePlatformGrant(owner.id,{subject:teacher.id,capability:"english.pronunciation",role:"teacher",scopeKind:"product",scopeId:"",action:"grant"});
+  const people=[owner,teacher,...students];
+  const cookies=new Map(people.map(p=>[p.id,PARENT_SESSION_COOKIE+"="+createParentSessionToken(p.id)]));
+  const BASE="https://socthink.cn/english/pronunciation/classroom-api/";
+  async function api(who:typeof people[number]|null,method:"GET"|"POST",segments:string[],body?:Record<string,unknown>|Uint8Array,extra:Record<string,string>={},search?:string){
+    const headers:Record<string,string>={"host":"socthink.cn","accept":"application/json",...extra};
+    if(who)headers.cookie=cookies.get(who.id)!;
+    if(method==="POST")headers.origin="https://socthink.cn";
+    let wire:BodyInit|undefined;
+    if(body instanceof Uint8Array){
+      headers["content-type"]="audio/webm";
+      headers["x-request-id"]=extra["x-request-id"]||crypto.randomUUID();
+      wire=Buffer.from(body);
+    }else if(body){
+      headers["content-type"]="application/json";
+      wire=JSON.stringify(body);
+    }
+    const req=new NextRequest(BASE+segments.join("/")+(search?"?q="+encodeURIComponent(search):""),{method,headers,body:wire});
+    const response=method==="POST"?await POST(req,{params:Promise.resolve({path:segments})}):
+      await GET(req,{params:Promise.resolve({path:segments})});
+    let json:ReturnType<typeof JSON.parse>;
+    if(response.headers.get("content-type")?.includes("application/json")){
+      json=await response.json();
+    }else json=await response.arrayBuffer();
+    return {code:response.status,json};
+  }
+  function ok(result:Awaited<ReturnType<typeof api>>,code=200,label=""){
+    if(result.code!==code)throw Error("FAIL "+label+": HTTP "+result.code+" "+JSON.stringify(result.json).slice(0,900));
+    console.log("PASS",label,"HTTP",result.code);
+    return result.json;
+  }
+
+  const access=ok(await api(teacher,"GET",["teacher","access"]),200,"Ordinary centrally authorized teacher");
+  if(!access.approved||access.is_admin)throw Error("Wrong teacher role");
+  const empty=ok(await api(teacher,"GET",["teacher","classes"]),200,"Initially empty class list");
+  if(empty.classes.length)throw Error("Unexpected class");
+  const first=ok(await api(teacher,"POST",["teacher","onboard"],{class_name:"隔离测试一班"}),200,"Create first class");
+  const second=ok(await api(teacher,"POST",["teacher","classes","create"],{class_name:"隔离测试二班"}),200,"Create second class");
+  const list=ok(await api(teacher,"GET",["teacher","classes"]),200,"Read back both persisted classes");
+  if(first.class_id===second.class_id||list.classes.length!==2||!list.classes.some((c:{id:string})=>c.id===second.class_id))throw Error("Class creation not persisted");
+  const base=["tenants",second.tenant_id,"classes",second.class_id];
+  const book=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1"]),200,"Read private original textbook index");
+  if(book.total_pdf_pages!==94||book.sections.length!==18)throw Error("Book index incorrect");
+  const denied=await api(students[0],"GET",[...base,"books"]);
+  if(denied.code!==403)throw Error("Unapproved student can read teacher books: "+denied.code);
+  const draft=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1","pages","16","ocr"]),200,"Read source-backed unit material");
+  if(!draft.source_note?.candidate_text)throw Error("Source note unavailable");
+  const text=draft.source_note.candidate_text;
+  ok(await api(teacher,"POST",[...base,"books","kids-box-student-1","pages","16","review"],{text,expected_version:0,confirmed_original:true}),200,"Persist teacher review");
+  const reviewed=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1","pages","16","ocr"]),200,"Reload saved review");
+  if(reviewed.review_status!=="teacher_verified"||reviewed.text_draft!==text)throw Error("Review not persisted");
+  const sentences=reviewed.text_draft.split("\n").map((x:string)=>x.trim()).filter((x:string)=>x.length>=12&&x.length<=350);
+  if(!sentences.length)throw Error("No suitable sentence");
+  const material=ok(await api(teacher,"POST",[...base,"materials"],{title:"Unit 2 跟读",sentences,rights_confirmed:true}),200,"Import reviewed textbook sentences");
+  const catalog=ok(await api(teacher,"GET",[...base,"catalog"]),200,"Read saved material");
+  const ids=catalog.items.filter((x:{sentence_set_id:string})=>x.sentence_set_id===material.set_id).map((x:{id:string})=>x.id);
+  if(ids.length!==sentences.length)throw Error("Material mismatch");
+  const assignment=ok(await api(teacher,"POST",[...base,"assignments"],{title:"Unit 2 作业",sentence_set_id:material.set_id,sentence_ids:ids}),200,"Publish assignment for second class");
+  if(!assignment.share_url?.startsWith("https://socthink.cn/"))throw Error("Invalid share URL");
+  const assignments=ok(await api(teacher,"GET",[...base,"assignments","list"]),200,"Verify assignment persisted");
+  if(!assignments.assignments.some((x:{id:string})=>x.id===assignment.assignment_id))throw Error("Assignment missing");
+  const other=ok(await api(teacher,"GET",["tenants",first.tenant_id,"classes",first.class_id,"assignments","list"]),200,"First class stays isolated");
+  if(other.assignments.length)throw Error("Cross-class assignment leak");
+  const report=ok(await api(teacher,"GET",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"report"]),200,"Read actual assignment report");
+  if(report.total!==0||report.submitted!==0)throw Error("Unexpected roster");
+  console.log("TEACHER_WORKSPACE_DB_E2E_PASS classes=2 textbook_pages=94 assignment=1 student_denied=true isolated=true");
+  success=true;
+}finally {
+  if(closePool){
+    try{await closePool();console.log("ISOLATED_PG_POOL_CLOSED_PASS");}
+    catch(err){success=false;console.error("ISOLATED_PG_POOL_CLOSE_FAIL",String(err));}
+  }
+  if(started){
+    const stop=spawnSync(PG+"/pg_ctl",["-D",data,"-m","immediate","-w","stop"],
+      {encoding:"utf8",timeout:20000});
+    if(stop.status!==0)console.error("TEST_POSTGRES_STOP_ERROR",String(stop.stderr||"").slice(0,700));
+  }
+  fs.rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+  console.log("ISOLATED_TEST_STORAGE_CLEANED",success);
+}
+}
+main().catch(err=>{console.error("CLASSROOM_NATIVE_E2E_FAIL",err instanceof Error?err.message:String(err));process.exitCode=1});

@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import {useEffect,useState,type FormEvent} from "react";
 import styles from "@/app/workspace/workspace.module.css";
 
 type TeacherClass={id:string;tenant_id:string;name:string};
 const API="/english/pronunciation/classroom-api";
 const TEACHER="/english/pronunciation/app/teacher/homework";
-const CLASSROOM="/english/pronunciation/classrooms";
+
 function validClass(value:unknown):value is TeacherClass{
  if(!value||typeof value!=="object")return false;
  const c=value as Record<string,unknown>;
@@ -79,7 +78,7 @@ export default function TeacherClassOverview(){
    <div className={styles.classGrid}>
     {classes.map(item=><article key={item.tenant_id+":"+item.id} className={styles.classCard}>
      <h3>{item.name}</h3>
-     <Link href={CLASSROOM+"?classId="+encodeURIComponent(item.id)}>打开班级 →</Link>
+     <div className={styles.classActions}><a href={TEACHER+"?classId="+encodeURIComponent(item.id)+"#teacher-classes"}>打开班级</a><a href={TEACHER+"?classId="+encodeURIComponent(item.id)+"#teacher-new-assignment"}>布置作业</a><a href={TEACHER+"?classId="+encodeURIComponent(item.id)+"#teacher-reports"}>成绩</a></div>
     </article>)}
    </div>
   </section>
