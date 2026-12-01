@@ -65,26 +65,29 @@ test("authorized teacher module list isolates, expands and revokes without re-lo
   const pageA=await ctxA.newPage();
   const pageB=await ctxB.newPage();
   await pageA.goto("/workspace");
-  await expect(pageA.getByRole("heading",{level:1,name:"我的管理工作台"})).toBeVisible();
-  await expect(pageA.getByRole("heading",{level:3,name:"发音训练"})).toBeVisible();
+  await expect(pageA.getByRole("heading",{level:1,name:"教师工作台"})).toBeVisible();
+  await expect(pageA.getByRole("link",{name:"我的教材",exact:true})).toBeVisible();
   await expect(pageA.getByRole("heading",{level:3,name:"单词学习"})).toHaveCount(0);
+  await expect(pageA.getByRole("link",{name:"我的教材",exact:true})).toHaveAttribute("href","/english/pronunciation/app/teacher/homework#teacher-materials");
+  await expect(pageA.getByRole("link",{name:"布置作业",exact:true})).toBeVisible();
+  await expect(pageA.getByRole("button",{name:"＋ 创建班级"})).toBeVisible();
   await pageB.goto("/workspace");
   await expect(pageB.getByRole("heading",{level:3,name:"单词学习"})).toBeVisible();
-  await expect(pageB.getByRole("heading",{level:3,name:"发音训练"})).toHaveCount(0);
+  await expect(pageB.getByRole("link",{name:"我的教材",exact:true})).toHaveCount(0);
   // Same teacher receives an extra vocabulary module; it appears after the
   // next server request without registration, role switching or redeploy.
   await grants.updatePlatformGrant(testActor,{...grantB,subject:teacherA.id});
   await pageA.reload();
-  await expect(pageA.getByRole("heading",{level:3,name:"发音训练"})).toBeVisible();
+  await expect(pageA.getByRole("link",{name:"我的教材",exact:true})).toBeVisible();
   await expect(pageA.getByRole("heading",{level:3,name:"单词学习"})).toBeVisible();
   await grants.updatePlatformGrant(testActor,{...grantB,subject:teacherA.id,action:"revoke"});
   await pageA.reload();
   await expect(pageA.getByRole("heading",{level:3,name:"单词学习"})).toHaveCount(0);
-  await expect(pageA.getByRole("heading",{level:3,name:"发音训练"})).toBeVisible();
+  await expect(pageA.getByRole("link",{name:"我的教材",exact:true})).toBeVisible();
   await grants.updatePlatformGrant(testActor,{...grantA,action:"revoke"});
   await pageA.reload();
   await expect(pageA.getByText("尚未获得项目管理权限")).toBeVisible();
-  await expect(pageA.getByRole("heading",{level:3,name:"发音训练"})).toHaveCount(0);
+  await expect(pageA.getByRole("link",{name:"我的教材",exact:true})).toHaveCount(0);
   await expect(pageB.getByRole("heading",{level:3,name:"单词学习"})).toBeVisible();
  }finally{
   await Promise.allSettled([ctxA?.close(),ctxB?.close()]);

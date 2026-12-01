@@ -37,3 +37,23 @@
 .emptyClasses,.error{background:#f3f8f4;padding:18px;border-radius:12px}
 .error{color:#9a3d39;background:#fff0ec}.emptyClasses p{color:#5b7462}
 @media(max-width:760px){.headingRow{display:block}.headingRow>a{display:block;margin-top:10px}.classGrid{grid-template-columns:1fr}.classSection{padding:17px 15px}}
+
+/* Compact mobile-first teacher workspace. */
+.shell{color:#263b50;padding-top:20px}
+.hero{background:#f4f7fa;border:1px solid #dce5ed;color:#263b50;padding:18px 22px;margin-bottom:16px;border-radius:14px}
+.hero h1{font-size:clamp(24px,3vw,34px);margin:0 0 5px}
+.hero p{font-size:15px;color:#52677b}
+.quickGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.quickGrid a,.createButton{display:flex;align-items:center;justify-content:center;min-height:48px;background:#e8eff5;color:#294a67;border:1px solid #d1dfe9;border-radius:10px;font-weight:700;text-decoration:none;padding:10px 12px;font-size:15px}
+.createButton{background:#496984;color:white;border:0;cursor:pointer}
+.createButton:disabled{opacity:.5;cursor:default}
+.classSection{margin:16px 0;border-color:#dbe4ec;padding:16px;border-radius:14px}
+.headingRow{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.headingRow h2{color:#263b50;font-size:20px;margin:0}
+.classCard{background:#f6f8fb;border-color:#dce5ed;padding:14px;gap:6px}
+.classCard h3{font-size:17px}.classCard a{color:#355c7c;min-height:36px;display:flex;align-items:center}
+.createForm{display:grid;gap:8px;margin-bottom:16px}
+.createForm input{border:1px solid #cbd9e5;border-radius:8px;padding:12px;font-size:16px;min-width:0}
+@media(max-width:700px){.shell{padding:12px 12px 24px}.quickGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.headingRow{display:flex}.classGrid{gap:8px}.hero{padding:16px}}
+
+.classActions{display:flex;flex-wrap:wrap;gap:14px}.classActions a{min-height:44px}
