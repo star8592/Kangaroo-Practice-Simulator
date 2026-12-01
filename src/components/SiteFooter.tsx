@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {usePathname} from "next/navigation";
 import {useSiteLanguage} from "@/lib/site-language";
 import {SITE_PORTAL_NAV} from "@/lib/site-architecture";
 import styles from "./SocthinkChrome.module.css";
@@ -18,6 +19,8 @@ const SERVICE_LINKS=[
 ] as const;
 export default function SiteFooter(){
  const lang=useSiteLanguage();
+ const path=usePathname();
+ if(path==="/workspace"||path==="/english/pronunciation/classrooms")return <footer className={styles.footer}><div className={styles.footerInner}><nav aria-label="政策与备案"><Link href="/privacy">隐私</Link><Link href="/terms">条款</Link><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鄂ICP备2026004372号</a></nav></div></footer>;
  return <footer className={styles.footer}>
   <div className={styles.footerInner}>
    <span>© 2026 SOC THINK · {lang==="zh"?"多学科学习与教学":"All rights reserved · Learning and teaching"}</span>

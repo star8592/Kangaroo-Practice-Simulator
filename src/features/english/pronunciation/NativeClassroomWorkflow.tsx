@@ -55,7 +55,7 @@ async function write<T>(path:string,data:unknown):Promise<T>{
  return body as T;
 }
 
-export default function NativeClassroomWorkflow({initialShare=""}:{initialShare?:string}){
+export default function NativeClassroomWorkflow({initialShare="",initialClassId=""}:{initialShare?:string;initialClassId?:string}){
  const [authentication,setAuthentication]=useState<"loading"|"ready"|"denied">("loading");
  const [identityError,setIdentityError]=useState("");
  const [mode,setMode]=useState<"teacher"|"student">("student");
@@ -135,14 +135,20 @@ export default function NativeClassroomWorkflow({initialShare=""}:{initialShare?
     setTeacherAccess("approved");
     const response=await read<{classes:ClassRoom[]}>("/teacher/classes");
     if(!live)return;
-    setClasses(Array.isArray(response.classes)?response.classes:[]);
-    if(!initialShare)setMode("teacher");
+    const authorized=Array.isArray(response.classes)?response.classes:[];
+    setClasses(authorized);
+    if(!initialShare){setMode("teacher");
+     const target=authorized.find(c=>c.id===initialClassId);
+     if(target)void loadClass(target);
+    }
    }catch(error){
     if(live){setTeacherAccess("unavailable");setTeacherError(error instanceof Error?error.message:"教师授权服务不可用");}
    }
   })();
   return ()=>{live=false;};
- },[initialShare]);
+ // Class selection is resolved exclusively against the authorized response.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[initialShare,initialClassId]);
  const visibleSets=useMemo(()=>Array.from(new Map(catalog.map(x=>[x.sentence_set_id,x.set_title])).entries()),[catalog]);
  const visibleSentences=useMemo(()=>catalog.filter(x=>x.sentence_set_id===setId),[catalog,setId]);
  const currentItem=task?.items[itemIndex];

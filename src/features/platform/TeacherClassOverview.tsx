@@ -1,55 +1,87 @@
 "use client";
 
 import Link from "next/link";
-import {useEffect,useState} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import styles from "@/app/workspace/workspace.module.css";
 
 type TeacherClass={id:string;tenant_id:string;name:string};
+const API="/english/pronunciation/classroom-api";
+const TEACHER="/english/pronunciation/app/teacher/homework";
+const CLASSROOM="/english/pronunciation/classrooms";
 function validClass(value:unknown):value is TeacherClass{
  if(!value||typeof value!=="object")return false;
  const c=value as Record<string,unknown>;
  return typeof c.id==="string"&&typeof c.tenant_id==="string"&&typeof c.name==="string";
 }
-
-/** Real teacher-owned classes only. No cross-tenant counts or mock rosters. */
+async function request(path:string,body?:object){
+ const r=await fetch(API+path,{credentials:"same-origin",cache:"no-store",
+  ...(body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{})});
+ const data=await r.json().catch(()=>null);
+ if(!r.ok||!data)throw Error(data?.error||"操作失败，请重试");
+ return data;
+}
+async function getClasses():Promise<TeacherClass[]>{
+ const data=await request("/teacher/classes");
+ if(!Array.isArray(data.classes))throw Error("无法读取班级");
+ return data.classes.filter(validClass);
+}
 export default function TeacherClassOverview(){
  const [classes,setClasses]=useState<TeacherClass[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
+ const [name,setName]=useState("");
+ const [creating,setCreating]=useState(false);
+ const [showCreate,setShowCreate]=useState(false);
+ const [notice,setNotice]=useState("");
  useEffect(()=>{
   let active=true;
-  void (async()=>{
-   try{
-    const r=await fetch("/english/pronunciation/classroom-api/teacher/classes",
-       {credentials:"same-origin",cache:"no-store"});
-    const payload=await r.json();
-    if(!r.ok)throw Error(payload.error||"无法查询班级");
-    if(active)setClasses(Array.isArray(payload.classes)?payload.classes.filter(validClass).slice(0,100):[]);
-   }catch(reason){if(active)setError(reason instanceof Error?reason.message:"暂时无法查询班级");}
-   finally{if(active)setLoading(false);}
-  })();
-  return()=>{active=false;};
+  void getClasses().then(items=>{if(active)setClasses(items)})
+   .catch(reason=>{if(active)setError(reason instanceof Error?reason.message:"无法读取班级")})
+   .finally(()=>{if(active)setLoading(false)});
+  return()=>{active=false};
  },[]);
- return <section className={styles.classSection} aria-labelledby="teacher-own-classes">
-  <div className={styles.headingRow}>
-   <div><span className={styles.kicker}>CLASSROOMS</span><h2 id="teacher-own-classes">我的英语班级</h2>
-    <p>从实际已授权的班级出发，管理学生、发邀请、布置跟读练习。</p></div>
-   <Link href="/english/pronunciation/classrooms">进入班级工作台</Link>
-  </div>
-  {loading?<p role="status">正在读取已授权的班级…</p>:null}
-  {error?<p role="alert" className={styles.error}>暂时无法读取班级：{error}。你仍可从原班级工作台进入。</p>:null}
-  {!loading&&!error&&classes.length===0?<div className={styles.emptyClasses}>
-    <strong>还没有班级</strong>
-    <p>使用原教师授权直接创建班级，无需重新注册或再次申请教师资格。</p>
-    <Link href="/english/pronunciation/classrooms">创建我的英语班级 →</Link>
-   </div>:null}
-  {!error&&classes.length>0?<div className={styles.classGrid}>
+ async function createClass(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();
+  if(creating||loading||name.trim().length<2)return;
+  setCreating(true);setError("");setNotice("");
+  try{
+   const before=await getClasses();
+   const created=await request(before.length?"/teacher/classes/create":"/teacher/onboard",{class_name:name.trim()});
+   const after=await getClasses();
+   setClasses(after);
+   if(!after.some(c=>c.id===created.class_id&&c.tenant_id===created.tenant_id&&!before.some(b=>b.id===c.id&&b.tenant_id===c.tenant_id)))
+    throw Error("未确认新班级，请核对列表后再试");
+   setName("");setShowCreate(false);setNotice("班级已创建");
+  }catch(reason){setError(reason instanceof Error?reason.message:"创建失败，请核对班级列表")}
+  finally{setCreating(false)}
+ }
+ return <>
+  <nav className={styles.quickGrid} aria-label="教学快捷操作">
+   <a href={TEACHER+"#teacher-materials"}>我的教材</a>
+   <a href="#teacher-own-classes">我的班级</a>
+   <a href={TEACHER+"#teacher-new-assignment"}>布置作业</a>
+   <a href={TEACHER+"#teacher-reports"}>作业与成绩</a>
+  </nav>
+  <section className={styles.classSection} aria-labelledby="teacher-own-classes">
+   <div className={styles.headingRow}>
+    <h2 id="teacher-own-classes">我的班级</h2>
+    <button className={styles.createButton} type="button" disabled={loading||creating} aria-expanded={showCreate} onClick={()=>setShowCreate(v=>!v)}>{showCreate?"取消":"＋ 创建班级"}</button>
+   </div>
+   {showCreate&&<form className={styles.createForm} onSubmit={createClass}>
+    <label htmlFor="workspace-class-name">班级名称</label>
+    <input id="workspace-class-name" value={name} onChange={e=>setName(e.target.value)} minLength={2} maxLength={60} required placeholder="例如：二年级英语A班"/>
+    <button className={styles.createButton} type="submit" disabled={creating||name.trim().length<2}>{creating?"创建中…":"确认创建"}</button>
+   </form>}
+   {loading&&<p role="status">正在加载班级…</p>}
+   {error&&<p role="alert" className={styles.error}>{error}</p>}
+   {notice&&<p role="status">{notice}</p>}
+   {!loading&&!error&&!classes.length&&<p>还没有班级，请先创建。</p>}
+   <div className={styles.classGrid}>
     {classes.map(item=><article key={item.tenant_id+":"+item.id} className={styles.classCard}>
-      <span className={styles.classBadge}>英语跟读</span>
-      <h3>{item.name}</h3>
-      <p>在统一教师工作台查看作业、学生与跟读成绩。</p>
-      <Link href="/english/pronunciation/classrooms">打开班级 · 发邀请 →</Link>
+     <h3>{item.name}</h3>
+     <Link href={CLASSROOM+"?classId="+encodeURIComponent(item.id)}>打开班级 →</Link>
     </article>)}
-   </div>:null}
- </section>;
+   </div>
+  </section>
+ </>;
 }
