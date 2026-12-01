@@ -1,5 +1,4 @@
 "use client";
-import {useRouter} from "next/navigation";
 import {useEffect,useState} from "react";
 import {
   type StudentClassAssignment,type StudentTaskHistory,type StudentTaskItems,
@@ -20,12 +19,10 @@ async function get<T>(url:string,signal?:AbortSignal):Promise<T>{
  return body as T;
 }
 
-/** Read-only schoolwork cockpit. It never manufactures a time, grade, or
- * invite token; an expired group link cannot be silently re-created. */
+/** Student task directory with server-authorized practice entry. */
 export default function StudentClassAssignments({tenant,classId}:{
  tenant:string;classId:string;
 }){
- const router=useRouter();
  const [opening,setOpening]=useState<string|null>(null);
  const [openError,setOpenError]=useState("");
  const [items,setItems]=useState<StudentClassAssignment[]>([]);
@@ -59,7 +56,7 @@ export default function StudentClassAssignments({tenant,classId}:{
    const body=await response.json();
    const prefix="/english/pronunciation/app/a/"+tenant+"/";
    if(!response.ok||typeof body.practice_path!=="string"||!body.practice_path.startsWith(prefix)||!/^[a-f0-9]{64}$/.test(body.practice_path.slice(prefix.length)))throw Error(body.error||"无法打开作业");
-   router.push(body.practice_path);
+   window.location.assign(body.practice_path);
   }catch(e){setOpenError(e instanceof Error?e.message:"无法打开作业");}
   finally{setOpening(null);}
  }
