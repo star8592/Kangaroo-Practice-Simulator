@@ -189,7 +189,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
       let audio=await readClassroomReference(target,kind);
       if(!audio){await prepareClassroomReferences([target],kind);audio=await readClassroomReference(target,kind);}
       if(!audio)throw new ClassroomFailure(404,"示范音频尚未准备好，请联系老师");
-      return new Response(new Uint8Array(audio),{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Reference-Voice":"kokoro-af-heart"}});
+      return new Response(new Uint8Array(audio),{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Reference-Voice":"kokoro-af-heart","X-Reference-Kind":kind}});
     }
     if(p[4]==="join"&&p.length===5&&method==="POST"){
       const body=await jsonBody(req);
