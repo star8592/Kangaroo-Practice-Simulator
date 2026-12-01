@@ -31,9 +31,13 @@ export default function MyLearningClasses(){
     if(response.status===401){if(active)setNeedsLogin(true);throw Error("请先用微信登录后查看自己的班级");}
     if(!response.ok)throw Error(body.error||"暂时无法读取班级信息");
     if(!active)return;
-    const entries=Array.isArray(body.classes)?body.classes.filter(validClass).slice(0,100):[];
+    const entries:JoinedClass[]=Array.isArray(body.classes)?body.classes.filter(validClass).slice(0,100):[];
     setClasses(entries);
-    if(entries.length)setSelected(entries[0].tenant_id+":"+entries[0].class_id);
+    if(entries.length){
+     const requested=new URLSearchParams(window.location.search).get("class");
+     const target=entries.find(c=>c.tenant_id+":"+c.class_id===requested)||entries[0];
+     setSelected(target.tenant_id+":"+target.class_id);
+    }
    }catch(reason){if(active)setError(reason instanceof Error?reason.message:"班级暂时不可用");}
    finally{if(active)setLoading(false);}
   })();

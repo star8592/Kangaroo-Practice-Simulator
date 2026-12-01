@@ -1,7 +1,7 @@
 import type {NextRequest} from "next/server";
 import {verifyClassInvitation} from "./classroom-invitations";
 import {
-  type Actor,ClassroomFailure,enrolled,ensureAccount,id,invite,jsonBody,tx,txt,classForAssignment
+  type Actor,ClassroomFailure,enrolled,ensureAccount,id,invite,jsonBody,tx,txt,classForAssignment,newShareToken,digest
 } from "@/lib/classroom-web-core";
 
 function grade(v:unknown):string{
@@ -55,6 +55,22 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         "x.published_at DESC NULLS LAST,x.id LIMIT 100"
       ].join(" "),[tenant,cl,a.accountId]);
       return {tenant_id:tenant,class_id:cl,assignments:rows.rows};
+    });
+  }
+  // An approved student can open published homework from their own class,
+  // without possessing a group share token. Use the existing short-lived
+  // invitation path so recording and scoring retain their authorization checks.
+  if(p[0]==="student"&&p[1]==="tenants"&&p[3]==="assignments"&&
+    p[5]==="open"&&p.length===6&&req.method==="POST"){
+    const tenant=id(p[2]),assignment=id(p[4]);
+    return tx({tenant,account:a.accountId},async db=>{
+      const cl=await classForAssignment(db,tenant,assignment);
+      await enrolled(db,a,tenant,cl);
+      const visible=await db.query("SELECT id FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' FOR SHARE",[tenant,assignment]);
+      if(!visible.rows.length)throw new ClassroomFailure(409,"该作业已结束或尚未发布");
+      const raw=newShareToken();
+      await db.query("INSERT INTO accent.assignment_invitation_links(tenant_id,assignment_id,token_digest,expires_at) VALUES($1,$2,decode($3,'hex'),now()+interval '2 hours')",[tenant,assignment,digest(raw)]);
+      return {practice_path:"/english/pronunciation/app/a/"+tenant+"/"+raw};
     });
   }
   // Read the exact lesson sentences without requiring the temporary group

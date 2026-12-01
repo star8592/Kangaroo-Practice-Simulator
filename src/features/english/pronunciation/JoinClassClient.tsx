@@ -43,7 +43,7 @@ export default function JoinClassClient({tenant,classId,token}:{tenant:string;cl
   {!data&&!error?<p role="status">正在核对微信身份和班级邀请码…</p>:null}
   {data?<><p>授课老师：<strong>{data.teacher_name}</strong></p>
    <h2>{data.class_name}</h2>
-   {data.status==="approved"?<p role="status">你已加入本班。今后可通过老师分享的作业链接参加练习。 <Link href="/english/pronunciation/my-classes">查看我的班级</Link></p>:
+   {data.status==="approved"?<p role="status">你已加入本班。 <Link href={"/english/pronunciation/my-classes?class="+tenant+":"+classId}>查看本班作业</Link></p>:
     data.status==="pending"?<p role="status">申请已提交，请等待老师在教师工作台审核。无需反复扫码。</p>:
     <form onSubmit={e=>void join(e)} style={{display:"grid",gap:12}}>
      {data.status==="rejected"?<p>此前申请未通过，可向老师核实后重新申请。</p>:null}
