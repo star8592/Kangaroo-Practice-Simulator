@@ -159,7 +159,10 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
         const q=await db.query<{english_text:string}>(["SELECT s.english_text FROM accent.class_assignment_items x",
           "JOIN accent.sentence_items s ON s.tenant_id=x.tenant_id AND s.id=x.sentence_id",
-          "WHERE x.tenant_id=$1 AND x.assignment_id=$2 AND x.sentence_id=$3"].join(" "),[tenant,i.assignment,sentence]);
+          "JOIN accent.sentence_sets ss ON ss.tenant_id=s.tenant_id AND ss.id=s.set_id",
+          "JOIN accent.class_assignments aa ON aa.tenant_id=x.tenant_id AND aa.id=x.assignment_id",
+          "WHERE x.tenant_id=$1 AND x.assignment_id=$2 AND x.sentence_id=$3 AND ss.content_status='approved'",
+          "AND (ss.permission_scope='project_original' OR (ss.permission_scope='commercial_training' AND ss.owner_id=aa.assigned_by))"].join(" "),[tenant,i.assignment,sentence]);
         if(q.rows.length!==1)throw new ClassroomFailure(403,"此句不属于当前作业");return q.rows[0].english_text;
       });
       let audio=await readClassroomReference(expected);

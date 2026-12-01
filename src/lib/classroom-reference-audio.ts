@@ -7,7 +7,7 @@ export function validReadAloudTarget(text:string):boolean{
 }
 const root=()=>process.env.SOCTHINK_CLASSROOM_REFERENCE_DIR?.trim()||'/var/lib/socthink/accent-classroom/reference-v1';
 const digest=(t:string)=>crypto.createHash('sha256').update(t).digest('hex');
-const file=(t:string)=>path.join(root(),digest(t)+'.mp3');
+const file=(t:string)=>path.join(root(),crypto.createHash('sha256').update('kokoro-af_heart-v1\0'+t.trim(),'utf8').digest('hex')+'.mp3');
 function isMP3(data:Buffer){return data.length>=3000&&data.length<=1048576&&(data.subarray(0,3).toString()==='ID3'||(data[0]===255&&(data[1]&224)===224));}
 export async function readClassroomReference(text:string){
  if(!validReadAloudTarget(text))throw new ClassroomFailure(400,'此作业内容不是有效英文朗读句，请联系老师重新布置');
