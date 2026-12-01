@@ -5,7 +5,7 @@ import {NextRequest} from "next/server";
 import {buildTeacherReview} from "./classroom-teacher-review";
 import {
   type Actor,ClassroomFailure,teacher,enrolled,invite,
-  tx,id,txt,jsonBody,classForAssignment
+  tx,id,jsonBody,classForAssignment
 } from "@/lib/classroom-web-core";
 
 export const classroomRecordingRoot=()=>process.env.SOCTHINK_CLASSROOM_RECORDINGS_DIR?.trim()||
@@ -15,6 +15,15 @@ function int(v:unknown,lo:number,hi:number):number|null{
   if(typeof v!=="number"||!Number.isInteger(v)||v<lo||v>hi)
     throw new ClassroomFailure(400,"参数无效");
   return v;
+}
+// Feedback allows line breaks but retains the existing length and plain-text boundary.
+export function teacherFeedbackText(value:unknown):string{
+  if(typeof value!=="string")throw new ClassroomFailure(400,"请填写点评内容");
+  const text=value.replace(/\r\n?/g,"\n").trim();
+  if([...text].length<1||[...text].length>500||/[<>]/.test(text)||
+    [...text].some(ch=>ch!=="\n"&&(ch.charCodeAt(0)<32||ch.charCodeAt(0)===127)))
+    throw new ClassroomFailure(400,"点评内容须为1—500字的纯文本");
+  return text;
 }
 export async function scoreClassroomAudio(expected:string,bytes:Uint8Array,mime:string):Promise<Record<string,unknown>>{
   const form=new FormData();
@@ -171,7 +180,7 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
       const student=id(p[5]);
       return tx({tenant,account:a.accountId},async db=>{
         const cl=await classForAssignment(db,tenant,assignment);await teacher(db,a,tenant,cl);
-        const member=await db.query("SELECT 1 FROM accent.class_enrollments WHERE tenant_id=$1 AND class_id=$2 AND account_id=$3 AND role='student'",[tenant,cl,student]);
+        const member=await db.query("SELECT 1 FROM accent.class_enrollments e JOIN accent.memberships m ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id WHERE e.tenant_id=$1 AND e.class_id=$2 AND e.account_id=$3 AND e.role='student' AND m.state='active'",[tenant,cl,student]);
         if(!member.rows.length)throw new ClassroomFailure(403,"该学生不属于本班");
         const required=await db.query("SELECT count(*)::int AS n FROM accent.class_assignment_items WHERE tenant_id=$1 AND assignment_id=$2",[tenant,assignment]);
         const evidence=await db.query(["SELECT DISTINCT ON (l.sentence_id) l.sentence_id,l.attempt_id,",
@@ -221,12 +230,13 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
       }else body=await jsonBody(req);
       const student=id(body.student_id as string),
         attempt=body.attempt_id==null?null:id(body.attempt_id as string),
-        position=int(body.word_position,0,180),comment=txt(body.comment,500);
+        position=int(body.word_position,0,180),comment=teacherFeedbackText(body.comment);
       return tx({tenant,account:a.accountId},async db=>{
         const cl=await classForAssignment(db,tenant,assignment);await teacher(db,a,tenant,cl);
         const ok=await db.query(["SELECT 1 FROM accent.assignment_receipts r",
           "JOIN accent.class_enrollments e ON e.tenant_id=r.tenant_id",
-          "AND e.account_id=r.student_id AND e.class_id=$3",
+          "AND e.account_id=r.student_id AND e.class_id=$3 AND e.role='student'",
+          "JOIN accent.memberships m ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id AND m.state='active'",
           "WHERE r.tenant_id=$1 AND r.assignment_id=$2 AND r.student_id=$4"].join(" "),
           [tenant,assignment,cl,student]);
         if(!ok.rows.length)throw new ClassroomFailure(403,"该学生不属于本作业");

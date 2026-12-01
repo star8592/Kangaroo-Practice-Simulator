@@ -2,7 +2,7 @@
 type Row={sentence_id:string;attempt_id:string;sentence:string;score:number|null;result_json:unknown};
 const obj=(x:unknown):Record<string,unknown>=>x&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:{};
 const score=(x:unknown)=>typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=100?x:null;
-const safe=(x:unknown)=>typeof x==="string"?x.replace(/[<>\x00-\x1f\x7f]/g,"").trim().slice(0,60):"";
+const safe=(x:unknown)=>typeof x==="string"?[...x].filter(ch=>ch!=="<"&&ch!==">"&&ch.charCodeAt(0)>=32&&ch.charCodeAt(0)!==127).join("").trim().slice(0,60):"";
 export function buildTeacherReview(required:number,rows:Row[]){
  const items=rows.map(r=>{
   const result=obj(r.result_json),diff=obj(result.differences);
