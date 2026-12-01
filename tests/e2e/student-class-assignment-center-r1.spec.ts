@@ -51,8 +51,8 @@ test("a learner sees only real assignments in their selected class and their own
  await page.getByRole("button",{name:"查看作业与反馈"}).first().click();
  await expect(page.getByText("An octopus learns from experience.")).toBeVisible();
  await expect(page.getByText("请注意 experience 的重音")).toBeVisible();
- await expect(page.getByText(/使用老师的作业链接继续练习/)).toHaveAttribute(
-  "href","/english/pronunciation/next-lab/assignments");
+ await expect(page.getByRole("button",{name:"继续作业"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"再次练习"})).toBeVisible();
  await page.getByRole("combobox",{name:"切换已加入班级"}).selectOption(tenant2+":"+cl2);
  await expect(page.getByRole("heading",{name:"英语跟读第二班"})).toBeVisible();
  await expect(page.getByText("第二班的专属作业")).toBeVisible();
@@ -95,4 +95,26 @@ test("independent learners with no teacher remain able to practice",async({page}
  await expect(page.getByRole("link",{name:"先开始英语发音练习"}))
   .toHaveAttribute("href",/^\/english\/pronunciation\/app\/?$/);
  await expect(page.getByRole("heading",{name:"老师布置的跟读作业"})).toHaveCount(0);
+});
+
+
+test("approved learner opens exact class homework without a teacher token",async({page})=>{
+ const practice="/english/pronunciation/app/a/"+tenant2+"/"+"a".repeat(64);
+ await page.route("**/english/pronunciation/classroom-api/**",route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(path===API+"/student/classes")return answer(route,{classes:[
+   {tenant_id:tenant1,class_id:cl1,class_name:"第一班",teacher_name:"老师"},
+   {tenant_id:tenant2,class_id:cl2,class_name:"第二班",teacher_name:"老师"},
+  ]});
+  if(path===API+"/student/tenants/"+tenant2+"/classes/"+cl2+"/assignments")return answer(route,{assignments:[{...entry(task3,"直接领取测试",false,0),claimed:false,attempt_count:0,best_score:null}]});
+  if(path===API+"/student/tenants/"+tenant2+"/assignments/"+task3+"/open"){
+   expect(route.request().method()).toBe("POST");return answer(route,{practice_path:practice});
+  }
+  return answer(route,{error:"wrong class"},404);
+ });
+ await page.route("**"+practice,route=>route.fulfill({status:200,contentType:"text/html",body:"<html><body>Practice opened</body></html>"}));
+ await page.goto("/english/pronunciation/my-classes?class="+tenant2+":"+cl2);
+ await expect(page.getByRole("heading",{name:"第二班"})).toBeVisible();
+ await page.getByRole("button",{name:"领取作业",exact:true}).click();
+ await expect(page).toHaveURL(new RegExp(practice+"$"));
 });

@@ -154,6 +154,59 @@ try {
   if(other.assignments.length)throw Error("Cross-class assignment leak");
   const report=ok(await api(teacher,"GET",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"report"]),200,"Read actual assignment report");
   if(report.total!==0||report.submitted!==0)throw Error("Unexpected roster");
+  const student=students[0];
+  const directory=["student","tenants",second.tenant_id,"classes",second.class_id,"assignments"];
+  const open=["student","tenants",second.tenant_id,"assignments",assignment.assignment_id,"open"];
+  ok(await api(student,"GET",directory),403,"Unapproved student cannot list homework");
+  ok(await api(student,"POST",open,{}),403,"Unapproved student cannot open homework");
+  const invitation=ok(await api(teacher,"POST",[...base,"invitation","rotate"],{}),200,"Create class invitation");
+  const joinPath=["class-join",second.tenant_id,second.class_id,invitation.url.split("/").pop()];
+  const joined=ok(await api(student,"POST",joinPath,{student_name:"测试学生",grade_label:"G5"}),200,"Student applies after homework already published");
+  if(joined.status!=="pending")throw Error("Expected pending");
+  const requests=ok(await api(teacher,"GET",[...base,"join-requests"]),200,"Teacher reads application");
+  ok(await api(teacher,"POST",[...base,"join-requests",requests.requests[0].id,"decision"],{approve:true}),200,"Approve student");
+  const own=ok(await api(student,"GET",["student","classes"]),200,"Student reads approved class");
+  if(own.classes.length!==1||own.classes[0].class_id!==second.class_id)throw Error("Wrong approved class");
+  const tasks=ok(await api(student,"GET",directory),200,"Late joiner sees preexisting homework");
+  if(tasks.assignments.length!==1||tasks.assignments[0].id!==assignment.assignment_id)throw Error("Published homework invisible");
+  ok(await api(student,"GET",["student","tenants",first.tenant_id,"classes",first.class_id,"assignments"]),403,"Other class remains private");
+  const direct=ok(await api(student,"POST",open,{}),200,"Open homework without teacher share link");
+  const token=direct.practice_path.split("/").pop();
+  const homework=ok(await api(student,"GET",["tenants",second.tenant_id,"a",token]),200,"Read exact assignment using issued path");
+  if(homework.assignment_id!==assignment.assignment_id||homework.items.length!==ids.length)throw Error("Wrong task content");
+  ok(await api(student,"POST",["tenants",second.tenant_id,"a",token,"claim"],{}),200,"Claim assignment");
+  const claimed=ok(await api(student,"GET",directory),200,"Claim reflected in student directory");
+  if(!claimed.assignments[0].claimed)throw Error("Missing claim state");
+  ok(await api(students[1],"GET",["tenants",second.tenant_id,"a",token]),403,"New token cannot expose homework to nonmember");
+  const wallPath=["tenants",second.tenant_id,"a",token,"wall"];
+  const wall=ok(await api(student,"GET",wallPath),200,"Student wall works without a preentered roster");
+  if(wall.cards.filter((c:{mine:boolean})=>c.mine).length!==1||wall.cards[0].avatar!=="🐬"||wall.cards[0].alias!=="测试学生")throw Error("Own avatar missing or wrong");
+  ok(await api(teacher,"POST",[...base,"expected-roster"],{names:["名单上的其他姓名"]}),200,"Create roster without matching nickname");
+  const withRoster=ok(await api(student,"GET",wallPath),200,"Approved student stays visible even when roster differs");
+  if(withRoster.cards.filter((c:{mine:boolean})=>c.mine).length!==1)throw Error("Roster erased own avatar");
+  // Use real synthetic speech and the local production-compatible scorer, never fabricated scores.
+  const fetchOriginal=globalThis.fetch;
+  globalThis.fetch=((input:RequestInfo|URL,init?:RequestInit)=>String(input)==="http://127.0.0.1:18099/pronunciation"?fetchOriginal("http://127.0.0.1:8099/pronunciation",init):fetchOriginal(input,init)) as typeof fetch;
+  let lastAttempt:{score:number;submitted:boolean;attempt_id:string}|undefined;
+  try{
+    for(const [index,item] of homework.items.entries()){
+      const wav=path.join(root,"canary-"+index+".wav"),webm=path.join(root,"canary-"+index+".webm");
+      run("/usr/bin/espeak-ng",["-v","en-us","-s","145","-w",wav,item.sentence]);
+      run("/usr/bin/ffmpeg",["-v","error","-y","-i",wav,"-c:a","libopus",webm]);
+      lastAttempt=ok(await api(student,"POST",["tenants",second.tenant_id,"a",token,"items",item.sentence_id,"attempts"],new Uint8Array(fs.readFileSync(webm))),200,"Real scoring for sentence "+(index+1));
+      if(!lastAttempt||typeof lastAttempt.score!=="number"||lastAttempt.score<0||lastAttempt.score>100)throw Error("Real scorer missing valid score");
+    }
+  }finally{globalThis.fetch=fetchOriginal;}
+  if(!lastAttempt?.submitted)throw Error("Assignment did not auto-submit");
+  const completed=ok(await api(student,"GET",directory),200,"Student sees submitted homework");
+  if(!completed.assignments[0].submitted)throw Error("Submission state missing");
+  const checked=ok(await api(teacher,"GET",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"report"]),200,"Teacher sees submitted assignment and real score");
+  if(checked.total!==1||checked.submitted!==1||checked.students[0].best_score===null)throw Error("Teacher report missing completed task");
+  ok(await api(teacher,"POST",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"feedback"],{student_id:checked.students[0].student_id,attempt_id:lastAttempt.attempt_id,comment:"测试反馈：继续练习。"}),200,"Teacher sends feedback");
+  const history=ok(await api(student,"GET",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"my-attempts"]),200,"Student sees own real result and teacher feedback");
+  if(history.teacher_feedback.length!==1||!history.submitted||history.attempt_count!==homework.items.length)throw Error("Incomplete history");
+  ok(await api(teacher,"POST",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"close"],{}),200,"Teacher closes assignment");
+  ok(await api(student,"POST",open,{}),409,"Closed assignment cannot reopen");
   console.log("TEACHER_WORKSPACE_DB_E2E_PASS classes=2 textbook_pages=94 assignment=1 student_denied=true isolated=true");
   success=true;
 }finally {

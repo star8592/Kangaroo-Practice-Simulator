@@ -5,7 +5,10 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {useSiteLanguage} from "@/lib/site-language";
 import styles from "./SiteHeader.module.css";
 
-type Account={name:string;wechatId?:string;wechatOpenId?:string};
+type Account={name:string;wechatId?:string;wechatOpenId?:string;wechatAvatarUrl?:string};
+function safeAvatar(value?:string):string|undefined{
+ try{const u=new URL(value||"");return u.protocol==="https:"&&!u.username&&!u.password&&["thirdwx.qlogo.cn","wx.qlogo.cn","qlogo.cn"].includes(u.hostname)?u.href:undefined;}catch{return undefined;}
+}
 type Admin={name:string;role?:string};
 type ParentStatus={user?:Account;siteAdmin?:boolean};
 type WorkspaceModule={id:string;name:string;managementUrl:string};
@@ -25,6 +28,7 @@ export default function SessionNav(){
  const [modules,setModules]=useState<WorkspaceModule[]>([]);
  const [workspaceUnavailable,setWorkspaceUnavailable]=useState(false);
  const [open,setOpen]=useState(false);
+ const [failedAvatar,setFailedAvatar]=useState("");
  const root=useRef<HTMLDivElement>(null);
  const read=useCallback(async()=>{
   const [buyer,legacy]=await Promise.allSettled([
@@ -95,6 +99,7 @@ export default function SessionNav(){
   canTeach?(lang==="zh"?"教学工作台":"Teacher workspace"):
   (lang==="zh"?"学习中心":"Learner home");
  const label=account?.name||admin?.name||(lang==="zh"?"我的账号":"My account");
+ const avatar=safeAvatar(account?.wechatAvatarUrl);
  const roleLabel=canAdmin?(lang==="zh"?"平台管理员":"Platform admin"):
   canTeach?(lang==="zh"?"教师 / 项目管理":"Teacher / manager"):
   account?(lang==="zh"?"微信学习账号":"WeChat learner"):"Admin";
@@ -108,7 +113,8 @@ export default function SessionNav(){
     aria-label={(lang==="zh"?"打开账户与工作空间菜单：":"Open account and workspace menu: ")+label}
     aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
     <span className={styles.accountAvatar+" "+(canAdmin?styles.avatar_admin:account?styles.avatar_parent:styles.avatar_student)}>
-     {canAdmin?"管":canTeach?"教":account?"微":"用"}
+     {avatar&&failedAvatar!==avatar?
+      <img src={avatar} alt="" referrerPolicy="no-referrer" onError={()=>setFailedAvatar(avatar)}/>:Array.from(label.trim())[0]||(canAdmin?"管":canTeach?"教":"用")}
     </span>
     <span className={styles.accountIdentity}><strong>{label}</strong><small>{roleLabel}</small></span>
    </button>

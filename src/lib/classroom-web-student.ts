@@ -1,7 +1,7 @@
 import type {NextRequest} from "next/server";
 import {verifyClassInvitation} from "./classroom-invitations";
 import {
-  type Actor,ClassroomFailure,enrolled,ensureAccount,id,invite,jsonBody,tx,txt,classForAssignment
+  type Actor,ClassroomFailure,enrolled,ensureAccount,id,invite,jsonBody,tx,txt,classForAssignment,newShareToken,digest
 } from "@/lib/classroom-web-core";
 
 function grade(v:unknown):string{
@@ -55,6 +55,22 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         "x.published_at DESC NULLS LAST,x.id LIMIT 100"
       ].join(" "),[tenant,cl,a.accountId]);
       return {tenant_id:tenant,class_id:cl,assignments:rows.rows};
+    });
+  }
+  // An approved student can open published homework from their own class,
+  // without possessing a group share token. Use the existing short-lived
+  // invitation path so recording and scoring retain their authorization checks.
+  if(p[0]==="student"&&p[1]==="tenants"&&p[3]==="assignments"&&
+    p[5]==="open"&&p.length===6&&req.method==="POST"){
+    const tenant=id(p[2]),assignment=id(p[4]);
+    return tx({tenant,account:a.accountId},async db=>{
+      const cl=await classForAssignment(db,tenant,assignment);
+      await enrolled(db,a,tenant,cl);
+      const visible=await db.query("SELECT id FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' FOR SHARE",[tenant,assignment]);
+      if(!visible.rows.length)throw new ClassroomFailure(409,"该作业已结束或尚未发布");
+      const raw=newShareToken();
+      await db.query("INSERT INTO accent.assignment_invitation_links(tenant_id,assignment_id,token_digest,expires_at) VALUES($1,$2,decode($3,'hex'),now()+interval '2 hours')",[tenant,assignment,digest(raw)]);
+      return {practice_path:"/english/pronunciation/app/a/"+tenant+"/"+raw};
     });
   }
   // Read the exact lesson sentences without requiring the temporary group
@@ -227,20 +243,26 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
           "ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id",
           "LEFT JOIN accent.assignment_receipts r",
           "ON r.tenant_id=e.tenant_id AND r.student_id=e.account_id AND r.assignment_id=$3",
-          "WHERE e.tenant_id=$1 AND e.class_id=$2 AND e.role='student' AND m.state='active'"].join(" "),
+          "WHERE e.tenant_id=$1 AND e.class_id=$2 AND e.role='student' AND m.state='active'",
+          "ORDER BY e.enrolled_at,e.account_id"].join(" "),
           [tenant,i.classId,i.assignment]);
-        const animals=["小海豚","小狐狸","小考拉","小熊猫","小企鹅","小海豹","小松鼠","小兔子"];
-        const ordered=roster.rows.length?roster.rows.map((r,index)=>{
-          const found=rows.rows.find(x=>String(x.display_name).trim().toLowerCase()===
-            String(r.name).trim().toLowerCase());
-          return {slot:index+1,alias:r.display_alias||animals[index%animals.length],
-            avatar:animals[index%animals.length],mine:found?.account_id===a.accountId,
-            submitted:Boolean(found?.submitted_at),claimed:Boolean(found?.claimed_at),
-            claim_order:null,finish_order:null};
-        }):rows.rows.map((r,index)=>({slot:index+1,alias:animals[index%animals.length],
-          avatar:animals[index%animals.length],mine:r.account_id===a.accountId,
-          submitted:Boolean(r.submitted_at),claimed:Boolean(r.claimed_at),
-          claim_order:null,finish_order:null}));
+        const animals=[['小海豚','🐬'],['小狐狸','🦊'],['小考拉','🐨'],['小熊猫','🐼'],['小企鹅','🐧'],['小海豹','🦭'],['小松鼠','🐿️'],['小兔子','🐰']];
+        const matched=new Set<string>();
+        const makeCard=(index:number,alias:string|null,found:typeof rows.rows[number]|undefined)=>({
+          slot:index+1,alias:found?.account_id===a.accountId?found.display_name:alias||animals[index%animals.length][0]+(index>=animals.length?String(index+1):""),
+          avatar:animals[index%animals.length][1],mine:found?.account_id===a.accountId,
+          submitted:Boolean(found?.submitted_at),claimed:Boolean(found?.claimed_at),
+          claim_order:null,finish_order:null
+        });
+        const ordered=roster.rows.map((r,index)=>{
+          const candidates=rows.rows.filter(x=>String(x.display_name).trim().toLowerCase()===String(r.name).trim().toLowerCase());
+          const found=candidates.length===1&&!matched.has(candidates[0].account_id)?candidates[0]:undefined;
+          if(found)matched.add(found.account_id);
+          return makeCard(index,r.display_alias,found);
+        });
+        // Every approved account gets exactly one card, even when the teacher
+        // has not entered a roster or the student's nickname differs from it.
+        for(const row of rows.rows)if(!matched.has(row.account_id))ordered.push(makeCard(ordered.length,null,row));
         const me=rows.rows.find(r=>r.account_id===a.accountId);
         return {assignment_id:i.assignment,title:i.title,class_name:meta.rows[0]?.title||"英语班",
           expected_total:roster.rows.length,enrolled_total:rows.rows.length,

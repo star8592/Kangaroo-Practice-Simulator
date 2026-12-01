@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import {useEffect,useState} from "react";
 import {
   type StudentClassAssignment,type StudentTaskHistory,type StudentTaskItems,
@@ -20,11 +19,12 @@ async function get<T>(url:string,signal?:AbortSignal):Promise<T>{
  return body as T;
 }
 
-/** Read-only schoolwork cockpit. It never manufactures a time, grade, or
- * invite token; an expired group link cannot be silently re-created. */
+/** Student task directory with server-authorized practice entry. */
 export default function StudentClassAssignments({tenant,classId}:{
  tenant:string;classId:string;
 }){
+ const [opening,setOpening]=useState<string|null>(null);
+ const [openError,setOpenError]=useState("");
  const [items,setItems]=useState<StudentClassAssignment[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
@@ -48,6 +48,18 @@ export default function StudentClassAssignments({tenant,classId}:{
   return()=>{active=false;controller.abort();};
  },[base,tenant,classId]);
 
+ async function startTask(task:StudentClassAssignment){
+  if(opening||task.lifecycle!=="published")return;
+  setOpening(task.id);setOpenError("");
+  try{
+   const response=await fetch(ROOT+"/student/tenants/"+tenant+"/assignments/"+task.id+"/open",{method:"POST",credentials:"same-origin",cache:"no-store"});
+   const body=await response.json();
+   const prefix="/english/pronunciation/app/a/"+tenant+"/";
+   if(!response.ok||typeof body.practice_path!=="string"||!body.practice_path.startsWith(prefix)||!/^[a-f0-9]{64}$/.test(body.practice_path.slice(prefix.length)))throw Error(body.error||"无法打开作业");
+   window.location.assign(body.practice_path);
+  }catch(e){setOpenError(e instanceof Error?e.message:"无法打开作业");}
+  finally{setOpening(null);}
+ }
  async function openTask(task:StudentClassAssignment){
   if(detailLoading)return;
   if(selected===task.id){setSelected(null);setDetail(null);setDetailError("");return;}
@@ -74,7 +86,8 @@ export default function StudentClassAssignments({tenant,classId}:{
   </div>
   {loading&&!invalid?<p role="status" className={styles.taskNotice}>正在读取本班真实作业…</p>:null}
   {visibleError?<p role="alert" className={styles.classError}>本班作业读取失败：{visibleError}。这不影响你继续自主学习。</p>:null}
-  {!loading&&!visibleError&&items.length===0?<p className={styles.taskNotice}>老师暂未发布跟读作业。你仍可以在下面继续自主发音练习。</p>:null}
+  {!loading&&!visibleError&&items.length===0?<p className={styles.taskNotice}>这个班级暂未发布跟读作业。请确认老师布置作业的班级是否与当前班级一致。</p>:null}
+  {openError?<p role="alert" className={styles.classError}>{openError}</p>:null}
   {!visibleError&&items.length>0?<div className={styles.taskList}>
    {items.map(task=><div className={styles.taskCard} key={task.id}>
     <div className={styles.taskCardBody}>
@@ -83,6 +96,7 @@ export default function StudentClassAssignments({tenant,classId}:{
      <p>{task.sentence_count} 句跟读 · 已保存评分 {task.attempt_count} 次 · 最佳 {scoreLabel(task.best_score)}
       {task.feedback_count>0?" · 老师反馈 "+task.feedback_count+" 条":""}</p>
     </div>
+    {task.lifecycle==="published"?<button type="button" disabled={opening!==null} onClick={()=>void startTask(task)}>{opening===task.id?"正在打开…":task.submitted?"再次练习":task.claimed?"继续作业":"领取作业"}</button>:null}
     <button type="button" onClick={()=>void openTask(task)}
      aria-expanded={selected===task.id} aria-controls={"student-task-detail-"+task.id}>
      {selected===task.id?"收起作业":"查看作业与反馈"}
@@ -107,8 +121,7 @@ export default function StudentClassAssignments({tenant,classId}:{
           <div className={styles.taskFeedback}><h5>老师给我的反馈</h5>
            {detail.history.teacher_feedback.map((f,i)=><p key={i}>{f.comment}</p>)}
           </div>:<p>老师暂未针对本作业留下反馈。</p>}
-        <p className={styles.taskInstruction}>查看句子和历史无需重新索要链接；如需领取、正式录音评分和提交作业，请使用老师在微信群发出的原作业链接。该链接是具有有效期的安全凭证。</p>
-        <Link href="/english/pronunciation/next-lab/assignments">使用老师的作业链接继续练习 →</Link>
+
        </div>:null}
      </div>:null}
    </div>)}
