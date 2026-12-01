@@ -205,6 +205,26 @@ try {
    const wordAssignment=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Test vocabulary",words,rights_confirmed:true}),200,"Publish prepared words");
    const wt=wordAssignment.share_url.split("/").pop(),wp=["tenants",second.tenant_id,"w",wt];
    const wordHomework=ok(await api(student,"GET",wp),200,"Student reads word homework");
+   const wid=wordAssignment.assignment_id,dp=["student","tenants",second.tenant_id,"word-assignments",wid];
+   const list=ok(await api(student,"GET",directory),200,"Unified student directory includes both kinds");
+   if(!list.assignments.some((x:{id:string;kind:string})=>x.id===wid&&x.kind==='word')||!list.assignments.some((x:{kind:string})=>x.kind==='sentence'))throw Error("Missing unified assignment kinds");
+   ok(await api(students[1],"POST",[...dp,"open"],{}),403,"Nonmember cannot open direct word homework");
+   const opened=ok(await api(student,"POST",[...dp,"open"],{}),200,"Student claims word homework without share token");
+   if(opened.practice_path!=="/english/pronunciation/app/w/"+second.tenant_id+"/"+wid)throw Error("Bad direct path");
+   const dir2=ok(await api(student,"GET",directory),200,"Word claim reflected in directory");
+   if(!dir2.assignments.find((x:{id:string})=>x.id===wid)?.claimed)throw Error("Word claim missing");
+   const directPath=["tenants",second.tenant_id,"w",wid];
+   ok(await api(student,"GET",directPath),200,"Direct word homework readable");
+   ok(await api(students[1],"GET",directPath),403,"Direct UUID does not bypass enrollment");
+   ok(await api(student,"GET",[...directPath,"items",wordHomework.items[0].item_id,"reference"]),200,"Direct word MP3 readable");
+   ok(await api(students[1],"GET",[...directPath,"items",wordHomework.items[0].item_id,"reference"]),403,"Direct word audio denied to nonmember");
+   const detail=ok(await api(student,"GET",[...dp,"detail"]),200,"Direct word details and own results");
+   if(detail.task.items.length!==words.length||detail.history.receipt_status!=="in_progress")throw Error("Wrong direct word detail");
+   ok(await api(students[1],"GET",[...dp,"detail"]),403,"Nonmember direct detail denied");
+   ok(await api(student,"GET",wp),200,"Teacher's original word share link still works");
+   const report=ok(await api(teacher,"GET",["tenants",second.tenant_id,"word-assignments",wid,"report"]),200,"Teacher sees own word assignment report");
+   if(report.items.length!==words.length)throw Error("Teacher report missing words");
+
    if(wordHomework.items.length!==words.length)throw Error("Wrong word count");
    for(const item of wordHomework.items){const audio=ok(await api(student,"GET",[...wp,"items",item.item_id,"reference"]),200,"Authorized word audio");if(!(audio instanceof ArrayBuffer)||audio.byteLength<3000)throw Error("Invalid word audio");}
    ok(await api(students[1],"GET",[...wp,"items",wordHomework.items[0].item_id,"reference"]),403,"Nonmember word audio denied");
@@ -232,7 +252,7 @@ try {
   }finally{globalThis.fetch=fetchOriginal;}
   if(!lastAttempt?.submitted)throw Error("Assignment did not auto-submit");
   const completed=ok(await api(student,"GET",directory),200,"Student sees submitted homework");
-  if(!completed.assignments[0].submitted)throw Error("Submission state missing");
+  if(!completed.assignments.find((x:{id:string})=>x.id===assignment.assignment_id)?.submitted)throw Error("Submission state missing");
   const checked=ok(await api(teacher,"GET",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"report"]),200,"Teacher sees submitted assignment and real score");
   if(checked.total!==1||checked.submitted!==1||checked.students[0].best_score===null)throw Error("Teacher report missing completed task");
   ok(await api(teacher,"POST",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"feedback"],{student_id:checked.students[0].student_id,attempt_id:lastAttempt.attempt_id,comment:"测试反馈：继续练习。"}),200,"Teacher sends feedback");

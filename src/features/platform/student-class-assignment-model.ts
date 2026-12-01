@@ -1,5 +1,5 @@
 export type StudentClassAssignment={
- id:string;title:string;lifecycle:"published"|"closed";published_at:string|null;
+ id:string;kind?:"sentence"|"word";title:string;lifecycle:"published"|"closed";published_at:string|null;
  sentence_count:number;receipt_status:string;claimed:boolean;submitted:boolean;
  attempt_count:number;best_score:number|null;feedback_count:number;
 };
@@ -15,7 +15,7 @@ export type StudentTaskItems={
 export function validAssignment(value:unknown):value is StudentClassAssignment{
  if(!value||typeof value!=="object")return false;
  const a=value as Record<string,unknown>;
- return typeof a.id==="string"&&/^[a-f0-9-]{36}$/i.test(a.id) &&
+ return (a.kind===undefined||a.kind==="word"||a.kind==="sentence")&&typeof a.id==="string"&&/^[a-f0-9-]{36}$/i.test(a.id) &&
   typeof a.title==="string"&&a.title.length>0&&a.title.length<=160 &&
   (a.lifecycle==="published"||a.lifecycle==="closed") &&
   typeof a.sentence_count==="number"&&a.sentence_count>=0 &&
