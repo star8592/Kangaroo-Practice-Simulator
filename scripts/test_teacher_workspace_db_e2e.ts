@@ -217,6 +217,8 @@ try {
    ok(await api(student,"GET",directPath),200,"Direct word homework readable");
    ok(await api(students[1],"GET",directPath),403,"Direct UUID does not bypass enrollment");
    ok(await api(student,"GET",[...directPath,"items",wordHomework.items[0].item_id,"reference"]),200,"Direct word MP3 readable");
+   ok(await api(student,"POST",[...directPath,"submit"],{}),409,"Incomplete vocabulary hand-in denied");
+   ok(await api(students[1],"POST",[...directPath,"submit"],{}),403,"Nonmember vocabulary hand-in denied");
    ok(await api(students[1],"GET",[...directPath,"items",wordHomework.items[0].item_id,"reference"]),403,"Direct word audio denied to nonmember");
    const detail=ok(await api(student,"GET",[...dp,"detail"]),200,"Direct word details and own results");
    if(detail.task.items.length!==words.length||detail.history.receipt_status!=="in_progress")throw Error("Wrong direct word detail");
@@ -240,17 +242,28 @@ try {
   // Use real synthetic speech and the local production-compatible scorer, never fabricated scores.
   const fetchOriginal=globalThis.fetch;
   globalThis.fetch=((input:RequestInfo|URL,init?:RequestInit)=>String(input)==="http://127.0.0.1:18099/pronunciation"?fetchOriginal("http://127.0.0.1:8099/pronunciation",init):fetchOriginal(input,init)) as typeof fetch;
-  let lastAttempt:{score:number;submitted:boolean;attempt_id:string}|undefined;
+  const submitPath=["tenants",second.tenant_id,"a",token,"submit"];
+  ok(await api(student,"POST",submitPath,{}),409,"Incomplete sentence hand-in denied");
+  ok(await api(students[1],"POST",submitPath,{}),403,"Nonmember sentence hand-in denied");
+  ok(await api(null,"POST",submitPath,{}),401,"Anonymous hand-in denied");
+  let lastAttempt:{score:number;submitted:boolean;attempt_id:string;ready_to_submit:boolean}|undefined;
   try{
     for(const [index,item] of homework.items.entries()){
       const wav=path.join(root,"canary-"+index+".wav"),webm=path.join(root,"canary-"+index+".webm");
       run("/usr/bin/espeak-ng",["-v","en-us","-s","145","-w",wav,item.sentence]);
       run("/usr/bin/ffmpeg",["-v","error","-y","-i",wav,"-c:a","libopus",webm]);
-      lastAttempt=ok(await api(student,"POST",["tenants",second.tenant_id,"a",token,"items",item.sentence_id,"attempts"],new Uint8Array(fs.readFileSync(webm))),200,"Real scoring for sentence "+(index+1));
+      lastAttempt=ok(await api(student,"POST",["tenants",second.tenant_id,"a",token,"items",item.sentence_id,"attempts"],new Uint8Array(fs.readFileSync(webm)),{"x-homework-submit-mode":"explicit-v1"}),200,"Real scoring for sentence "+(index+1));
       if(!lastAttempt||typeof lastAttempt.score!=="number"||lastAttempt.score<0||lastAttempt.score>100)throw Error("Real scorer missing valid score");
     }
   }finally{globalThis.fetch=fetchOriginal;}
-  if(!lastAttempt?.submitted)throw Error("Assignment did not auto-submit");
+  if(lastAttempt?.submitted||!lastAttempt?.ready_to_submit)throw Error("Explicit assignment not ready or prematurely submitted");
+  const before=ok(await api(student,"GET",directory),200,"All recordings saved but not yet handed in");
+  if(before.assignments.find((x:{id:string})=>x.id===assignment.assignment_id)?.submitted)throw Error("Unexpected submitted state");
+  const receipt=ok(await api(student,"POST",submitPath,{}),200,"Explicit hand-in success reward");
+  if(!receipt.submitted||!receipt.new_submission||receipt.done!==homework.items.length||receipt.finish_order!==1||receipt.voice!=="first"||typeof receipt.score!=="number"||receipt.score<0||receipt.score>100)throw Error("Invalid evidence-based reward receipt: "+JSON.stringify(receipt));
+  if(!receipt.badges.some((b:{code:string})=>b.code==="first")||receipt.badges.some((b:{code:string})=>b.code==="highest"))throw Error("False or missing reward badge");
+  const duplicate=ok(await api(student,"POST",submitPath,{}),200,"Repeated hand-in idempotent");
+  if(duplicate.new_submission||duplicate.submitted_at!==receipt.submitted_at||duplicate.score!==receipt.score)throw Error("Changed submission snapshot");
   const completed=ok(await api(student,"GET",directory),200,"Student sees submitted homework");
   if(!completed.assignments.find((x:{id:string})=>x.id===assignment.assignment_id)?.submitted)throw Error("Submission state missing");
   const checked=ok(await api(teacher,"GET",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"report"]),200,"Teacher sees submitted assignment and real score");
@@ -258,6 +271,39 @@ try {
   ok(await api(teacher,"POST",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"feedback"],{student_id:checked.students[0].student_id,attempt_id:lastAttempt.attempt_id,comment:"测试反馈：继续练习。"}),200,"Teacher sends feedback");
   const history=ok(await api(student,"GET",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"my-attempts"]),200,"Student sees own real result and teacher feedback");
   if(history.teacher_feedback.length!==1||!history.submitted||history.attempt_count!==homework.items.length)throw Error("Incomplete history");
+  if(wordFixtures){
+    const peer=students[1];
+    ok(await api(peer,"POST",joinPath,{student_name:"另一位测试学生",grade_label:"G5"}),200,"Second synthetic student applies");
+    const pending=ok(await api(teacher,"GET",[...base,"join-requests"]),200,"Read second student's pending application");
+    const candidate=pending.requests.find((x:{student_name:string})=>x.student_name==="另一位测试学生");if(!candidate)throw Error("No second student request");
+    ok(await api(teacher,"POST",[...base,"join-requests",candidate.id,"decision"],{approve:true}),200,"Approve second synthetic student");
+    const shared=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Submission ranking fixture",words:["school"],rights_confirmed:true}),200,"Create isolated one-word ranking fixture");
+    const route=["tenants",second.tenant_id,"w",shared.share_url.split("/").pop()];
+    const item=ok(await api(student,"GET",route),200,"Read ranking fixture").items[0];
+    const wav=path.join(wordFixtures,"word-3.mp3"),webm=path.join(root,"word-rank-canary.webm");
+    run("/usr/bin/ffmpeg",["-v","error","-y","-i",wav,"-c:a","libopus",webm]);
+    const bytes=new Uint8Array(fs.readFileSync(webm));
+    const headers={"x-homework-submit-mode":"explicit-v1"};
+    const submit=[...route,"submit"];
+    globalThis.fetch=((input:RequestInfo|URL,init?:RequestInit)=>String(input)==="http://127.0.0.1:18099/pronunciation"?fetchOriginal("http://127.0.0.1:8099/pronunciation",init):fetchOriginal(input,init)) as typeof fetch;
+    try{
+      const firstScore=ok(await api(student,"POST",[...route,"items",item.item_id,"attempts"],bytes,headers),200,"Real word score saved without submitting");
+      if(firstScore.submitted||!firstScore.ready_to_submit)throw Error("Word score prematurely submitted");
+      const first=ok(await api(student,"POST",submit,{}),200,"Word first submission reward");
+      if(first.finish_order!==1||first.badges.some((b:{code:string})=>b.code==="highest"))throw Error("First award misclassified");
+      const secondScore=ok(await api(peer,"POST",[...route,"items",item.item_id,"attempts"],bytes,headers),200,"Second real word score saved");
+      if(secondScore.submitted||!secondScore.ready_to_submit)throw Error("Second word prematurely submitted");
+      const secondReceipt=ok(await api(peer,"POST",submit,{}),200,"Second student submission reward");
+      if(secondReceipt.finish_order!==2||secondReceipt.badges.some((b:{code:string})=>b.code==="first"))throw Error("Incorrect second rank");
+      const comparable=firstScore.model_version===secondScore.model_version&&firstScore.model_version!=="unspecified";
+      if(secondReceipt.badges.some((b:{code:string})=>b.code==="highest")!==(comparable&&secondScore.score>=firstScore.score))throw Error("Highest-score badge does not follow evidence");
+      const replay=ok(await api(student,"POST",submit,{}),200,"First reward rechecked after second submission");
+      if(replay.submitted_at!==first.submitted_at||replay.score!==first.score||replay.finish_order!==1||replay.new_submission)throw Error("Reward snapshot changed");
+      const legacy=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Legacy compatibility fixture",words:["school"],rights_confirmed:true}),200,"Create legacy fixture");
+      const legacyRoute=["tenants",second.tenant_id,"w",legacy.share_url.split("/").pop()];const legacyItem=ok(await api(student,"GET",legacyRoute),200,"Read legacy fixture").items[0];
+      const old=ok(await api(student,"POST",[...legacyRoute,"items",legacyItem.item_id,"attempts"],bytes),200,"Legacy client still auto-submits");if(!old.submitted)throw Error("Legacy auto-submission lost");
+    }finally{globalThis.fetch=fetchOriginal;}
+  }
   ok(await api(teacher,"POST",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"close"],{}),200,"Teacher closes assignment");
   ok(await api(student,"POST",open,{}),409,"Closed assignment cannot reopen");
   console.log("TEACHER_WORKSPACE_DB_E2E_PASS classes=2 textbook_pages=94 assignment=1 student_denied=true isolated=true");
