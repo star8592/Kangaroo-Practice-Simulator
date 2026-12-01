@@ -164,7 +164,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
   const tenant=id(p[1]),method=req.method;
   if(p[2]==="a"){
     const raw=p[3];
-    if(p[4]==="items"&&p[6]==="reference"&&p.length===7&&method==="GET"){
+    if(p[4]==="items"&&p[6]==="reference"&&(p.length===7||p.length===8)&&method==="GET"){
       const sentence=id(p[5]);
       const expected=await tx({tenant,account:a.accountId},async db=>{
         const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
@@ -177,7 +177,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         if(q.rows.length!==1)throw new ClassroomFailure(404,"此句不属于当前作业");return q.rows[0].english_text;
       });
       // A word is resolved only from the authorized assigned sentence, never arbitrary client text.
-      const rawIndex=req.nextUrl.searchParams.get("word_index");
+      const rawIndex=p.length===8?p[7]:null;
       let target=expected,kind:"sentence"|"word"="sentence";
       if(rawIndex!==null){
         if(!/^(0|[1-9][0-9]{0,2})$/.test(rawIndex))throw new ClassroomFailure(400,"单词位置无效");
