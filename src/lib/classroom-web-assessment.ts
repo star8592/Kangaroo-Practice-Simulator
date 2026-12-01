@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import {mkdir,readFile,writeFile,unlink} from "node:fs/promises";
 import {NextRequest} from "next/server";
+import {buildTeacherReview} from "./classroom-teacher-review";
 import {
   type Actor,ClassroomFailure,teacher,enrolled,invite,
   tx,id,txt,jsonBody,classForAssignment
@@ -153,7 +154,7 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           "JOIN accent.pronunciation_assessments p ON p.tenant_id=l.tenant_id AND p.attempt_id=l.attempt_id",
           "WHERE l.tenant_id=$1 AND l.assignment_id=$2 ORDER BY l.linked_at DESC LIMIT 500"].join(" "),
           [tenant,assignment]);
-        const feedback=await db.query(["SELECT student_id,attempt_id,word_position,comment,created_at AS at",
+        const feedback=await db.query(["SELECT id AS feedback_id,student_id,attempt_id,word_position,comment,created_at AS at,(audio_data IS NOT NULL AND audio_expires_at>now()) AS has_audio",
           "FROM accent.assignment_teacher_feedback WHERE tenant_id=$1 AND assignment_id=$2",
           "ORDER BY created_at DESC LIMIT 250"].join(" "),[tenant,assignment]);
         const words=await db.query(["SELECT w.expected_word AS word,count(DISTINCT l.student_id)::int AS students_affected,",
@@ -166,8 +167,59 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           submitted:students.rows.filter(x=>x.submitted).length,students:students.rows,
           attempt_history:history.rows,teacher_feedback:feedback.rows,suspected_words:words.rows};
       });
+    if(p[4]==="review"&&p.length===6&&req.method==="GET"){
+      const student=id(p[5]);
+      return tx({tenant,account:a.accountId},async db=>{
+        const cl=await classForAssignment(db,tenant,assignment);await teacher(db,a,tenant,cl);
+        const member=await db.query("SELECT 1 FROM accent.class_enrollments WHERE tenant_id=$1 AND class_id=$2 AND account_id=$3 AND role='student'",[tenant,cl,student]);
+        if(!member.rows.length)throw new ClassroomFailure(403,"该学生不属于本班");
+        const required=await db.query("SELECT count(*)::int AS n FROM accent.class_assignment_items WHERE tenant_id=$1 AND assignment_id=$2",[tenant,assignment]);
+        const evidence=await db.query(["SELECT DISTINCT ON (l.sentence_id) l.sentence_id,l.attempt_id,",
+          "s.english_text AS sentence,p.reference_score::float8 AS score,p.result_json",
+          "FROM accent.assignment_attempt_links l JOIN accent.pronunciation_assessments p",
+          "ON p.tenant_id=l.tenant_id AND p.attempt_id=l.attempt_id",
+          "JOIN accent.sentence_items s ON s.tenant_id=l.tenant_id AND s.id=l.sentence_id",
+          "JOIN accent.class_assignment_items i ON i.tenant_id=l.tenant_id AND i.assignment_id=l.assignment_id AND i.sentence_id=l.sentence_id",
+          "WHERE l.tenant_id=$1 AND l.assignment_id=$2 AND l.student_id=$3",
+          "ORDER BY l.sentence_id,l.linked_at DESC,l.attempt_id DESC"].join(" "),[tenant,assignment,student]);
+        return buildTeacherReview(required.rows[0].n,evidence.rows);
+      });
+    }
+    if(p[4]==="feedback-audio"&&p.length===6&&req.method==="GET"){
+      const feedback=id(p[5]);
+      return tx({tenant,account:a.accountId},async db=>{
+        const cl=await classForAssignment(db,tenant,assignment);
+        const r=await db.query("SELECT student_id,audio_data,audio_mime FROM accent.assignment_teacher_feedback WHERE tenant_id=$1 AND assignment_id=$2 AND id=$3 AND audio_expires_at>now()",[tenant,assignment,feedback]);
+        if(!r.rows.length)throw new ClassroomFailure(404,"语音点评不存在或已过期");
+        const f=r.rows[0];
+        if(f.student_id===a.accountId)await enrolled(db,a,tenant,cl);else await teacher(db,a,tenant,cl);
+        if(!f.audio_data||!["audio/webm","audio/mp4"].includes(f.audio_mime))throw new ClassroomFailure(404,"语音点评不可用");
+        return new Response(new Uint8Array(f.audio_data),{headers:{"Content-Type":f.audio_mime,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+      });
+    }
     if(p[4]==="feedback"&&p.length===5&&req.method==="POST"){
-      const body=await jsonBody(req),student=id(body.student_id as string),
+      let body:Record<string,unknown>,audio:Buffer|null=null,mime:string|null=null;
+      if(req.headers.get("content-type")?.startsWith("multipart/form-data")){
+        const length=Number(req.headers.get("content-length")||"0");
+        if(length>1100000)throw new ClassroomFailure(413,"语音点评超过 1MB");
+        const raw=await req.arrayBuffer();
+        if(raw.byteLength>1100000)throw new ClassroomFailure(413,"语音点评超过 1MB");
+        let form:FormData;
+        try{form=await new Response(raw,{headers:{"content-type":req.headers.get("content-type")!}}).formData()}
+        catch{throw new ClassroomFailure(400,"语音点评格式不正确")}
+        const file=form.get("audio");
+        if(!(file instanceof Blob)||file.size<1024||file.size>1048576)
+          throw new ClassroomFailure(413,"语音点评大小无效");
+        mime=file.type.split(";")[0];
+        if(mime!=="audio/webm"&&mime!=="audio/mp4")throw new ClassroomFailure(415,"只支持 WebM/MP4 录音");
+        audio=Buffer.from(await file.arrayBuffer());
+        const webm=audio.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]));
+        const mp4=audio.subarray(4,8).toString("ascii")==="ftyp";
+        if((mime==="audio/webm"&&!webm)||(mime==="audio/mp4"&&!mp4))throw new ClassroomFailure(415,"录音内容格式无效");
+        const word=form.get("word_position");
+        body={student_id:form.get("student_id"),attempt_id:form.get("attempt_id")||null,word_position:word?Number(word):null,comment:form.get("comment")||"老师语音点评"};
+      }else body=await jsonBody(req);
+      const student=id(body.student_id as string),
         attempt=body.attempt_id==null?null:id(body.attempt_id as string),
         position=int(body.word_position,0,180),comment=txt(body.comment,500);
       return tx({tenant,account:a.accountId},async db=>{
@@ -186,9 +238,9 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
         }
         const feedbackId=crypto.randomUUID();
         await db.query(["INSERT INTO accent.assignment_teacher_feedback",
-          "(tenant_id,id,assignment_id,student_id,teacher_id,attempt_id,word_position,comment)",
-          "VALUES($1,$2,$3,$4,$5,$6,$7,$8)"].join(" "),
-          [tenant,feedbackId,assignment,student,a.accountId,attempt,position,comment]);
+          "(tenant_id,id,assignment_id,student_id,teacher_id,attempt_id,word_position,comment,audio_mime,audio_data,audio_expires_at)",
+          "VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CASE WHEN $9::text IS NOT NULL THEN now()+interval '30 days' ELSE NULL END)"].join(" "),
+          [tenant,feedbackId,assignment,student,a.accountId,attempt,position,comment,mime,audio]);
         return {saved:true,feedback_id:feedbackId};
       });
     }

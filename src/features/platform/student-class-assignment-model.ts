@@ -6,7 +6,7 @@ export type StudentClassAssignment={
 export type StudentTaskHistory={
  receipt_status:string;submitted:boolean;attempt_count:number;
  attempts:Array<{attempt_id:string;score:number|null;time:string;model_version:string}>;
- teacher_feedback:Array<{comment:string;at:string}>;
+ teacher_feedback:Array<{comment:string;at:string;feedback_id?:string;has_audio?:boolean}>;
 };
 export type StudentTaskItems={
  assignment_id:string;title:string;lifecycle:"published"|"closed";
