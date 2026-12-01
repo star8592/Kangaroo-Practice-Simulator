@@ -1,3 +1,4 @@
+import {submitHomework} from "./classroom-submission";
 import {readClassroomReference,prepareClassroomReferences} from "./classroom-reference-audio";
 import type {NextRequest} from "next/server";
 import {verifyClassInvitation} from "./classroom-invitations";
@@ -222,6 +223,10 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
           [tenant,i.classId,a.accountId]);
         return {status:s.rows[0]?.status||"new",joined:false};
       });
+    if(p[4]==="submit"&&p.length===5&&method==="POST")return tx({tenant,account:a.accountId},async db=>{
+      const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
+      return submitHomework(db,'sentence',tenant,i.assignment,a.accountId);
+    });
     if(p[4]==="claim"&&p.length===5&&method==="POST")
       return tx({tenant,account:a.accountId},async db=>{
         const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
