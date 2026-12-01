@@ -164,7 +164,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
   const tenant=id(p[1]),method=req.method;
   if(p[2]==="a"){
     const raw=p[3];
-    if(p[4]==="items"&&p[6]==="reference"&&p.length===7&&method==="GET"){
+    if(p[4]==="items"&&p[6]==="reference"&&(p.length===7||p.length===8)&&method==="GET"){
       const sentence=id(p[5]);
       const expected=await tx({tenant,account:a.accountId},async db=>{
         const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
@@ -176,10 +176,20 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
           "AND (ss.permission_scope='project_original' OR (ss.permission_scope='commercial_training' AND ss.owner_id=aa.assigned_by))"].join(" "),[tenant,i.assignment,sentence]);
         if(q.rows.length!==1)throw new ClassroomFailure(404,"此句不属于当前作业");return q.rows[0].english_text;
       });
-      let audio=await readClassroomReference(expected);
-      if(!audio){await prepareClassroomReferences([expected]);audio=await readClassroomReference(expected);}
+      // A word is resolved only from the authorized assigned sentence, never arbitrary client text.
+      const rawIndex=p.length===8?p[7]:null;
+      let target=expected,kind:"sentence"|"word"="sentence";
+      if(rawIndex!==null){
+        if(!/^(0|[1-9][0-9]{0,2})$/.test(rawIndex))throw new ClassroomFailure(400,"单词位置无效");
+        const words=expected.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g)||[];
+        const word=words[Number(rawIndex)];
+        if(!word)throw new ClassroomFailure(404,"本句没有这个单词");
+        target=word.replace(/’/g,"'").toLowerCase();kind="word";
+      }
+      let audio=await readClassroomReference(target,kind);
+      if(!audio){await prepareClassroomReferences([target],kind);audio=await readClassroomReference(target,kind);}
       if(!audio)throw new ClassroomFailure(404,"示范音频尚未准备好，请联系老师");
-      return new Response(new Uint8Array(audio),{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Reference-Voice":"kokoro-af-heart"}});
+      return new Response(new Uint8Array(audio),{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Reference-Voice":"kokoro-af-heart","X-Reference-Kind":kind}});
     }
     if(p[4]==="join"&&p.length===5&&method==="POST"){
       const body=await jsonBody(req);
