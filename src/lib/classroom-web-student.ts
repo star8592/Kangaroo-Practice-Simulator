@@ -1,5 +1,5 @@
+import {readClassroomReference,prepareClassroomReferences} from "./classroom-reference-audio";
 import type {NextRequest} from "next/server";
-import {readClassroomReference} from "./classroom-reference-audio";
 import {verifyClassInvitation} from "./classroom-invitations";
 import {
   type Actor,ClassroomFailure,enrolled,ensureAccount,id,invite,jsonBody,tx,txt,classForAssignment,newShareToken,digest
@@ -153,6 +153,23 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
   const tenant=id(p[1]),method=req.method;
   if(p[2]==="a"){
     const raw=p[3];
+    if(p[4]==="items"&&p[6]==="reference"&&p.length===7&&method==="GET"){
+      const sentence=id(p[5]);
+      const expected=await tx({tenant,account:a.accountId},async db=>{
+        const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
+        const q=await db.query<{english_text:string}>(["SELECT s.english_text FROM accent.class_assignment_items x",
+          "JOIN accent.sentence_items s ON s.tenant_id=x.tenant_id AND s.id=x.sentence_id",
+          "JOIN accent.sentence_sets ss ON ss.tenant_id=s.tenant_id AND ss.id=s.set_id",
+          "JOIN accent.class_assignments aa ON aa.tenant_id=x.tenant_id AND aa.id=x.assignment_id",
+          "WHERE x.tenant_id=$1 AND x.assignment_id=$2 AND x.sentence_id=$3 AND ss.content_status='approved'",
+          "AND (ss.permission_scope='project_original' OR (ss.permission_scope='commercial_training' AND ss.owner_id=aa.assigned_by))"].join(" "),[tenant,i.assignment,sentence]);
+        if(q.rows.length!==1)throw new ClassroomFailure(404,"此句不属于当前作业");return q.rows[0].english_text;
+      });
+      let audio=await readClassroomReference(expected);
+      if(!audio){await prepareClassroomReferences([expected]);audio=await readClassroomReference(expected);}
+      if(!audio)throw new ClassroomFailure(404,"示范音频尚未准备好，请联系老师");
+      return new Response(new Uint8Array(audio),{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Reference-Voice":"kokoro-af-heart"}});
+    }
     if(p[4]==="join"&&p.length===5&&method==="POST"){
       const body=await jsonBody(req);
       const studentName=txt(body.student_name,30),label=grade(body.grade_label);
@@ -194,22 +211,6 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
           [tenant,i.classId,a.accountId]);
         return {status:s.rows[0]?.status||"new",joined:false};
       });
-    if(p[4]==="items"&&p[6]==="reference"&&p.length===7&&method==="GET"){
-      const sentenceId=id(p[5]);
-      const sentence=await tx({tenant,account:a.accountId},async db=>{
-        const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
-        const r=await db.query(["SELECT s.english_text FROM accent.class_assignment_items x",
-          "JOIN accent.sentence_items s ON s.tenant_id=x.tenant_id AND s.id=x.sentence_id",
-          "JOIN accent.sentence_sets ss ON ss.tenant_id=s.tenant_id AND ss.id=s.set_id",
-          "JOIN accent.class_assignments aa ON aa.tenant_id=x.tenant_id AND aa.id=x.assignment_id",
-          "WHERE x.tenant_id=$1 AND x.assignment_id=$2 AND x.sentence_id=$3 AND ss.content_status='approved'",
-          "AND (ss.permission_scope='project_original' OR (ss.permission_scope='commercial_training' AND ss.owner_id=aa.assigned_by))"].join(" "),
-          [tenant,i.assignment,sentenceId]);
-        if(!r.rows.length)throw new ClassroomFailure(404,"该句不属于当前作业");
-        return String(r.rows[0].english_text);
-      });
-      return readClassroomReference(sentence);
-    }
     if(p[4]==="claim"&&p.length===5&&method==="POST")
       return tx({tenant,account:a.accountId},async db=>{
         const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
