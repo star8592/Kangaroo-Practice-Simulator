@@ -176,8 +176,18 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
           "AND (ss.permission_scope='project_original' OR (ss.permission_scope='commercial_training' AND ss.owner_id=aa.assigned_by))"].join(" "),[tenant,i.assignment,sentence]);
         if(q.rows.length!==1)throw new ClassroomFailure(404,"此句不属于当前作业");return q.rows[0].english_text;
       });
-      let audio=await readClassroomReference(expected);
-      if(!audio){await prepareClassroomReferences([expected]);audio=await readClassroomReference(expected);}
+      // A word is resolved only from the authorized assigned sentence, never arbitrary client text.
+      const rawIndex=req.nextUrl.searchParams.get("word_index");
+      let target=expected,kind:"sentence"|"word"="sentence";
+      if(rawIndex!==null){
+        if(!/^(0|[1-9][0-9]{0,2})$/.test(rawIndex))throw new ClassroomFailure(400,"单词位置无效");
+        const words=expected.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g)||[];
+        const word=words[Number(rawIndex)];
+        if(!word)throw new ClassroomFailure(404,"本句没有这个单词");
+        target=word.replace(/’/g,"'").toLowerCase();kind="word";
+      }
+      let audio=await readClassroomReference(target,kind);
+      if(!audio){await prepareClassroomReferences([target],kind);audio=await readClassroomReference(target,kind);}
       if(!audio)throw new ClassroomFailure(404,"示范音频尚未准备好，请联系老师");
       return new Response(new Uint8Array(audio),{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Reference-Voice":"kokoro-af-heart"}});
     }
