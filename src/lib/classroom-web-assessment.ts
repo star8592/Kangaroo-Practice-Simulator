@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import {mkdir,readFile,writeFile,unlink} from "node:fs/promises";
 import {NextRequest} from "next/server";
-import {buildTeacherReview} from "./classroom-teacher-review";
+import {buildTeacherReview,buildWeakWordCandidates} from "./classroom-teacher-review";
 import {
   type Actor,ClassroomFailure,teacher,enrolled,invite,
   tx,id,jsonBody,classForAssignment
@@ -191,7 +191,14 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           "JOIN accent.class_assignment_items i ON i.tenant_id=l.tenant_id AND i.assignment_id=l.assignment_id AND i.sentence_id=l.sentence_id",
           "WHERE l.tenant_id=$1 AND l.assignment_id=$2 AND l.student_id=$3",
           "ORDER BY l.sentence_id,l.linked_at DESC,l.attempt_id DESC"].join(" "),[tenant,assignment,student]);
-        return buildTeacherReview(required.rows[0].n,evidence.rows);
+        const recent=await db.query(["SELECT * FROM (SELECT DISTINCT ON (l.assignment_id,l.sentence_id) l.assignment_id,l.sentence_id,",
+          "s.english_text AS sentence,p.result_json,l.linked_at",
+          "FROM accent.assignment_attempt_links l JOIN accent.class_assignments a ON a.tenant_id=l.tenant_id AND a.id=l.assignment_id",
+          "JOIN accent.pronunciation_assessments p ON p.tenant_id=l.tenant_id AND p.attempt_id=l.attempt_id",
+          "JOIN accent.sentence_items s ON s.tenant_id=l.tenant_id AND s.id=l.sentence_id",
+          "WHERE l.tenant_id=$1 AND a.class_id=$2 AND l.student_id=$3 AND l.linked_at>now()-interval '90 days'",
+          "ORDER BY l.assignment_id,l.sentence_id,l.linked_at DESC,l.attempt_id DESC) recent ORDER BY linked_at DESC LIMIT 300"].join(" "),[tenant,cl,student]);
+        return {...buildTeacherReview(required.rows[0].n,evidence.rows),weak_word_candidates:buildWeakWordCandidates(recent.rows),weak_word_window_days:90,weak_word_context_limit:300};
       });
     }
     if(p[4]==="feedback-audio"&&p.length===6&&req.method==="GET"){
