@@ -1,3 +1,4 @@
+import {validReadAloudTarget,prepareClassroomReferences} from "./classroom-reference-audio";
 import crypto from "node:crypto";
 import {validateSpeakerLabels} from "@/lib/classroom-roleplay";
 import {validStudentFeeMode} from "./teacher-pilot-policy";
@@ -393,7 +394,8 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
       throw new ClassroomFailure(400,"请确认这些英语句子可用于你自己的课堂教学");
     if(!Array.isArray(body.sentences)||body.sentences.length<1||body.sentences.length>80)
       throw new ClassroomFailure(400,"每次请导入 1–80 句英语句子");
-    const sentences=body.sentences.map(x=>txt(x,350,12));
+    const sentences=body.sentences.map(x=>txt(x,350,2));
+    if(!sentences.every(validReadAloudTarget))throw new ClassroomFailure(400,"请仅导入完整英文朗读句，不要导入栏目标题或中文说明");
     if(new Set(sentences.map(x=>x.toLowerCase().replace(/\s+/g," "))).size!==sentences.length)
       throw new ClassroomFailure(400,"导入内容有重复句子，请先去重");
     return tx({tenant,account:a.accountId},async db=>{
@@ -448,6 +450,23 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
         "AND a.lifecycle IN ('published','closed') ORDER BY a.created_at DESC LIMIT 100"].join(" "),[tenant,cl]);
       return {assignments:r.rows};
     });
+  if(p[4]==="reference-prewarm"&&p.length===5&&method==="POST"){
+    const body=await jsonBody(req),setId=id(body.sentence_set_id as string),ids=body.sentence_ids;
+    if(!Array.isArray(ids)||ids.length<1||ids.length>5||!ids.every(x=>typeof x==="string"))throw new ClassroomFailure(400,"每批请选择1–5句");
+    const sentenceIds=(ids as string[]).map(id);
+    if(new Set(sentenceIds).size!==sentenceIds.length)throw new ClassroomFailure(400,"重复练习句子");
+    const targets=await tx({tenant,account:a.accountId},async db=>{
+      await teacher(db,a,tenant,cl);
+      const r=await db.query<{id:string;english_text:string}>(["SELECT i.id,i.english_text FROM accent.sentence_items i",
+        "JOIN accent.sentence_sets s ON s.tenant_id=i.tenant_id AND s.id=i.set_id",
+        "WHERE i.tenant_id=$1 AND i.set_id=$2 AND i.id=ANY($3::uuid[])",
+        "AND s.content_status='approved' AND (s.permission_scope='project_original' OR",
+        "(s.permission_scope='commercial_training' AND s.owner_id=$4))"].join(" "),[tenant,setId,sentenceIds,a.accountId]);
+      if(r.rows.length!==sentenceIds.length)throw new ClassroomFailure(400,"练习内容不在已审核素材中");
+      return sentenceIds.map(sid=>r.rows.find(x=>x.id===sid)!.english_text);
+    });
+    await prepareClassroomReferences(targets);return {ready:true,count:targets.length};
+  }
   if(p[4]==="assignments"&&p.length===5&&method==="POST"){
     const body=await jsonBody(req);
     const title=txt(body.title,160,2),setId=id(body.sentence_set_id as string);
@@ -460,17 +479,28 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
     try{speakerLabels=validateSpeakerLabels(body.speaker_labels,sentenceIds.length)}
     catch{throw new ClassroomFailure(400,"角色标记必须与句子数量一致，且只使用简短英文字母角色名");}
 
+    const targets=await tx({tenant,account:a.accountId},async db=>{
+      await teacher(db,a,tenant,cl);
+      const r=await db.query<{id:string;english_text:string}>(["SELECT i.id,i.english_text FROM accent.sentence_items i",
+        "JOIN accent.sentence_sets s ON s.tenant_id=i.tenant_id AND s.id=i.set_id",
+        "WHERE i.tenant_id=$1 AND i.set_id=$2 AND i.id=ANY($3::uuid[])",
+        "AND s.content_status='approved' AND (s.permission_scope='project_original' OR",
+        "(s.permission_scope='commercial_training' AND s.owner_id=$4))"].join(" "),[tenant,setId,sentenceIds,a.accountId]);
+      if(r.rows.length!==sentenceIds.length)throw new ClassroomFailure(400,"练习内容不在已审核素材中");
+      return sentenceIds.map(sid=>r.rows.find(x=>x.id===sid)!.english_text);
+    });
+    await prepareClassroomReferences(targets);
     const assignment=crypto.randomUUID(),raw=newShareToken();
     return tx({tenant,account:a.accountId},async db=>{
       await teacher(db,a,tenant,cl);
-      const r=await db.query(["SELECT count(*)::int AS n FROM accent.sentence_items i",
+      const r=await db.query<{id:string;english_text:string}>(["SELECT i.id,i.english_text FROM accent.sentence_items i",
         "JOIN accent.sentence_sets s ON s.tenant_id=i.tenant_id AND s.id=i.set_id",
         "WHERE i.tenant_id=$1 AND i.set_id=$2 AND i.id=ANY($3::uuid[])",
         "AND s.content_status='approved'",
         "AND (s.permission_scope='project_original' OR",
         "(s.permission_scope='commercial_training' AND s.owner_id=$4))"].join(" "),
         [tenant,setId,sentenceIds,a.accountId]);
-      if(r.rows[0]?.n!==sentenceIds.length)throw new ClassroomFailure(400,"练习内容不在已审核素材中");
+      if(r.rows.length!==sentenceIds.length||sentenceIds.some((sid,i)=>r.rows.find(x=>x.id===sid)?.english_text!==targets[i]))throw new ClassroomFailure(409,"教材内容已变化，请重新选择并准备音频");
       await db.query(["INSERT INTO accent.class_assignments",
         "(tenant_id,id,class_id,sentence_set_id,assigned_by,title,lifecycle,published_at)",
         "VALUES($1,$2,$3,$4,$5,$6,'published',now())"].join(" "),

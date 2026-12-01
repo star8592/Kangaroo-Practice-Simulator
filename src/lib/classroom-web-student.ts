@@ -1,3 +1,4 @@
+import {readClassroomReference,prepareClassroomReferences} from "./classroom-reference-audio";
 import type {NextRequest} from "next/server";
 import {verifyClassInvitation} from "./classroom-invitations";
 import {
@@ -152,6 +153,20 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
   const tenant=id(p[1]),method=req.method;
   if(p[2]==="a"){
     const raw=p[3];
+    if(p[4]==="items"&&p[6]==="reference"&&p.length===7&&method==="GET"){
+      const sentence=id(p[5]);
+      const expected=await tx({tenant,account:a.accountId},async db=>{
+        const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
+        const q=await db.query<{english_text:string}>(["SELECT s.english_text FROM accent.class_assignment_items x",
+          "JOIN accent.sentence_items s ON s.tenant_id=x.tenant_id AND s.id=x.sentence_id",
+          "WHERE x.tenant_id=$1 AND x.assignment_id=$2 AND x.sentence_id=$3"].join(" "),[tenant,i.assignment,sentence]);
+        if(q.rows.length!==1)throw new ClassroomFailure(403,"此句不属于当前作业");return q.rows[0].english_text;
+      });
+      let audio=await readClassroomReference(expected);
+      if(!audio){await prepareClassroomReferences([expected]);audio=await readClassroomReference(expected);}
+      if(!audio)throw new ClassroomFailure(404,"示范音频尚未准备好，请联系老师");
+      return new Response(new Uint8Array(audio),{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Reference-Voice":"kokoro-af-heart"}});
+    }
     if(p[4]==="join"&&p.length===5&&method==="POST"){
       const body=await jsonBody(req);
       const studentName=txt(body.student_name,30),label=grade(body.grade_label);
