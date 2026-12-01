@@ -124,7 +124,7 @@ export default function StudentClassAssignments({tenant,classId}:{
          </div>:<p>还没有本作业的有效录音评分。</p>}
         {Array.isArray(detail.history.teacher_feedback)&&detail.history.teacher_feedback.length?
           <div className={styles.taskFeedback}><h5>老师给我的反馈</h5>
-           {detail.history.teacher_feedback.map((f,i)=><p key={i}>{f.comment}</p>)}
+           {detail.history.teacher_feedback.map((f,i)=><div key={f.feedback_id||i}><p>{f.comment}</p>{f.has_audio&&f.feedback_id?<audio controls preload="none" aria-label="老师语音点评" src={ROOT+"/tenants/"+tenant+"/assignments/"+task.id+"/feedback-audio/"+f.feedback_id}/>:null}</div>)}
           </div>:<p>{task.kind==="word"?"词汇练习暂不支持教师文字反馈。":"老师暂未针对本作业留下反馈。"}</p>}
 
        </div>:null}

@@ -330,7 +330,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
       const state=receipt.rows[0]?.status||"in_progress";
       // Only the authenticated student can read feedback addressed to this
       // exact assignment and account; do not enumerate classmates or teachers.
-      const feedback=await db.query(["SELECT attempt_id,word_position,comment,created_at AS at",
+      const feedback=await db.query(["SELECT id AS feedback_id,attempt_id,word_position,comment,created_at AS at,(audio_data IS NOT NULL AND audio_expires_at>now()) AS has_audio",
         "FROM accent.assignment_teacher_feedback",
         "WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3",
         "ORDER BY created_at DESC LIMIT 100"].join(" "),

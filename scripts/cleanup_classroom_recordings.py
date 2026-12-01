@@ -61,6 +61,23 @@ def main() -> None:
                 AND recording_deleted_at IS NULL
                 AND audio_retention_until<=now();""")
         count += 1
+    # The voice-feedback migration can be rolled out separately. Avoid breaking
+    # existing recording retention when those columns have not been added.
+    feedback_count = 0
+    if query("SELECT count(*) FROM information_schema.columns WHERE table_schema='accent' AND table_name='assignment_teacher_feedback' AND column_name IN ('audio_mime','audio_data','audio_expires_at')") == "3":
+        if args.dry_run:
+            feedback_count = int(query(f"SELECT count(*) FROM (SELECT 1 FROM accent.assignment_teacher_feedback WHERE audio_expires_at<=now() LIMIT {args.limit}) x"))
+        else:
+            feedback_count = int(query(f"""WITH expired AS (
+                SELECT tenant_id,id FROM accent.assignment_teacher_feedback
+                WHERE audio_expires_at<=now() LIMIT {args.limit}
+            ), changed AS (
+                UPDATE accent.assignment_teacher_feedback f
+                SET audio_data=NULL,audio_mime=NULL,audio_expires_at=NULL
+                FROM expired e WHERE f.tenant_id=e.tenant_id AND f.id=e.id
+                AND f.audio_expires_at<=now() RETURNING 1
+            ) SELECT count(*) FROM changed"""))
+    print(f"CLASSROOM_TEACHER_AUDIO_RETENTION={'DRY_RUN' if args.dry_run else 'PASS'} expired={feedback_count}")
     print(f"CLASSROOM_AUDIO_RETENTION={'DRY_RUN' if args.dry_run else 'PASS'} expired={count}")
 
 if __name__ == "__main__":
