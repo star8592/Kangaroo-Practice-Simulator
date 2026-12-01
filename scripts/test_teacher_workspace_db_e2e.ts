@@ -13,6 +13,8 @@ const data=path.join(root,"data"),socket=path.join(root,"sock"),users=path.join(
 for(const p of [socket,users,recordings])fs.mkdirSync(p,{mode:0o700});
 process.env.SOCTHINK_USER_DATA_DIR=users;
 process.env.SOCTHINK_CLASSROOM_RECORDINGS_DIR=recordings;
+const referenceDir=path.join(root,"reference");fs.mkdirSync(referenceDir,{mode:0o700});
+process.env.SOCTHINK_CLASSROOM_REFERENCE_DIR=referenceDir;
 process.env.SOCTHINK_TEACHER_BOOKS_DIR=process.env.TEACHER_TEST_BOOKS_DIR||'/mnt/disk2/socthink-content-private/books';
 const migrationDir=process.env.ACCENTLAB_MIGRATIONS_DIR||"";
 if(!migrationDir)throw Error("Provide ACCENTLAB_MIGRATIONS_DIR");
@@ -56,6 +58,7 @@ try {
   }
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261114_accent_teacher_admin_direct_grant.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261201_accent_short_readaloud.sql")]);
   // R56 additive metadata migration; this test stays isolated from production.
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261119_accent_roleplay_speakers.sql")]);
@@ -142,10 +145,15 @@ try {
   if(reviewed.review_status!=="teacher_verified"||reviewed.text_draft!==text)throw Error("Review not persisted");
   const sentences=reviewed.text_draft.split("\n").map((x:string)=>x.trim()).filter((x:string)=>x.length>=12&&x.length<=350);
   if(!sentences.length)throw Error("No suitable sentence");
+  ok(await api(teacher,"POST",[...base,"materials"],{title:"Invalid heading",sentences:["♥New sentences学习句型："],rights_confirmed:true}),400,"Reject mixed-language textbook heading");
+  const shortMaterial=ok(await api(teacher,"POST",[...base,"materials"],{title:"Short fixture",sentences:["Hello!","Hi!","Good morning!"],rights_confirmed:true}),200,"Accept real short English utterances");
+  if(shortMaterial.count!==3)throw Error("Short target import mismatch");
   const material=ok(await api(teacher,"POST",[...base,"materials"],{title:"Unit 2 跟读",sentences,rights_confirmed:true}),200,"Import reviewed textbook sentences");
   const catalog=ok(await api(teacher,"GET",[...base,"catalog"]),200,"Read saved material");
   const ids=catalog.items.filter((x:{sentence_set_id:string})=>x.sentence_set_id===material.set_id).map((x:{id:string})=>x.id);
   if(ids.length!==sentences.length)throw Error("Material mismatch");
+  for(let offset=0;offset<ids.length;offset+=5)ok(await api(teacher,"POST",[...base,"reference-prewarm"],{sentence_set_id:material.set_id,sentence_ids:ids.slice(offset,offset+5)}),200,"Prewarm approved assignment audio");
+  ok(await api(students[0],"POST",[...base,"reference-prewarm"],{sentence_set_id:material.set_id,sentence_ids:ids.slice(0,1)}),403,"Reject nonteacher generation request");
   const assignment=ok(await api(teacher,"POST",[...base,"assignments"],{title:"Unit 2 作业",sentence_set_id:material.set_id,sentence_ids:ids}),200,"Publish assignment for second class");
   if(!assignment.share_url?.startsWith("https://socthink.cn/"))throw Error("Invalid share URL");
   const assignments=ok(await api(teacher,"GET",[...base,"assignments","list"]),200,"Verify assignment persisted");
@@ -178,6 +186,11 @@ try {
   const claimed=ok(await api(student,"GET",directory),200,"Claim reflected in student directory");
   if(!claimed.assignments[0].claimed)throw Error("Missing claim state");
   ok(await api(students[1],"GET",["tenants",second.tenant_id,"a",token]),403,"New token cannot expose homework to nonmember");
+  const referencePath=["tenants",second.tenant_id,"a",token,"items",homework.items[0].sentence_id,"reference"];
+  const prepared=ok(await api(student,"GET",referencePath),200,"Approved student can read pre-generated exact audio");
+  if(!(prepared instanceof ArrayBuffer)||prepared.byteLength<3000)throw Error("Invalid pre-generated MP3");
+  ok(await api(students[1],"GET",referencePath),403,"Unapproved student cannot read private reference audio");
+  ok(await api(student,"GET",[...referencePath.slice(0,5),crypto.randomUUID(),"reference"]),404,"Nonassigned reference is denied");
   const wallPath=["tenants",second.tenant_id,"a",token,"wall"];
   const wall=ok(await api(student,"GET",wallPath),200,"Student wall works without a preentered roster");
   if(wall.cards.filter((c:{mine:boolean})=>c.mine).length!==1||wall.cards[0].avatar!=="🐬"||wall.cards[0].alias!=="测试学生")throw Error("Own avatar missing or wrong");

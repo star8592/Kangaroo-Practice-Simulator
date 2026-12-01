@@ -163,7 +163,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
           "JOIN accent.class_assignments aa ON aa.tenant_id=x.tenant_id AND aa.id=x.assignment_id",
           "WHERE x.tenant_id=$1 AND x.assignment_id=$2 AND x.sentence_id=$3 AND ss.content_status='approved'",
           "AND (ss.permission_scope='project_original' OR (ss.permission_scope='commercial_training' AND ss.owner_id=aa.assigned_by))"].join(" "),[tenant,i.assignment,sentence]);
-        if(q.rows.length!==1)throw new ClassroomFailure(403,"此句不属于当前作业");return q.rows[0].english_text;
+        if(q.rows.length!==1)throw new ClassroomFailure(404,"此句不属于当前作业");return q.rows[0].english_text;
       });
       let audio=await readClassroomReference(expected);
       if(!audio){await prepareClassroomReferences([expected]);audio=await readClassroomReference(expected);}
