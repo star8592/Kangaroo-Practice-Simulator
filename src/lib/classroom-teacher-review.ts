@@ -4,6 +4,11 @@ const obj=(x:unknown):Record<string,unknown>=>x&&typeof x==="object"&&!Array.isA
 const score=(x:unknown)=>typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=100?x:null;
 const safe=(x:unknown,max=60)=>typeof x==="string"?[...x].filter(ch=>ch!=="<"&&ch!==">"&&ch.charCodeAt(0)>=32&&ch.charCodeAt(0)!==127).join("").trim().slice(0,max):"";
 const rate=(x:unknown)=>typeof x==="number"&&Number.isFinite(x)&&x>=0?x:null;
+export function readSpeechTiming(value:unknown){
+ const t=obj(value),valid=(n:unknown,max:number):n is number=>typeof n==="number"&&Number.isInteger(n)&&n>=0&&n<=max;
+ if(t.status!=="available"||t.basis!=="silero_vad_v1"||!valid(t.duration_ms,90000)||t.duration_ms<250||!valid(t.speech_ms,t.duration_ms)||t.speech_ms===0||!valid(t.internal_pause_count,600)||!valid(t.longest_internal_pause_ms,t.duration_ms-t.speech_ms)||(t.internal_pause_count===0)!==(t.longest_internal_pause_ms===0))return null;
+ return {basis:"silero_vad_v1",duration_ms:t.duration_ms,speech_ms:t.speech_ms,speech_activity_percent:Math.round(t.speech_ms*100/t.duration_ms),internal_pause_count:t.internal_pause_count,longest_internal_pause_ms:t.longest_internal_pause_ms};
+}
 export function buildTeacherReview(required:number,rows:Row[]){
  const items=rows.map(r=>{
   const result=obj(r.result_json),diff=obj(result.differences);
@@ -19,7 +24,7 @@ export function buildTeacherReview(required:number,rows:Row[]){
   }).slice(0,15);
   const needs_transcript_review=wer!==null&&wer>0&&words.length===0;
   return {attempt_id:r.attempt_id,sentence:r.sentence,score:score(r.score),suspected_words:words,
-   transcript,word_error_rate:wer,phoneme_error_rate:per,phoneme_evidence,needs_transcript_review,
+   transcript,word_error_rate:wer,phoneme_error_rate:per,phoneme_evidence,needs_transcript_review,speech_timing:readSpeechTiming(result.speech_timing),
    has_word_evidence:Array.isArray(diff.errors)||Array.isArray(diff.words_with_errors)};
  });
  const valid=items.flatMap(i=>i.score===null?[]:[i.score]);
@@ -31,7 +36,8 @@ export function buildTeacherReview(required:number,rows:Row[]){
   (words.length?"建议回听并重点练习 "+words.join("、")+"（疑似发音问题，需核实）。":"")+
   (transcriptReview?"另有 "+transcriptReview+" 句识别文本存在差异，但没有定位具体词，请回听核实。":"")+
   "继续坚持练习，每一次尝试都是进步！").slice(0,480):"";
- return {required,practiced:items.length,average,items,draft,fluency_status:"待回听核实",mastery_status:"本次练习覆盖率不等于知识掌握程度",needs_review:true};
+ const timingCoverage=items.filter(i=>i.speech_timing!==null).length;
+ return {required,practiced:items.length,average,items,draft,timing_coverage:timingCoverage,fluency_status:timingCoverage?"已有 "+timingCoverage+" 句录音的停顿证据，整体流利度仍需核实":"待回听核实",mastery_status:"本次练习覆盖率不等于知识掌握程度",needs_review:true};
 }
 
 /** Candidate review list from latest recorded evidence in distinct classroom tasks.

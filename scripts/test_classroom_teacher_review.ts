@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {teacherFeedbackText} from "../src/lib/classroom-web-assessment";
-import {buildTeacherReview,buildWeakWordCandidates,buildWordRetestEvidence} from "../src/lib/classroom-teacher-review";
+import {buildTeacherReview,buildWeakWordCandidates,buildWordRetestEvidence,readSpeechTiming} from "../src/lib/classroom-teacher-review";
 const a=buildTeacherReview(2,[{sentence_id:"s",attempt_id:"a",sentence:"Hello",score:0,result_json:{differences:{errors:[{word:"Hello"}]}}}]);
 assert.equal(a.average,0);assert.equal(a.practiced,1);assert.deepEqual(a.items[0].suspected_words,["Hello"]);assert.match(a.draft,/疑似/);assert.equal(a.needs_review,true);
 const b=buildTeacherReview(3,[]);assert.equal(b.average,null);assert.equal(b.draft,"");
@@ -35,3 +35,11 @@ const take=(id:string,value:number,version="v1",word="morning")=>({student_id:"s
 assert.deepEqual(buildWordRetestEvidence([take("b",82),take("b",82),take("other",95,"v2"),take("a",60),take("different",100,"v1","good")]).map(x=>[x.word,x.first_score,x.latest_score,x.delta,x.attempt_count]),[["morning",60,82,22,2]]);
 assert.deepEqual(buildWordRetestEvidence([take("a",20,"unspecified"),take("b",90,"unspecified")]),[]);
 console.log("PASS retest comparisons same word and scorer, no duplicate attempts or mixed versions");
+
+const timing={status:"available",basis:"silero_vad_v1",duration_ms:8506,speech_ms:6896,internal_pause_count:1,longest_internal_pause_ms:1600};
+assert.equal(readSpeechTiming(timing)?.speech_activity_percent,81);
+assert.equal(readSpeechTiming({...timing,speech_ms:9000}),null);
+assert.equal(readSpeechTiming({...timing,longest_internal_pause_ms:0}),null);
+assert.equal(readSpeechTiming({...timing,status:"no_speech_detected"}),null);
+assert.equal(buildTeacherReview(2,[{sentence_id:"s",attempt_id:"a",sentence:"Hi",score:70,result_json:{speech_timing:timing}}]).timing_coverage,1);
+console.log("PASS optional measured speech timing and missing evidence handling");
