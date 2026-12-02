@@ -73,6 +73,7 @@ try {
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_teacher_book_page_reviews.sql")]);
 
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/013_platform_capability_grants.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261201_accent_teacher_voice_feedback.sql")]);
   const role="classroom_e2e_app";
   const password=crypto.randomBytes(18).toString("hex");
   adminCmd("CREATE ROLE "+role+" LOGIN PASSWORD '"+password+"' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS");
@@ -221,6 +222,7 @@ try {
     ok(await api(student,"GET",wp),200,"Word link remains accessible after reopening");
     console.log("DEADLINE_EXISTING_SCHEMA_E2E_PASS");
     if(process.env.CLASSROOM_MIXED_ONLY==="1"){
+      process.env.SOCTHINK_MIXED_HOMEWORK_CREATE="1";
       const scalar=(query:string)=>run(L,["-X","-At","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-c",query]);
       const mixed={title:"Mixed test",sentence_set_id:material.set_id,sentence_ids:ids,words:["book"],rights_confirmed:true,end_date:day(4)};
       ok(await api(student,"POST",[...base,"mixed-assignments"],mixed),403,"Reject student mixed publication");
@@ -240,6 +242,16 @@ try {
       const mixedWordTeacher=["tenants",second.tenant_id,"word-assignments",bundle.assignment_id];
       ok(await api(students[1],"GET",[...mixedShare,"bundle"]),403,"Unenrolled student cannot read mixed progress");
       ok(await api(student,"POST",[...mixedShare,"claim"],{}),200,"Claim mixed primary assignment");
+      const directory=ok(await api(student,"GET",["student","tenants",second.tenant_id,"classes",second.class_id,"assignments"]),200,"Unified directory");
+      const entries=directory.assignments.filter((x:{id:string})=>x.id===bundle.assignment_id);
+      if(entries.length!==1||entries[0].kind!=="mixed"||entries[0].word_count!==1||entries[0].sentence_count!==1)throw Error("Mixed directory duplicate or wrong count");
+      const teacherList=ok(await api(teacher,"GET",[...base,"assignments","list"]),200,"Teacher mixed assignment list");
+      if(teacherList.assignments.find((x:{id:string})=>x.id===bundle.assignment_id)?.kind!=="mixed")throw Error("Missing teacher mixed type");
+      const wordList=ok(await api(teacher,"GET",[...base,"word-assignments"]),200,"Standalone word assignment list");
+      if(wordList.assignments.some((x:{id:string})=>x.id===bundle.assignment_id))throw Error("Mixed task appeared twice for teacher");
+      const detail=ok(await api(student,"GET",["student","tenants",second.tenant_id,"assignments",bundle.assignment_id,"items"]),200,"Mixed historical content");
+      if(detail.vocabulary.length!==1||detail.vocabulary[0].sentence!=="book")throw Error("Missing vocabulary detail");
+      ok(await api(student,"GET",[...mixedTeacher,"report"]),403,"Student cannot access teacher report");
       const initial=ok(await api(student,"GET",[...mixedShare,"bundle"]),200,"Read mixed task progress");
       if(initial.total!==2||initial.done!==0||initial.submitted||initial.ready_to_submit)throw Error("Incorrect initial mixed progress");
       ok(await api(student,"POST",[...mixedShare,"submit"],{}),409,"Reject incomplete mixed task");
@@ -266,7 +278,23 @@ try {
         }
         const ready=ok(await api(student,"GET",[...mixedShare,"bundle"]),200,"All mixed components scored");
         if(!ready.ready_to_submit||ready.submitted||ready.done!==2)throw Error("Incorrect mixed completion");
-        const receipt=ok(await api(student,"POST",[...mixedShare,"submit"],{}),200,"Submit both mixed components atomically");
+        process.env.SOCTHINK_MIXED_HOMEWORK_CREATE="0";
+        const disabled=ok(await api(teacher,"GET",["teacher","access"]),200,"Rollback-compatible mode hides mixed creation");
+        if(disabled.mixed_homework_enabled!==false)throw Error("Mixed creation capability remains enabled");
+        ok(await api(teacher,"POST",[...base,"mixed-assignments"],mixed),503,"Rollback mode rejects new mixed publication");
+        ok(await api(student,"GET",[...mixedShare,"bundle"]),200,"Rollback mode preserves existing mixed task");
+        const beforeReport=ok(await api(teacher,"GET",[...mixedTeacher,"report"]),200,"Teacher sees complete practice before hand-in");
+        if(beforeReport.kind!=="mixed"||beforeReport.submitted!==0||beforeReport.students[0].word_done!==1||beforeReport.students[0].sentence_done!==1)throw Error("Wrong pre-submission report");
+        const parallel=await Promise.all([api(student,"POST",[...mixedShare,"submit"],{}),api(student,"POST",[...mixedWord,"submit"],{}),api(student,"POST",[...mixedShare,"submit"],{})]);
+        const results=parallel.map(r=>ok(r,200,"Concurrent aggregate hand-in"));
+        if(results.filter(r=>r.new_submission).length!==1||new Set(results.map(r=>r.submitted_at)).size!==1)throw Error("Concurrent submission was not idempotent");
+        const receipt=results.find(r=>r.new_submission)!;
+        const afterReport=ok(await api(teacher,"GET",[...mixedTeacher,"report"]),200,"Teacher unified submitted report");
+        const studentHistory=ok(await api(student,"GET",["tenants",second.tenant_id,"assignments",bundle.assignment_id,"my-attempts"]),200,"Mixed history preserves both scoring modalities");
+        if(!studentHistory.submitted||studentHistory.attempts.length!==1||studentHistory.word_attempts.length!==1)throw Error("Incomplete mixed student history");
+
+        if(afterReport.submitted!==1||!Number.isFinite(afterReport.students[0].word_best_score)||!Number.isFinite(afterReport.students[0].best_score)||!afterReport.students[0].submitted)throw Error("Wrong mixed teacher report");
+
         if(!receipt.submitted||!receipt.new_submission||receipt.done!==2||!Number.isFinite(receipt.component_scores.sentence)||!Number.isFinite(receipt.component_scores.word)||receipt.score!==null)throw Error("Wrong mixed receipt");
         const again=ok(await api(student,"POST",[...mixedWord,"submit"],{}),200,"Retry mixed submit from second component");
         if(again.new_submission||again.submitted_at!==receipt.submitted_at)throw Error("Mixed receipt changed");
@@ -278,6 +306,7 @@ try {
       const replacement=ok(await api(teacher,"POST",[...mixedTeacher,"invite","renew"],{}),200,"Create replacement mixed link");
       const reopened=ok(await api(student,"GET",["tenants",second.tenant_id,"a",replacement.share_url.split("/").pop(),"bundle"]),200,"Reopened mixed progress retained");
       if(!reopened.submitted||reopened.done!==2)throw Error("Mixed submission history lost");
+      console.log("MIXED_CREATION_DISABLED_EXISTING_TASK_PASS");
       console.log("MIXED_EXISTING_SCHEMA_REAL_E2E_PASS");
     }
     console.log("HANDIN_EXISTING_SCHEMA_REAL_E2E_PASS");success=true;return;

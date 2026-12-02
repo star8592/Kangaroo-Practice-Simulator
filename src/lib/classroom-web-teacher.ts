@@ -1,5 +1,5 @@
 import {words as validateWordTargets} from "./classroom-web-words";
-import {mixedPair} from "./classroom-mixed";
+import {mixedPair,lockMixedLifecycle,mixedCreationEnabled} from "./classroom-mixed";
 import {classroomDeadline} from "./classroom-deadline";
 import {validReadAloudTarget,prepareClassroomReferences,readClassroomReference} from "./classroom-reference-audio";
 import crypto from "node:crypto";
@@ -53,7 +53,7 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
       const r=await db.query("SELECT state,display_name FROM accent.teacher_access_requests WHERE account_id=$1",[a.accountId]);
       const row=r.rows[0],authorized=await teacherRoleAllowed(db,a);
       return {status:authorized?"approved":row?.state||"not_requested",
-        approved:authorized,name:row?.display_name||a.name||null,is_admin:a.admin};
+        approved:authorized,name:row?.display_name||a.name||null,is_admin:a.admin,mixed_homework_enabled:authorized&&mixedCreationEnabled()};
     });
   if(p[0]==="teacher"&&p[1]==="apply"&&p.length===2&&method==="POST"){
     const body=await jsonBody(req);const display=txt(body.display_name,60,2);
@@ -433,10 +433,10 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
   if(p[4]==="assignments"&&p[5]==="list"&&p.length===6&&method==="GET")
     return tx({tenant,account:a.accountId},async db=>{
       await teacher(db,a,tenant,cl);
-      const r=await db.query(["SELECT a.id,a.title,CASE WHEN a.due_at<=now() THEN 'closed' ELSE a.lifecycle END AS lifecycle,a.created_at,a.due_at,",
+      const r=await db.query(["SELECT a.id,a.title,CASE WHEN a.due_at<=now() OR w.expires_at<=now() THEN 'closed' ELSE a.lifecycle END AS lifecycle,a.created_at,a.due_at,CASE WHEN w.id IS NULL THEN 'sentence' ELSE 'mixed' END AS kind,",
         "(SELECT count(*)::int FROM accent.assignment_receipts x",
         "WHERE x.tenant_id=a.tenant_id AND x.assignment_id=a.id",
-        "AND x.status IN ('submitted','completed')) AS submitted,",
+        "AND x.status IN ('submitted','completed') AND (w.id IS NULL OR EXISTS(SELECT 1 FROM accent.word_assignment_receipts wr WHERE wr.tenant_id=x.tenant_id AND wr.assignment_id=x.assignment_id AND wr.student_id=x.student_id AND wr.status='submitted'))) AS submitted,",
         "(SELECT count(*)::int FROM accent.class_enrollments e",
         "WHERE e.tenant_id=a.tenant_id AND e.class_id=a.class_id",
         "AND e.role='student') AS enrolled_total,",
@@ -449,7 +449,7 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
         "JOIN accent.pronunciation_assessments p ON p.tenant_id=l.tenant_id AND p.attempt_id=l.attempt_id",
         "WHERE l.tenant_id=a.tenant_id AND l.assignment_id=a.id",
         "GROUP BY l.student_id) b) AS average_best_score",
-        "FROM accent.class_assignments a WHERE a.tenant_id=$1 AND a.class_id=$2",
+         "FROM accent.class_assignments a LEFT JOIN accent.word_assignments w ON w.tenant_id=a.tenant_id AND w.id=a.id AND w.class_id=a.class_id AND w.assigned_by=a.assigned_by AND w.target_student_id IS NULL WHERE a.tenant_id=$1 AND a.class_id=$2",
         "AND a.lifecycle IN ('published','closed') ORDER BY a.created_at DESC LIMIT 100"].join(" "),[tenant,cl]);
       return {assignments:r.rows};
     });
@@ -475,6 +475,7 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
     const title=txt(body.title,160,2),setId=id(body.sentence_set_id as string);
     const due=classroomDeadline(body);
     const mixed=p[4]==="mixed-assignments";
+    if(mixed&&!mixedCreationEnabled())throw new ClassroomFailure(503,"混合作业暂未开放新建，已有作业可正常练习");
     if(mixed&&body.rights_confirmed!==true)throw new ClassroomFailure(400,"请确认教材可用于本班教学");
     if(!mixed&&body.words!==undefined)throw new ClassroomFailure(400,"请使用混合作业发布接口");
     const wordTargets=mixed?validateWordTargets(body.words):[];
@@ -614,6 +615,7 @@ export async function assignmentTeacherHandler(req:NextRequest,p:string[],a:Acto
     const due=classroomDeadline(await jsonBody(req),Date.now(),true);
     return tx({tenant,account:a.accountId},async db=>{
       const cl=await classForAssignment(db,tenant,assignment);await teacher(db,a,tenant,cl);
+      await lockMixedLifecycle(db,tenant,assignment,true);
       const r=await db.query("UPDATE accent.class_assignments SET due_at=$3,lifecycle='published',closed_at=NULL,updated_at=now() WHERE tenant_id=$1 AND id=$2 AND lifecycle IN ('published','closed') RETURNING id,due_at",[tenant,assignment,due]);
       if(!r.rows.length)throw new ClassroomFailure(409,"无法调整该作业时间");
       const pair=await mixedPair(db,tenant,assignment);
@@ -629,6 +631,7 @@ export async function assignmentTeacherHandler(req:NextRequest,p:string[],a:Acto
     const raw=newShareToken();
     return tx({tenant,account:a.accountId},async db=>{
       const cl=await classForAssignment(db,tenant,assignment);await teacher(db,a,tenant,cl);
+      await lockMixedLifecycle(db,tenant,assignment,true);
       const r=await db.query("SELECT title,due_at FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' AND (due_at IS NULL OR due_at>now())",
         [tenant,assignment]);
       if(!r.rows.length)throw new ClassroomFailure(409,"只能重新分享正在进行的作业");
@@ -643,6 +646,7 @@ export async function assignmentTeacherHandler(req:NextRequest,p:string[],a:Acto
   if(p[4]==="close"&&p.length===5&&req.method==="POST")
     return tx({tenant,account:a.accountId},async db=>{
       const cl=await classForAssignment(db,tenant,assignment);await teacher(db,a,tenant,cl);
+      await lockMixedLifecycle(db,tenant,assignment,true);
       const r=await db.query(["UPDATE accent.class_assignments SET lifecycle='closed',closed_at=now(),updated_at=now()",
         "WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' RETURNING id"].join(" "),[tenant,assignment]);
       await db.query("UPDATE accent.assignment_invitation_links SET revoked_at=now() WHERE tenant_id=$1 AND assignment_id=$2 AND revoked_at IS NULL",

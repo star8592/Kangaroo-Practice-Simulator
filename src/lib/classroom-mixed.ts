@@ -2,6 +2,16 @@ import type {PoolClient} from 'pg';
 import {ClassroomFailure} from './classroom-web-core';
 import {lockHomeworkStudent,readHomeworkProgress,submitHomework} from './classroom-submission';
 
+// The first compatible release is the safe rollback target: it understands
+// existing bundles but does not create new ones. A later normal code release
+// changes this default to true. The explicit switch also lets an authorized
+// operator suspend creation without disabling practice, history or hand-in.
+const MIXED_CREATION_DEFAULT=false;
+export function mixedCreationEnabled(){
+ const setting=process.env.SOCTHINK_MIXED_HOMEWORK_CREATE;
+ return setting==="1"||(setting!=="0"&&MIXED_CREATION_DEFAULT);
+}
+
 // New mixed assignments deliberately use a single UUID across the two
 // existing component tables. Standalone assignments have independently
 // generated UUIDs. Match the entire tenant/class/teacher identity and reject
@@ -10,6 +20,13 @@ export async function mixedPair(db:PoolClient,tenant:string,assignment:string){
  const r=await db.query<{class_id:string;active:boolean}>(
   "SELECT s.class_id,(s.lifecycle='published' AND s.due_at>now() AND w.expires_at>now()) AS active FROM accent.class_assignments s JOIN accent.word_assignments w ON w.tenant_id=s.tenant_id AND w.id=s.id AND w.class_id=s.class_id AND w.assigned_by=s.assigned_by WHERE s.tenant_id=$1 AND s.id=$2 AND w.target_student_id IS NULL",[tenant,assignment]);
  return r.rows[0]??null;
+}
+// Shared lifecycle lock: take it before reading component state for scoring
+// or final submission, and exclusively before the teacher changes dates.
+// Shared locks let different students practise concurrently.
+export async function lockMixedLifecycle(db:PoolClient,tenant:string,assignment:string,write=false){
+ const fn=write?'pg_advisory_xact_lock':'pg_advisory_xact_lock_shared';
+ await db.query('SELECT '+fn+'(hashtextextended($1,0))',['mixed-lifecycle:'+tenant+':'+assignment]);
 }
 export async function mixedProgress(db:PoolClient,tenant:string,assignment:string,student:string){
  const pair=await mixedPair(db,tenant,assignment);
@@ -27,6 +44,7 @@ export async function mixedProgress(db:PoolClient,tenant:string,assignment:strin
 export async function submitMixed(db:PoolClient,tenant:string,assignment:string,student:string){
  // Both component receipts are committed or rolled back by the caller's tx.
  // Lock in fixed order; component scoring obtains only its own student lock.
+ await lockMixedLifecycle(db,tenant,assignment);
  await lockHomeworkStudent(db,'sentence',tenant,assignment,student);
  await lockHomeworkStudent(db,'word',tenant,assignment,student);
  const progress=await mixedProgress(db,tenant,assignment,student);

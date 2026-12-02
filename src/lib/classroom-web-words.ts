@@ -1,4 +1,4 @@
-import {mixedPair,mixedProgress,submitMixed} from "./classroom-mixed";
+import {mixedPair,mixedProgress,submitMixed,lockMixedLifecycle} from "./classroom-mixed";
 import {classroomDeadline} from "./classroom-deadline";
 import {manualSubmission,submitHomework,lockHomeworkStudent,lockHomeworkAssignment,readHomeworkProgress} from "./classroom-submission";
 import crypto from "node:crypto";
@@ -47,6 +47,8 @@ async function directWordAssignment(db:PoolClient,tenant:string,raw:string,actor
  if(!found.rows.length)throw new ClassroomFailure(404,"单词作业不存在");
  const assignment=found.rows[0];await enrolled(db,actor,tenant,assignment.class_id);
  if(assignment.target_student_id&&assignment.target_student_id!==actor.accountId)throw new ClassroomFailure(403,"这份个人复习作业不属于当前账号");
+ const pair=await mixedPair(db,tenant,assignment.id);
+ if(!allowClosed&&pair&&!pair.active)throw new ClassroomFailure(409,"整份作业已结束");
  if(!allowClosed&&!assignment.active)throw new ClassroomFailure(409,"单词作业已结束");
  return assignment as {id:string;class_id:string;title:string;active:boolean};
 }
@@ -129,7 +131,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
     "SELECT a.id,a.title,a.created_at,a.expires_at,a.target_student_id,",
     "(SELECT count(*)::int FROM accent.word_assignment_items i WHERE i.tenant_id=a.tenant_id AND i.assignment_id=a.id) AS word_count,",
     "(SELECT count(*)::int FROM accent.word_assignment_receipts r WHERE r.tenant_id=a.tenant_id AND r.assignment_id=a.id AND r.status='submitted') AS submitted",
-    "FROM accent.word_assignments a WHERE a.tenant_id=$1 AND a.class_id=$2",
+    "FROM accent.word_assignments a WHERE a.tenant_id=$1 AND a.class_id=$2 AND NOT EXISTS(SELECT 1 FROM accent.class_assignments s WHERE s.tenant_id=a.tenant_id AND s.id=a.id AND s.class_id=a.class_id AND s.assigned_by=a.assigned_by AND a.target_student_id IS NULL)",
     "ORDER BY a.created_at DESC LIMIT 100"
    ].join(" "),[tenant,cl]);
    return {assignments:result.rows};
@@ -255,6 +257,10 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
    return tx({tenant,account:actor.accountId},async db=>{
     const assignment=await resolve(db);
     await enrolled(db,actor,tenant,assignment.class_id);
+    if(await mixedPair(db,tenant,assignment.id)){
+     await lockMixedLifecycle(db,tenant,assignment.id);
+     if(!(await mixedPair(db,tenant,assignment.id))?.active)throw new ClassroomFailure(409,"整份作业已结束");
+    }
     await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
       ["word:"+tenant+":"+assignment.id+":"+actor.accountId+":"+requestId]);
     const existing=await db.query([

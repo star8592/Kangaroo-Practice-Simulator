@@ -98,7 +98,7 @@ export default function StudentClassAssignments({tenant,classId}:{
     <div className={styles.taskCardBody}>
      <div className={styles.taskTitle}><strong>{task.title}</strong>
       <span className={styles.taskStatus}>{assignmentStatus(task)}</span></div>
-     <p>{task.sentence_count} {task.kind==="word"?"个单词或短语":"句跟读"} · 已保存评分 {task.attempt_count} 次 · 最佳 {scoreLabel(task.best_score)}
+     <p>{task.kind==="mixed"?String(task.word_count??0)+" 词 + "+task.sentence_count+" 句":task.sentence_count+(task.kind==="word"?" 个单词或短语":" 句跟读")} · 已保存评分 {task.attempt_count} 次 · {task.kind==="mixed"?"跟读最佳":"最佳"} {scoreLabel(task.best_score)}
       {task.feedback_count>0?" · 老师反馈 "+task.feedback_count+" 条":""}</p>
     </div>
     {task.lifecycle==="published"?<button type="button" disabled={opening!==null} onClick={()=>void startTask(task)}>{opening===task.id?"正在打开…":task.submitted?"再次练习":task.claimed?"继续作业":"领取作业"}</button>:null}
@@ -114,14 +114,16 @@ export default function StudentClassAssignments({tenant,classId}:{
         <ol>{Array.isArray(detail.task.items)&&detail.task.items.length?
           detail.task.items.map((item,i)=><li key={i}>{item.sentence}</li>):
           <li>当前作业暂无已发布的句子。</li>}</ol>
+        {task.kind==="mixed"&&detail.task.vocabulary?.length?<><h5>本次要练习的词汇</h5><ol>{detail.task.vocabulary.map((item,i)=><li key={i}>{item.sentence}</li>)}</ol></>:null}
         <h5>我的练习结果</h5>
-        <p>{detail.history.submitted?"作业已提交":"作业未提交"} · 已保存 {detail.history.attempt_count} 条评分记录</p>
+        <p>{detail.history.submitted?"作业已提交":"作业未提交"} · 已保存 {detail.history.attempt_count} 条{task.kind==="mixed"?"跟读":""}评分记录</p>
         {Array.isArray(detail.history.attempts)&&detail.history.attempts.length?
          <div className={styles.taskScores}>
           {detail.history.attempts.slice(0,6).map(h=><span key={h.attempt_id}>
             {scoreLabel(h.score)} · {new Date(h.time).toLocaleDateString("zh-CN")}
           </span>)}
          </div>:<p>还没有本作业的有效录音评分。</p>}
+        {task.kind==="mixed"&&Array.isArray(detail.history.word_attempts)&&detail.history.word_attempts.length>0?<><h5>单词评分记录</h5><div className={styles.taskScores}>{detail.history.word_attempts.slice(0,6).map(h=><span key={h.attempt_id}>{h.word} · {scoreLabel(h.score)}</span>)}</div></>:null}
         {Array.isArray(detail.history.teacher_feedback)&&detail.history.teacher_feedback.length?
           <div className={styles.taskFeedback}><h5>老师给我的反馈</h5>
            {detail.history.teacher_feedback.map((f,i)=><div key={f.feedback_id||i}><p>{f.comment}</p>{f.has_audio&&f.feedback_id?<audio controls preload="none" aria-label="老师语音点评" src={ROOT+"/tenants/"+tenant+"/assignments/"+task.id+"/feedback-audio/"+f.feedback_id}/>:null}</div>)}
