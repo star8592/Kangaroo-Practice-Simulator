@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import {mkdir,readFile,writeFile,unlink} from "node:fs/promises";
 import {NextRequest} from "next/server";
-import {buildTeacherReview,buildWeakWordCandidates} from "./classroom-teacher-review";
+import {buildTeacherReview,buildWeakWordCandidates,readSpeechTiming} from "./classroom-teacher-review";
 import {
   type Actor,ClassroomFailure,teacher,enrolled,invite,
   tx,id,jsonBody,classForAssignment
@@ -25,9 +25,10 @@ export function teacherFeedbackText(value:unknown):string{
     throw new ClassroomFailure(400,"点评内容须为1—500字的纯文本");
   return text;
 }
-export async function scoreClassroomAudio(expected:string,bytes:Uint8Array,mime:string):Promise<Record<string,unknown>>{
+export async function scoreClassroomAudio(expected:string,bytes:Uint8Array,mime:string,speechTiming=false):Promise<Record<string,unknown>>{
   const form=new FormData();
   form.append("expected_text",expected);form.append("lang","en");
+  if(speechTiming)form.append("speech_timing","true");
   form.append("file",new Blob([new Uint8Array(bytes)],{type:mime}),mime==="audio/mp4"?"voice.mp4":"voice.webm");
   let response:Response;
   try{
@@ -94,7 +95,8 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
         "WHERE tenant_id=$1 AND student_id=$2 AND linked_at>now()-interval '1 hour'"].join(" "),
         [tenant,a.accountId]);
       if(count.rows[0].n>=40)throw new ClassroomFailure(429,"练习次数过多，请稍后再试");
-      const result=await scoreClassroomAudio(sentenceRow.rows[0].english_text,bytes,mime);
+      const result=await scoreClassroomAudio(sentenceRow.rows[0].english_text,bytes,mime,true);
+      const timing=readSpeechTiming(result.speech_timing);
       const attempt=crypto.randomUUID(),session=crypto.randomUUID();
       const saved=await saveClassroomRecording(tenant,attempt,mime,bytes);
       try{
@@ -102,8 +104,8 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           "VALUES($1,$2,$3,$4)"].join(" "),[tenant,session,a.accountId,invitation.classId]);
         await db.query(["INSERT INTO accent.pronunciation_attempts",
           "(tenant_id,id,session_id,sentence_id,student_id,recording_asset_key,status,duration_ms,audio_retention_until)",
-          "VALUES($1,$2,$3,$4,$5,$6,'scored',0,now()+interval '30 days')"].join(" "),
-          [tenant,attempt,session,sentence,a.accountId,saved]);
+          "VALUES($1,$2,$3,$4,$5,$6,'scored',$7,now()+interval '30 days')"].join(" "),
+          [tenant,attempt,session,sentence,a.accountId,saved,timing?.duration_ms??0]);
         await db.query(["INSERT INTO accent.pronunciation_assessments",
           "(tenant_id,attempt_id,model_id,model_version,reference_score,result_json)",
           "VALUES($1,$2,$3,$4,$5,$6::jsonb)"].join(" "),
