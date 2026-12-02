@@ -72,6 +72,7 @@ try {
 
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/013_platform_capability_grants.sql")]);
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261202_accent_personal_word_homework.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261202_accent_assignment_window.sql")]);
   for(let repeat=0;repeat<2;repeat++)run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261201_accent_teacher_voice_feedback.sql")]);
   const role="classroom_e2e_app";
   const password=crypto.randomBytes(18).toString("hex");

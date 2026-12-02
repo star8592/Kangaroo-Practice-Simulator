@@ -69,6 +69,7 @@ try {
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_word_homework.sql")]);
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261202_accent_personal_word_homework.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261202_accent_assignment_window.sql")]);
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_teacher_book_page_reviews.sql")]);
 
@@ -135,6 +136,51 @@ try {
   const list=ok(await api(teacher,"GET",["teacher","classes"]),200,"Read back both persisted classes");
   if(first.class_id===second.class_id||list.classes.length!==2||!list.classes.some((c:{id:string})=>c.id===second.class_id))throw Error("Class creation not persisted");
   const base=["tenants",second.tenant_id,"classes",second.class_id];
+  if(process.env.CLASSROOM_WINDOW_ONLY==="1"){
+    const student=students[0];
+    const day=(offset:number)=>new Date(Date.now()+offset*86400000+8*3600000).toISOString().slice(0,10);
+    // Actual locally generated speech fixtures; no production scorer, storage or TTS service touched.
+    for(const text of ["Hello there.","book"]){
+      const key=crypto.createHash("sha256").update("kokoro-af_heart-v1\0"+text).digest("hex");
+      const wav=path.join(root,key+".wav");
+      run("/usr/bin/espeak-ng",["-v","en-us","-s","140","-w",wav,text]);
+      run("/usr/bin/ffmpeg",["-v","error","-y","-i",wav,"-b:a","96k",path.join(referenceDir,key+".mp3")]);
+    }
+    const material=ok(await api(teacher,"POST",[...base,"materials"],{title:"Date test",sentences:["Hello there."],rights_confirmed:true}),200,"Import date test material");
+    const catalog=ok(await api(teacher,"GET",[...base,"catalog"]),200,"Read date test material");
+    const ids=catalog.items.filter((x:{sentence_set_id:string})=>x.sentence_set_id===material.set_id).map((x:{id:string})=>x.id);
+    const task=ok(await api(teacher,"POST",[...base,"assignments"],{title:"Date test",sentence_set_id:material.set_id,sentence_ids:ids,start_date:day(-2),end_date:day(3)}),200,"Publish custom date range");
+    const word=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Word date test",words:["book"],rights_confirmed:true,start_date:day(-2),end_date:day(3)}),200,"Publish word date range");
+    const invitation=ok(await api(teacher,"POST",[...base,"invitation","rotate"],{}),200,"Create class invitation");
+    ok(await api(student,"POST",["class-join",second.tenant_id,second.class_id,invitation.url.split("/").pop()],{student_name:"测试学生",grade_label:"G5"}),200,"Join class");
+    const requests=ok(await api(teacher,"GET",[...base,"join-requests"]),200,"Read join requests");
+    ok(await api(teacher,"POST",[...base,"join-requests",requests.requests[0].id,"decision"],{approve:true}),200,"Approve student");
+    const gp=["tenants",second.tenant_id,"a",task.share_url.split("/").pop()];
+    const wp=["tenants",second.tenant_id,"w",word.share_url.split("/").pop()];
+    const ts=["tenants",second.tenant_id,"assignments",task.assignment_id],ws=["tenants",second.tenant_id,"word-assignments",word.assignment_id];
+    ok(await api(student,"GET",gp),200,"Original sentence share");
+    ok(await api(student,"POST",[...gp,"claim"],{}),200,"Claim sentence");
+    ok(await api(student,"GET",wp),200,"Original word share");
+    ok(await api(student,"POST",["student","tenants",second.tenant_id,"word-assignments",word.assignment_id,"open"],{}),200,"Claim word");
+    ok(await api(student,"POST",[...ts,"window"],{end_date:day(20)}),403,"Nonteacher cannot change window");
+    ok(await api(teacher,"POST",[...ts,"window"],{end_date:"2026-02-30"}),400,"Invalid date rejected");
+    for(const [prefix,share] of [[ts,gp],[ws,wp]]){
+      const result=ok(await api(teacher,"POST",[...prefix,"window"],{end_date:day(20)}),200,"Extend beyond seven days");
+      if(!result.original_link_preserved)throw Error("Link not preserved");
+      ok(await api(student,"GET",share),200,"Original link survives extension");
+      ok(await api(teacher,"POST",[...prefix,"close"],{}),200,"Close task");
+      ok(await api(student,"GET",share),404,"Closed task denies original link");
+      ok(await api(teacher,"POST",[...prefix,"window"],{end_date:day(20)}),200,"Reopen same task");
+      ok(await api(student,"GET",share),200,"Original link survives reopen");
+    }
+    const dir=ok(await api(student,"GET",["student","tenants",second.tenant_id,"classes",second.class_id,"assignments"]),200,"Read existing claims after reopen");
+    if(dir.assignments.length!==2||!dir.assignments.every((x:{claimed:boolean})=>x.claimed))throw Error("Claim state lost");
+    adminCmd("UPDATE accent.class_assignments SET due_at=now()-interval '1 second' WHERE id='"+task.assignment_id+"'");
+    ok(await api(student,"GET",gp),404,"Expired sentence deadline denies link despite live token");
+    adminCmd("UPDATE accent.word_assignments SET expires_at=now()-interval '1 millisecond' WHERE id='"+word.assignment_id+"'");
+    ok(await api(student,"GET",wp),404,"Expired word deadline denies link");
+    console.log("ASSIGNMENT_WINDOW_ISOLATED_DB_E2E_PASS");success=true;return;
+  }
   const book=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1"]),200,"Read private original textbook index");
   if(book.total_pdf_pages!==94||book.sections.length!==18)throw Error("Book index incorrect");
   const denied=await api(students[0],"GET",[...base,"books"]);
@@ -185,6 +231,21 @@ try {
   const homework=ok(await api(student,"GET",["tenants",second.tenant_id,"a",token]),200,"Read exact assignment using issued path");
   if(homework.assignment_id!==assignment.assignment_id||homework.items.length!==ids.length)throw Error("Wrong task content");
   ok(await api(student,"POST",["tenants",second.tenant_id,"a",token,"claim"],{}),200,"Claim assignment");
+  const {assignmentWindow}=await import("../src/lib/classroom-assignment-window");
+  const fixed=assignmentWindow({start_date:"2026-11-30",end_date:"2026-12-05"},Date.parse("2026-12-02T06:00:00Z"));
+  if(fixed.starts_at!=="2026-11-29T16:00:00.000Z"||fixed.due_at!=="2026-12-05T16:00:00.000Z")throw Error("Beijing date mismatch");
+  const end=new Date(Date.now()+20*86400000+8*3600000).toISOString().slice(0,10);
+  const win=["tenants",second.tenant_id,"assignments",assignment.assignment_id,"window"];
+  const group=["tenants",second.tenant_id,"a",assignment.share_url.split("/").pop()];
+  ok(await api(student,"POST",win,{end_date:end}),403,"Nonteacher cannot extend");
+  ok(await api(teacher,"POST",win,{end_date:"2026-02-30"}),400,"Reject invalid calendar date");
+  const extended=ok(await api(teacher,"POST",win,{end_date:end}),200,"Extend beyond original seven days");
+  if(!extended.original_link_preserved)throw Error("Lost original share link");
+  ok(await api(student,"GET",group),200,"Original group link survives extension");
+  ok(await api(teacher,"POST",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"close"],{}),200,"Close for date-window test");
+  ok(await api(student,"GET",group),404,"Closed task denies original link");
+  ok(await api(teacher,"POST",win,{end_date:end}),200,"Reopen same assignment");
+  ok(await api(student,"GET",group),200,"Original group link works after reopening");
   const claimed=ok(await api(student,"GET",directory),200,"Claim reflected in student directory");
   if(!claimed.assignments[0].claimed)throw Error("Missing claim state");
   ok(await api(students[1],"GET",["tenants",second.tenant_id,"a",token]),403,"New token cannot expose homework to nonmember");

@@ -36,7 +36,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     return tx({tenant,account:a.accountId},async db=>{
       await enrolled(db,a,tenant,cl);
       const rows=await db.query([
-        "SELECT x.id,x.title,x.lifecycle,x.published_at,",
+        "SELECT x.id,x.title,CASE WHEN x.due_at<=now() THEN 'closed' ELSE x.lifecycle::text END AS lifecycle,x.published_at,x.starts_at,x.due_at,",
         "(SELECT count(*)::int FROM accent.class_assignment_items i",
         "WHERE i.tenant_id=x.tenant_id AND i.assignment_id=x.id) AS sentence_count,",
         "coalesce(r.status,'not_started') AS receipt_status,",
@@ -78,7 +78,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     return tx({tenant,account:a.accountId},async db=>{
       const cl=await classForAssignment(db,tenant,assignment);
       await enrolled(db,a,tenant,cl);
-      const visible=await db.query("SELECT id FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' FOR SHARE",[tenant,assignment]);
+      const visible=await db.query("SELECT id FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' AND (starts_at IS NULL OR starts_at<=now()) AND (due_at IS NULL OR due_at>now()) FOR SHARE",[tenant,assignment]);
       if(!visible.rows.length)throw new ClassroomFailure(409,"该作业已结束或尚未发布");
       const raw=newShareToken();
       await db.query("INSERT INTO accent.assignment_invitation_links(tenant_id,assignment_id,token_digest,expires_at) VALUES($1,$2,decode($3,'hex'),now()+interval '2 hours')",[tenant,assignment,digest(raw)]);
@@ -94,7 +94,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
       const cl=await classForAssignment(db,tenant,assignment);
       await enrolled(db,a,tenant,cl);
       const visible=await db.query(
-        "SELECT title,lifecycle FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle IN ('published','closed')",
+        "SELECT title,CASE WHEN due_at<=now() THEN 'closed' ELSE lifecycle::text END AS lifecycle,starts_at,due_at FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle IN ('published','closed')",
         [tenant,assignment]);
       if(!visible.rows.length)throw new ClassroomFailure(404,"作业不存在或尚未发布");
       const entries=await db.query([

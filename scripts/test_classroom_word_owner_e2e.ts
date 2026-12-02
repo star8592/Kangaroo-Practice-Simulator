@@ -73,6 +73,7 @@ try {
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_word_homework.sql")]);
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261202_accent_personal_word_homework.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261202_accent_assignment_window.sql")]);
 
   const role="classroom_e2e_app";
   const password=crypto.randomBytes(18).toString("hex");

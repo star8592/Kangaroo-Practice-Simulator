@@ -1,3 +1,4 @@
+import {assignmentWindow} from "./classroom-assignment-window";
 import crypto from "node:crypto";
 import path from "node:path";
 import {readFile,unlink} from "node:fs/promises";
@@ -31,7 +32,7 @@ function words(value:unknown):string[]{
 async function wordInvite(db:PoolClient,tenant:string,raw:string,actor:Actor){
  const found=await db.query([
   "SELECT id,class_id,title,target_student_id FROM accent.word_assignments",
-  "WHERE tenant_id=$1 AND token_digest=decode($2,'hex') AND expires_at>now()"
+  "WHERE tenant_id=$1 AND token_digest=decode($2,'hex') AND expires_at>now() AND (starts_at IS NULL OR starts_at<=now())"
  ].join(" "),[tenant,digest(raw)]);
  if(!found.rows.length)throw new ClassroomFailure(404,"单词作业链接已过期或不存在");
  if(found.rows[0].target_student_id&&found.rows[0].target_student_id!==actor.accountId)throw new ClassroomFailure(403,"这份个人复习作业不属于当前账号");
@@ -40,7 +41,7 @@ async function wordInvite(db:PoolClient,tenant:string,raw:string,actor:Actor){
 // Direct entry is an identifier, never an invitation or a credential.
 // Each request independently verifies the current enrollment and task expiry.
 async function directWordAssignment(db:PoolClient,tenant:string,raw:string,actor:Actor,allowClosed=false){
- const found=await db.query("SELECT id,class_id,title,target_student_id,expires_at>now() AS active FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",[tenant,id(raw)]);
+ const found=await db.query("SELECT id,class_id,title,target_student_id,(expires_at>now() AND (starts_at IS NULL OR starts_at<=now())) AS active FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",[tenant,id(raw)]);
  if(!found.rows.length)throw new ClassroomFailure(404,"单词作业不存在");
  const assignment=found.rows[0];await enrolled(db,actor,tenant,assignment.class_id);
  if(assignment.target_student_id&&assignment.target_student_id!==actor.accountId)throw new ClassroomFailure(403,"这份个人复习作业不属于当前账号");
@@ -94,6 +95,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
   if(req.method==="POST"){
    const body=await jsonBody(req,16000);
    const title=txt(body.title,160,2),targets=words(body.words);
+   const window=assignmentWindow(body);
    const personal=p[4]==="personal-word-assignments";
    const target=personal?id(body.target_student_id as string):null;
    if(!personal&&body.target_student_id!=null)throw new ClassroomFailure(400,"个人作业请使用个人复习接口");
@@ -108,9 +110,9 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
     for(const target of targets)if(!await readClassroomReference(target,'word'))throw new ClassroomFailure(409,"单词示范音尚未准备好，请重新发布");
     await db.query([
      "INSERT INTO accent.word_assignments",
-     "(tenant_id,id,class_id,assigned_by,title,token_digest,expires_at,target_student_id)",
-     "VALUES($1,$2,$3,$4,$5,decode($6,'hex'),now()+interval '7 days',$7)"
-    ].join(" "),[tenant,assignment,cl,actor.accountId,title,digest(raw),target]);
+     "(tenant_id,id,class_id,assigned_by,title,token_digest,expires_at,target_student_id,starts_at)",
+     "VALUES($1,$2,$3,$4,$5,decode($6,'hex'),$8,$7,$9)"
+    ].join(" "),[tenant,assignment,cl,actor.accountId,title,digest(raw),target,window.due_at,window.starts_at]);
     for(let i=0;i<targets.length;i++)
      await db.query([
       "INSERT INTO accent.word_assignment_items(tenant_id,assignment_id,ordinal,target_word)",
@@ -122,7 +124,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
   if(req.method==="GET")return tx({tenant,account:actor.accountId},async db=>{
    await teacher(db,actor,tenant,cl);
    const result=await db.query([
-    "SELECT a.id,a.title,a.created_at,a.expires_at,a.target_student_id,",
+    "SELECT a.id,a.title,a.created_at,a.expires_at,a.starts_at,a.target_student_id,",
     "(SELECT count(*)::int FROM accent.word_assignment_items i WHERE i.tenant_id=a.tenant_id AND i.assignment_id=a.id) AS word_count,",
     "(SELECT count(*)::int FROM accent.word_assignment_receipts r WHERE r.tenant_id=a.tenant_id AND r.assignment_id=a.id AND r.status='submitted') AS submitted",
     "FROM accent.word_assignments a WHERE a.tenant_id=$1 AND a.class_id=$2",
@@ -131,21 +133,28 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
    return {assignments:result.rows};
   });
  }
- if(p[2]==="word-assignments"&&p.length===5&&["renew","close"].includes(p[4])&&req.method==="POST"){
+ if(p[2]==="word-assignments"&&p.length===5&&["renew","close","window"].includes(p[4])&&req.method==="POST"){
   const assignment=id(p[3]);
   return tx({tenant,account:actor.accountId},async db=>{
-   const r=await db.query("SELECT class_id,title,target_student_id FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",
+   const r=await db.query("SELECT class_id,title,target_student_id,expires_at FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",
     [tenant,assignment]);
    if(!r.rows.length)throw new ClassroomFailure(404,"单词作业不存在");
    await teacher(db,actor,tenant,r.rows[0].class_id);
+   if(p[4]==="window"){
+    const window=assignmentWindow(await jsonBody(req),Date.now(),true);
+    const updated=await db.query("UPDATE accent.word_assignments SET starts_at=COALESCE($3,starts_at),expires_at=$4 WHERE tenant_id=$1 AND id=$2 AND (COALESCE($3,starts_at) IS NULL OR COALESCE($3,starts_at)<$4) RETURNING id,starts_at,expires_at",[tenant,assignment,window.starts_at,window.due_at]);
+    if(!updated.rows.length)throw new ClassroomFailure(409,"无法调整该作业时间");
+    return {...updated.rows[0],original_link_preserved:true};
+   }
    if(p[4]==="close"){
     await db.query("UPDATE accent.word_assignments SET expires_at=now() WHERE tenant_id=$1 AND id=$2",
      [tenant,assignment]);
     return {closed:true,assignment_id:assignment};
    }
+   if(new Date(r.rows[0].expires_at).getTime()<=Date.now())throw new ClassroomFailure(409,"请先重新开放作业，再更新分享链接");
    const raw=newShareToken();
    await db.query([
-    "UPDATE accent.word_assignments SET token_digest=decode($3,'hex'),expires_at=now()+interval '7 days'",
+    "UPDATE accent.word_assignments SET token_digest=decode($3,'hex')",
     "WHERE tenant_id=$1 AND id=$2"
    ].join(" "),[tenant,assignment,digest(raw)]);
    return {renewed:true,assignment_id:assignment,title:r.rows[0].title,share_url:shareUrl(tenant,raw),target_student_id:r.rows[0].target_student_id};
