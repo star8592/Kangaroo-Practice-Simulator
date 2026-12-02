@@ -1,0 +1,11 @@
+[package]
+name = "socthink-exam-sprint-adapter"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+socthink-engine = { git = "https://github.com/star8592/SocthinkLearningEngine.git", rev = "06e45cbf1b32cc8a6d1aea1eb72ad9ce166a18d1" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
