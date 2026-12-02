@@ -13,6 +13,15 @@ import {backendAuthorized,decision} from "@/lib/ai-teacher-authorization";
 
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
+// Both web and native use the same existing central identity and enrollment path.
+async function teacherAccess(accountId:string,key:string,allowEnrollment:boolean){
+ let result=decision(accountId,await activePlatformGrants(accountId),key);
+ if(!result&&allowEnrollment&&process.env.SOCTHINK_AI_TEACHER_SELF_REGISTER==="1"){
+  await enrollAiTeacherPersonalWorkspace(accountId);
+  result=decision(accountId,await activePlatformGrants(accountId),key);
+ }
+ return result;
+}
 export async function POST(req:NextRequest){
  if(req.headers.has("origin")||
     !req.headers.get("content-type")?.startsWith("application/json"))
@@ -56,24 +65,14 @@ export async function POST(req:NextRequest){
    if(process.env.SOCTHINK_AI_TEACHER_NATIVE_ENABLED!=="1")return answer({code:"AUTH_UNAVAILABLE"},503);
    if(typeof challenge!=="string"||typeof state!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(challenge)||!/^[A-Za-z0-9_-]{43}$/.test(state))return answer({code:"BAD_REQUEST"},400);
    try{
-    if(!decision(user.id,await activePlatformGrants(user.id),key)){
-     if(process.env.SOCTHINK_AI_TEACHER_SELF_REGISTER!=="1")return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
-     await enrollAiTeacherPersonalWorkspace(user.id);
-    }
+    if(!await teacherAccess(user.id,key,true))return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
     const result=await issueNativeTeacherCode(req.cookies.get(PARENT_SESSION_COOKIE)!.value,challenge,state);
     return result?answer(result):answer({code:"NATIVE_ISSUE_DENIED"},403);
    }catch{return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503)}
   }
   if(action!==undefined&&action!=="register")return answer({code:"BAD_REQUEST"},400);
   try{
-   let grants=await activePlatformGrants(user.id);
-   if(action==="register"&&!decision(user.id,grants,key)){
-    if(process.env.SOCTHINK_AI_TEACHER_SELF_REGISTER!=="1")return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
-    // Validate pseudonym configuration before writing any grant.
-    await enrollAiTeacherPersonalWorkspace(user.id);
-    grants=await activePlatformGrants(user.id);
-   }
-   const result=decision(user.id,grants,key);
+   const result=await teacherAccess(user.id,key,action==="register");
    return result?answer(result):answer({code:"PRODUCT_GRANT_REQUIRED"},403);
   }catch{return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503)}
  }
