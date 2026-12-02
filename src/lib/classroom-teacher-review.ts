@@ -56,6 +56,21 @@ export function buildWeakWordCandidates(rows:Array<{assignment_id:string;sentenc
  return [...words.values()].map(v=>({word:v.word,assignment_count:v.assignments.size,context_count:v.contexts,needs_review:true})).sort((a,b)=>b.assignment_count-a.assignment_count||b.context_count-a.context_count||a.word.localeCompare(b.word)).slice(0,20);
 }
 
+/** Class review priorities use latest evidence per student/sentence, never repeat counts. */
+export function buildClassWordSummary(rows:Array<{student_id:string;sentence_id:string;sentence:string;result_json:unknown}>){
+ const seen=new Set<string>(),words=new Map<string,Set<string>>();
+ for(const row of rows){
+  const context=JSON.stringify([row.student_id,row.sentence_id]);
+  if(seen.has(context))continue;seen.add(context);
+  const candidates=buildWeakWordCandidates([{...row,assignment_id:"class-report"}]);
+  for(const candidate of candidates){
+   const students=words.get(candidate.word)||new Set<string>();
+   students.add(row.student_id);words.set(candidate.word,students);
+  }
+ }
+ return [...words].map(([word,students])=>({word,students_affected:students.size,evidence:"suspected_model_review"})).sort((a,b)=>b.students_affected-a.students_affected||a.word.localeCompare(b.word)).slice(0,20);
+}
+
 /** Only compare separate recordings of the same target and explicitly named scorer.
  * Rows must be newest first; the window is the latest 300 report records. */
 export function buildWordRetestEvidence(rows:Array<{student_id:string;word:string;attempt_id:string;score:number;model_version:string;engine?:string;at:string}>){
