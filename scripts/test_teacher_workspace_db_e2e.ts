@@ -136,6 +136,7 @@ try {
   if(first.class_id===second.class_id||list.classes.length!==2||!list.classes.some((c:{id:string})=>c.id===second.class_id))throw Error("Class creation not persisted");
   const base=["tenants",second.tenant_id,"classes",second.class_id];
   if(process.env.CLASSROOM_HANDIN_ONLY==="1"){
+    const day=(offset:number)=>new Date(Date.now()+offset*86400000+8*3600000).toISOString().slice(0,10);
     const student=students[0];
     // Actual locally generated speech fixtures; no production scorer, storage or TTS service touched.
     for(const text of ["Hello there.","book"]){
@@ -147,8 +148,8 @@ try {
     const material=ok(await api(teacher,"POST",[...base,"materials"],{title:"Date test",sentences:["Hello there."],rights_confirmed:true}),200,"Import date test material");
     const catalog=ok(await api(teacher,"GET",[...base,"catalog"]),200,"Read date test material");
     const ids=catalog.items.filter((x:{sentence_set_id:string})=>x.sentence_set_id===material.set_id).map((x:{id:string})=>x.id);
-    const task=ok(await api(teacher,"POST",[...base,"assignments"],{title:"Date test",sentence_set_id:material.set_id,sentence_ids:ids}),200,"Publish sentence on existing schema");
-    const word=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Word date test",words:["book"],rights_confirmed:true}),200,"Publish word on existing schema");
+    const task=ok(await api(teacher,"POST",[...base,"assignments"],{title:"Date test",sentence_set_id:material.set_id,sentence_ids:ids,end_date:day(3)}),200,"Publish sentence on existing schema");
+    const word=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Word date test",words:["book"],rights_confirmed:true,end_date:day(3)}),200,"Publish word on existing schema");
     const invitation=ok(await api(teacher,"POST",[...base,"invitation","rotate"],{}),200,"Create class invitation");
     ok(await api(student,"POST",["class-join",second.tenant_id,second.class_id,invitation.url.split("/").pop()],{student_name:"测试学生",grade_label:"G5"}),200,"Join class");
     const requests=ok(await api(teacher,"GET",[...base,"join-requests"]),200,"Read join requests");
@@ -183,6 +184,42 @@ try {
       console.log("HANDIN_REAL_SCORING_PASS");
     }
 
+    const ts=["tenants",second.tenant_id,"assignments",task.assignment_id],ws=["tenants",second.tenant_id,"word-assignments",word.assignment_id];
+    const expected=new Date(day(4)+"T00:00:00+08:00").toISOString();
+    const rows=ok(await api(teacher,"GET",[...base,"assignments","list"]),200,"Teacher sees actual deadline");
+    if(new Date(rows.assignments.find((x:{id:string})=>x.id===task.assignment_id).due_at).toISOString()!==expected)throw Error("Wrong deadline");
+    const direct=ok(await api(student,"POST",["student","tenants",second.tenant_id,"assignments",task.assignment_id,"open"],{}),200,"Issue short direct entry");
+    const directToken=direct.practice_path.split("/").pop();
+    const directDigest=crypto.createHash("sha256").update(directToken).digest("hex");
+    const shortExpiry=()=>adminCmd("SELECT expires_at FROM accent.assignment_invitation_links WHERE token_digest=decode('"+directDigest+"','hex')");
+    const shortBefore=shortExpiry();
+    ok(await api(student,"POST",[...ts,"window"],{end_date:day(20)}),403,"Nonteacher cannot extend");
+    ok(await api(teacher,"POST",[...ts,"window"],{end_date:"2026-02-30"}),400,"Invalid date rejected");
+    ok(await api(teacher,"POST",[...ts,"window"],{start_date:day(2),end_date:day(20)}),400,"Future start explicitly unsupported");
+    for(const [prefix,share] of [[ts,gp],[ws,wp]]){
+      const ext=ok(await api(teacher,"POST",[...prefix,"window"],{end_date:day(20)}),200,"Extend existing assignment without DDL");
+      if(!ext.original_link_preserved)throw Error("Group share not preserved");
+      ok(await api(student,"GET",share),200,"Original group share remains accessible");
+    }
+    if(shortExpiry()!==shortBefore)throw Error("Student direct token incorrectly extended");
+    const list=ok(await api(student,"GET",["student","tenants",second.tenant_id,"classes",second.class_id,"assignments"]),200,"Student sees extended task");
+    if(list.assignments.length!==2||!list.assignments.every((x:{claimed:boolean})=>x.claimed))throw Error("Claim state lost");
+    adminCmd("UPDATE accent.class_assignments SET due_at=now()-interval '1 second' WHERE id='"+task.assignment_id+"'");
+    ok(await api(student,"GET",gp),404,"Expired assignment denies group link");
+    ok(await api(student,"POST",["student","tenants",second.tenant_id,"assignments",task.assignment_id,"open"],{}),409,"Expired assignment denies direct entry");
+    ok(await api(teacher,"POST",[...ts,"window"],{end_date:day(3)}),200,"Reopen expired sentence");
+    ok(await api(student,"GET",gp),200,"Unrevoked share works after reopening");
+    ok(await api(teacher,"POST",[...ts,"close"],{}),200,"Explicitly close sentence");
+    const reopen=ok(await api(teacher,"POST",[...ts,"window"],{end_date:day(5)}),200,"Reopen closed sentence without reviving revoked links");
+    if(reopen.original_link_preserved)throw Error("Revoked group share revived");
+    ok(await api(student,"GET",gp),404,"Revoked link remains revoked");
+    const replacement=ok(await api(teacher,"POST",[...ts,"invite","renew"],{}),200,"Create replacement share");
+    ok(await api(student,"GET",["tenants",second.tenant_id,"a",replacement.share_url.split("/").pop()]),200,"Replacement share works");
+    ok(await api(teacher,"POST",[...ws,"close"],{}),200,"Close word assignment");
+    ok(await api(student,"GET",wp),404,"Closed word link denied");
+    ok(await api(teacher,"POST",[...ws,"window"],{end_date:day(5)}),200,"Reopen word assignment");
+    ok(await api(student,"GET",wp),200,"Word link remains accessible after reopening");
+    console.log("DEADLINE_EXISTING_SCHEMA_E2E_PASS");
     console.log("HANDIN_EXISTING_SCHEMA_REAL_E2E_PASS");success=true;return;
   }
   const book=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1"]),200,"Read private original textbook index");

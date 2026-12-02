@@ -37,7 +37,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     return tx({tenant,account:a.accountId},async db=>{
       await enrolled(db,a,tenant,cl);
       const rows=await db.query([
-        "SELECT x.id,x.title,x.lifecycle,x.published_at,",
+        "SELECT x.id,x.title,CASE WHEN x.due_at<=now() THEN 'closed' ELSE x.lifecycle END AS lifecycle,x.published_at,x.due_at,",
         "(SELECT count(*)::int FROM accent.class_assignment_items i",
         "WHERE i.tenant_id=x.tenant_id AND i.assignment_id=x.id) AS sentence_count,",
         "coalesce(r.status,'not_started') AS receipt_status,",
@@ -53,11 +53,11 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         "FROM accent.class_assignments x LEFT JOIN accent.assignment_receipts r",
         "ON r.tenant_id=x.tenant_id AND r.assignment_id=x.id AND r.student_id=$3",
         "WHERE x.tenant_id=$1 AND x.class_id=$2 AND x.lifecycle IN ('published','closed')",
-        "ORDER BY CASE WHEN x.lifecycle='published' THEN 0 ELSE 1 END,",
+        "ORDER BY CASE WHEN x.lifecycle='published' AND (x.due_at IS NULL OR x.due_at>now()) THEN 0 ELSE 1 END,",
         "x.published_at DESC NULLS LAST,x.id LIMIT 100"
       ].join(" "),[tenant,cl,a.accountId]);
       const words=await db.query([
-        "SELECT w.id,w.title,CASE WHEN w.expires_at>now() THEN 'published' ELSE 'closed' END AS lifecycle,w.created_at AS published_at,",
+        "SELECT w.id,w.title,CASE WHEN w.expires_at>now() THEN 'published' ELSE 'closed' END AS lifecycle,w.created_at AS published_at,w.expires_at AS due_at,",
         "(SELECT count(*)::int FROM accent.word_assignment_items i WHERE i.tenant_id=w.tenant_id AND i.assignment_id=w.id) AS sentence_count,",
         "coalesce(r.status,'not_started') AS receipt_status,(r.claimed_at IS NOT NULL) AS claimed,coalesce(r.status='submitted',false) AS submitted,",
         "(SELECT count(*)::int FROM accent.word_assignment_attempts a WHERE a.tenant_id=w.tenant_id AND a.assignment_id=w.id AND a.student_id=$3) AS attempt_count,",
@@ -79,7 +79,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     return tx({tenant,account:a.accountId},async db=>{
       const cl=await classForAssignment(db,tenant,assignment);
       await enrolled(db,a,tenant,cl);
-      const visible=await db.query("SELECT id FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' FOR SHARE",[tenant,assignment]);
+      const visible=await db.query("SELECT id FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' AND (due_at IS NULL OR due_at>now()) FOR SHARE",[tenant,assignment]);
       if(!visible.rows.length)throw new ClassroomFailure(409,"该作业已结束或尚未发布");
       const raw=newShareToken();
       await db.query("INSERT INTO accent.assignment_invitation_links(tenant_id,assignment_id,token_digest,expires_at) VALUES($1,$2,decode($3,'hex'),now()+interval '2 hours')",[tenant,assignment,digest(raw)]);
