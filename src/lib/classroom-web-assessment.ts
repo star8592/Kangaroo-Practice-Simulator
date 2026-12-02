@@ -1,3 +1,4 @@
+import {mixedPair,lockMixedLifecycle} from "./classroom-mixed";
 import crypto from "node:crypto";
 import {manualSubmission,lockHomeworkStudent,lockHomeworkAssignment,readHomeworkProgress} from "./classroom-submission";
 import path from "node:path";
@@ -73,6 +74,10 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
     return tx({tenant,account:a.accountId},async db=>{
       const invitation=await invite(db,tenant,share);
       await enrolled(db,a,tenant,invitation.classId);
+      if(await mixedPair(db,tenant,invitation.assignment)){
+        await lockMixedLifecycle(db,tenant,invitation.assignment);
+        if(!(await mixedPair(db,tenant,invitation.assignment))?.active)throw new ClassroomFailure(409,"整份作业已结束");
+      }
       const sentenceRow=await db.query(["SELECT s.english_text FROM accent.class_assignment_items i",
         "JOIN accent.sentence_items s ON s.tenant_id=i.tenant_id AND s.id=i.sentence_id",
         "WHERE i.tenant_id=$1 AND i.assignment_id=$2 AND i.sentence_id=$3"].join(" "),
@@ -125,7 +130,7 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           [tenant,invitation.assignment,a.accountId]);
         const progress=await readHomeworkProgress(db,'sentence',tenant,invitation.assignment,a.accountId);
         const complete=progress.total>0&&progress.done===progress.total;
-        if(complete&&!manualSubmission(req.headers)){
+        if(complete&&!manualSubmission(req.headers)&&!await mixedPair(db,tenant,invitation.assignment)){
           await lockHomeworkAssignment(db,'sentence',tenant,invitation.assignment);
           await db.query(["UPDATE accent.assignment_receipts",
             "SET status='submitted',submitted_at=COALESCE(submitted_at,clock_timestamp()),updated_at=now()",
@@ -177,8 +182,25 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           "JOIN accent.memberships m ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id AND m.state='active'",
           "WHERE l.tenant_id=$1 AND l.assignment_id=$2 ORDER BY l.student_id,l.sentence_id,l.linked_at DESC,l.attempt_id DESC) latest",
           "ORDER BY linked_at DESC LIMIT 5001"].join(" "),[tenant,assignment,cl]);
+        const pair=await mixedPair(db,tenant,assignment);
+        const vocabulary=pair?(await db.query(["SELECT e.account_id AS student_id,",
+          "(SELECT count(DISTINCT wa.item_id)::int FROM accent.word_assignment_attempts wa WHERE wa.tenant_id=e.tenant_id AND wa.assignment_id=$3 AND wa.student_id=e.account_id) AS word_done,",
+          "(SELECT count(*)::int FROM accent.word_assignment_items wi WHERE wi.tenant_id=e.tenant_id AND wi.assignment_id=$3) AS word_total,",
+          "(SELECT max(wa.score)::float8 FROM accent.word_assignment_attempts wa WHERE wa.tenant_id=e.tenant_id AND wa.assignment_id=$3 AND wa.student_id=e.account_id) AS word_best_score,",
+          "(SELECT count(DISTINCT l.sentence_id)::int FROM accent.assignment_attempt_links l JOIN accent.pronunciation_assessments p ON p.tenant_id=l.tenant_id AND p.attempt_id=l.attempt_id WHERE l.tenant_id=e.tenant_id AND l.assignment_id=$3 AND l.student_id=e.account_id AND p.reference_score BETWEEN 0 AND 100) AS sentence_done,",
+          "(SELECT count(*)::int FROM accent.class_assignment_items si WHERE si.tenant_id=e.tenant_id AND si.assignment_id=$3) AS sentence_total,",
+          "wr.submitted_at IS NOT NULL AS word_submitted,wr.claimed_at IS NOT NULL AS word_claimed",
+          "FROM accent.class_enrollments e JOIN accent.memberships m ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id",
+          "LEFT JOIN accent.word_assignment_receipts wr ON wr.tenant_id=e.tenant_id AND wr.assignment_id=$3 AND wr.student_id=e.account_id",
+          "WHERE e.tenant_id=$1 AND e.class_id=$2 AND e.role='student' AND m.state='active' ORDER BY m.display_name LIMIT 200"].join(" "),[tenant,cl,assignment])).rows:[];
+        const byStudent=new Map(vocabulary.map(v=>[v.student_id,v]));
+        const reportStudents=students.rows.map(s=>{
+          if(!pair)return s;
+          const v=byStudent.get(s.student_id);
+          return {...s,...v,claimed:Boolean(s.claimed||v?.word_claimed),submitted:Boolean(s.submitted&&v?.word_submitted)};
+        });
         return {assignment_id:assignment,total:students.rows.length,
-          submitted:students.rows.filter(x=>x.submitted).length,students:students.rows,
+          kind:pair?"mixed":"sentence",submitted:reportStudents.filter(x=>x.submitted).length,students:reportStudents,
           attempt_history:history.rows,teacher_feedback:feedback.rows,suspected_words:buildClassWordSummary(words.rows.slice(0,5000)),suspected_words_context_limit:5000,suspected_words_truncated:words.rows.length>5000};
       });
     if(p[4]==="review"&&p.length===6&&req.method==="GET"){

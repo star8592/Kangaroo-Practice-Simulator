@@ -1,3 +1,4 @@
+import {mixedPair,mixedProgress,submitMixed} from "./classroom-mixed";
 import {submitHomework} from "./classroom-submission";
 import {readClassroomReference,prepareClassroomReferences} from "./classroom-reference-audio";
 import type {NextRequest} from "next/server";
@@ -37,14 +38,15 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     return tx({tenant,account:a.accountId},async db=>{
       await enrolled(db,a,tenant,cl);
       const rows=await db.query([
-        "SELECT x.id,x.title,CASE WHEN x.due_at<=now() THEN 'closed' ELSE x.lifecycle END AS lifecycle,x.published_at,x.due_at,",
+        "SELECT x.id,x.title,CASE WHEN x.due_at<=now() OR w.expires_at<=now() THEN 'closed' ELSE x.lifecycle END AS lifecycle,x.published_at,x.due_at,CASE WHEN w.id IS NULL THEN 'sentence' ELSE 'mixed' END AS kind,",
+        "(SELECT count(*)::int FROM accent.word_assignment_items wi WHERE wi.tenant_id=w.tenant_id AND wi.assignment_id=w.id) AS word_count,",
         "(SELECT count(*)::int FROM accent.class_assignment_items i",
         "WHERE i.tenant_id=x.tenant_id AND i.assignment_id=x.id) AS sentence_count,",
-        "coalesce(r.status,'not_started') AS receipt_status,",
-        "(r.claimed_at IS NOT NULL) AS claimed,",
-        "(coalesce(r.status,'') IN ('submitted','completed')) AS submitted,",
+        "CASE WHEN w.id IS NULL THEN coalesce(r.status,'not_started') WHEN r.submitted_at IS NOT NULL AND wr.submitted_at IS NOT NULL THEN 'submitted' WHEN r.claimed_at IS NOT NULL OR wr.claimed_at IS NOT NULL THEN 'in_progress' ELSE 'not_started' END AS receipt_status,",
+        "(r.claimed_at IS NOT NULL OR wr.claimed_at IS NOT NULL) AS claimed,",
+        "(coalesce(r.status,'') IN ('submitted','completed') AND (w.id IS NULL OR wr.submitted_at IS NOT NULL)) AS submitted,",
         "(SELECT count(*)::int FROM accent.assignment_attempt_links l",
-        "WHERE l.tenant_id=x.tenant_id AND l.assignment_id=x.id AND l.student_id=$3) AS attempt_count,",
+        "WHERE l.tenant_id=x.tenant_id AND l.assignment_id=x.id AND l.student_id=$3)+(SELECT count(*)::int FROM accent.word_assignment_attempts wa WHERE wa.tenant_id=w.tenant_id AND wa.assignment_id=w.id AND wa.student_id=$3) AS attempt_count,",
         "(SELECT max(z.reference_score)::float8 FROM accent.assignment_attempt_links l",
         "JOIN accent.pronunciation_assessments z ON z.tenant_id=l.tenant_id AND z.attempt_id=l.attempt_id",
         "WHERE l.tenant_id=x.tenant_id AND l.assignment_id=x.id AND l.student_id=$3) AS best_score,",
@@ -52,7 +54,9 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         "WHERE f.tenant_id=x.tenant_id AND f.assignment_id=x.id AND f.student_id=$3) AS feedback_count",
         "FROM accent.class_assignments x LEFT JOIN accent.assignment_receipts r",
         "ON r.tenant_id=x.tenant_id AND r.assignment_id=x.id AND r.student_id=$3",
-        "WHERE x.tenant_id=$1 AND x.class_id=$2 AND x.lifecycle IN ('published','closed')",
+         "LEFT JOIN accent.word_assignments w ON w.tenant_id=x.tenant_id AND w.id=x.id AND w.class_id=x.class_id AND w.assigned_by=x.assigned_by AND w.target_student_id IS NULL",
+        "LEFT JOIN accent.word_assignment_receipts wr ON wr.tenant_id=w.tenant_id AND wr.assignment_id=w.id AND wr.student_id=$3",
+"WHERE x.tenant_id=$1 AND x.class_id=$2 AND x.lifecycle IN ('published','closed')",
         "ORDER BY CASE WHEN x.lifecycle='published' AND (x.due_at IS NULL OR x.due_at>now()) THEN 0 ELSE 1 END,",
         "x.published_at DESC NULLS LAST,x.id LIMIT 100"
       ].join(" "),[tenant,cl,a.accountId]);
@@ -63,9 +67,9 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         "(SELECT count(*)::int FROM accent.word_assignment_attempts a WHERE a.tenant_id=w.tenant_id AND a.assignment_id=w.id AND a.student_id=$3) AS attempt_count,",
         "(SELECT max(a.score)::float8 FROM accent.word_assignment_attempts a WHERE a.tenant_id=w.tenant_id AND a.assignment_id=w.id AND a.student_id=$3) AS best_score,0 AS feedback_count",
         "FROM accent.word_assignments w LEFT JOIN accent.word_assignment_receipts r ON r.tenant_id=w.tenant_id AND r.assignment_id=w.id AND r.student_id=$3",
-        "WHERE w.tenant_id=$1 AND w.class_id=$2 AND (w.target_student_id IS NULL OR w.target_student_id=$3) ORDER BY (w.expires_at>now()) DESC,w.created_at DESC LIMIT 100"
+        "WHERE w.tenant_id=$1 AND w.class_id=$2 AND (w.target_student_id IS NULL OR w.target_student_id=$3) AND NOT EXISTS(SELECT 1 FROM accent.class_assignments s WHERE s.tenant_id=w.tenant_id AND s.id=w.id AND s.class_id=w.class_id AND s.assigned_by=w.assigned_by AND w.target_student_id IS NULL) ORDER BY (w.expires_at>now()) DESC,w.created_at DESC LIMIT 100"
       ].join(" "),[tenant,cl,a.accountId]);
-      const assignments=[...rows.rows.map(x=>({...x,kind:'sentence'})),...words.rows.map(x=>({...x,kind:'word'}))];
+      const assignments=[...rows.rows,...words.rows.map(x=>({...x,kind:'word'}))];
       assignments.sort((x,y)=>Number(y.lifecycle==='published')-Number(x.lifecycle==='published')||Number(new Date(y.published_at||0))-Number(new Date(x.published_at||0)));
       return {tenant_id:tenant,class_id:cl,assignments:assignments.slice(0,100)};
     });
@@ -103,8 +107,10 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         "JOIN accent.sentence_items s ON s.tenant_id=i.tenant_id AND s.id=i.sentence_id",
         "WHERE i.tenant_id=$1 AND i.assignment_id=$2 ORDER BY i.ordinal LIMIT 30"
       ].join(" "),[tenant,assignment]);
+      const pair=await mixedPair(db,tenant,assignment);
+      const vocabulary=pair?(await db.query("SELECT ordinal,target_word AS sentence FROM accent.word_assignment_items WHERE tenant_id=$1 AND assignment_id=$2 ORDER BY ordinal",[tenant,assignment])).rows:undefined;
       return {assignment_id:assignment, title:visible.rows[0].title,
-        lifecycle:visible.rows[0].lifecycle,items:entries.rows};
+        lifecycle:visible.rows[0].lifecycle,items:entries.rows,vocabulary};
     });
   }
   // Standalone teacher class invitation. The token identifies ONLY the class;
@@ -235,7 +241,13 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
       });
     if(p[4]==="submit"&&p.length===5&&method==="POST")return tx({tenant,account:a.accountId},async db=>{
       const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
-      return submitHomework(db,'sentence',tenant,i.assignment,a.accountId);
+      return await mixedPair(db,tenant,i.assignment)?submitMixed(db,tenant,i.assignment,a.accountId):submitHomework(db,'sentence',tenant,i.assignment,a.accountId);
+    });
+    if(p[4]==="bundle"&&p.length===5&&method==="GET")return tx({tenant,account:a.accountId},async db=>{
+      const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
+      const bundle=await mixedProgress(db,tenant,i.assignment,a.accountId);
+      if(!bundle)throw new ClassroomFailure(404,"该作业不是混合作业");
+      return bundle;
     });
     if(p[4]==="claim"&&p.length===5&&method==="POST")
       return tx({tenant,account:a.accountId},async db=>{
@@ -256,7 +268,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
           "ON s.tenant_id=x.tenant_id AND s.id=x.sentence_id",
           "WHERE x.tenant_id=$1 AND x.assignment_id=$2 ORDER BY x.ordinal"].join(" "),
           [tenant,i.assignment]);
-        return {assignment_id:i.assignment,title:i.title,student_id:a.accountId,items:r.rows};
+        return {assignment_id:i.assignment,title:i.title,student_id:a.accountId,items:r.rows,bundle:await mixedProgress(db,tenant,i.assignment,a.accountId)};
       });
     if(p[4]==="activity"&&p.length===5&&method==="GET")
       return tx({tenant,account:a.accountId},async db=>{
@@ -340,8 +352,10 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         "WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3",
         "ORDER BY created_at DESC LIMIT 100"].join(" "),
         [tenant,assignment,a.accountId]);
+      const bundle=await mixedProgress(db,tenant,assignment,a.accountId);
+      const wordAttempts=bundle?(await db.query("SELECT a.id AS attempt_id,a.score,a.recorded_at AS time,a.model_version,i.target_word AS word FROM accent.word_assignment_attempts a JOIN accent.word_assignment_items i ON i.tenant_id=a.tenant_id AND i.assignment_id=a.assignment_id AND i.id=a.item_id WHERE a.tenant_id=$1 AND a.assignment_id=$2 AND a.student_id=$3 ORDER BY a.recorded_at DESC LIMIT 150",[tenant,assignment,a.accountId])).rows:undefined;
       return {student_id:a.accountId,assignment_id:assignment,attempt_count:r.rows.length,
-        receipt_status:state,submitted:["submitted","completed"].includes(state),
+        receipt_status:bundle?(bundle.submitted?"submitted":"in_progress"):state,submitted:bundle?bundle.submitted:["submitted","completed"].includes(state),bundle,word_attempts:wordAttempts,
         attempts:r.rows,teacher_feedback:feedback.rows};
     });
   }

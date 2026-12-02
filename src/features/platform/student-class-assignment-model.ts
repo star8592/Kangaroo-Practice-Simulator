@@ -1,21 +1,22 @@
 export type StudentClassAssignment={
- id:string;kind?:"sentence"|"word";title:string;lifecycle:"published"|"closed";published_at:string|null;
- sentence_count:number;receipt_status:string;claimed:boolean;submitted:boolean;
+ id:string;kind?:"sentence"|"word"|"mixed";title:string;lifecycle:"published"|"closed";published_at:string|null;
+ sentence_count:number;word_count?:number;receipt_status:string;claimed:boolean;submitted:boolean;
  attempt_count:number;best_score:number|null;feedback_count:number;
 };
 export type StudentTaskHistory={
  receipt_status:string;submitted:boolean;attempt_count:number;
  attempts:Array<{attempt_id:string;score:number|null;time:string;model_version:string}>;
+ word_attempts?:Array<{attempt_id:string;score:number|null;time:string;model_version:string;word:string}>;
  teacher_feedback:Array<{comment:string;at:string;feedback_id?:string;has_audio?:boolean}>;
 };
 export type StudentTaskItems={
  assignment_id:string;title:string;lifecycle:"published"|"closed";
- items:Array<{ordinal:number;sentence:string}>;
+ items:Array<{ordinal:number;sentence:string}>;vocabulary?:Array<{ordinal:number;sentence:string}>;
 };
 export function validAssignment(value:unknown):value is StudentClassAssignment{
  if(!value||typeof value!=="object")return false;
  const a=value as Record<string,unknown>;
- return (a.kind===undefined||a.kind==="word"||a.kind==="sentence")&&typeof a.id==="string"&&/^[a-f0-9-]{36}$/i.test(a.id) &&
+ return (a.kind===undefined||a.kind==="word"||a.kind==="sentence"||a.kind==="mixed")&&typeof a.id==="string"&&/^[a-f0-9-]{36}$/i.test(a.id) &&
   typeof a.title==="string"&&a.title.length>0&&a.title.length<=160 &&
   (a.lifecycle==="published"||a.lifecycle==="closed") &&
   typeof a.sentence_count==="number"&&a.sentence_count>=0 &&
