@@ -1,7 +1,7 @@
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const ts = require("typescript");
-const Module = require("node:module");
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import ts from "typescript";
+import Module from "node:module";
 const source=fs.readFileSync("src/app/review/page.tsx","utf8");
 const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
 let state, seen;
