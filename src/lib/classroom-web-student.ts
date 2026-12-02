@@ -1,3 +1,4 @@
+import {mixedPair,mixedProgress,submitMixed} from "./classroom-mixed";
 import {submitHomework} from "./classroom-submission";
 import {readClassroomReference,prepareClassroomReferences} from "./classroom-reference-audio";
 import type {NextRequest} from "next/server";
@@ -235,7 +236,13 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
       });
     if(p[4]==="submit"&&p.length===5&&method==="POST")return tx({tenant,account:a.accountId},async db=>{
       const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
-      return submitHomework(db,'sentence',tenant,i.assignment,a.accountId);
+      return await mixedPair(db,tenant,i.assignment)?submitMixed(db,tenant,i.assignment,a.accountId):submitHomework(db,'sentence',tenant,i.assignment,a.accountId);
+    });
+    if(p[4]==="bundle"&&p.length===5&&method==="GET")return tx({tenant,account:a.accountId},async db=>{
+      const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
+      const bundle=await mixedProgress(db,tenant,i.assignment,a.accountId);
+      if(!bundle)throw new ClassroomFailure(404,"该作业不是混合作业");
+      return bundle;
     });
     if(p[4]==="claim"&&p.length===5&&method==="POST")
       return tx({tenant,account:a.accountId},async db=>{
@@ -256,7 +263,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
           "ON s.tenant_id=x.tenant_id AND s.id=x.sentence_id",
           "WHERE x.tenant_id=$1 AND x.assignment_id=$2 ORDER BY x.ordinal"].join(" "),
           [tenant,i.assignment]);
-        return {assignment_id:i.assignment,title:i.title,student_id:a.accountId,items:r.rows};
+        return {assignment_id:i.assignment,title:i.title,student_id:a.accountId,items:r.rows,bundle:await mixedProgress(db,tenant,i.assignment,a.accountId)};
       });
     if(p[4]==="activity"&&p.length===5&&method==="GET")
       return tx({tenant,account:a.accountId},async db=>{

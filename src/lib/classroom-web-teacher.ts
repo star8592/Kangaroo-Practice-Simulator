@@ -1,5 +1,7 @@
+import {words as validateWordTargets} from "./classroom-web-words";
+import {mixedPair} from "./classroom-mixed";
 import {classroomDeadline} from "./classroom-deadline";
-import {validReadAloudTarget,prepareClassroomReferences} from "./classroom-reference-audio";
+import {validReadAloudTarget,prepareClassroomReferences,readClassroomReference} from "./classroom-reference-audio";
 import crypto from "node:crypto";
 import {validateSpeakerLabels} from "@/lib/classroom-roleplay";
 import {validStudentFeeMode} from "./teacher-pilot-policy";
@@ -468,10 +470,14 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
     });
     await prepareClassroomReferences(targets);return {ready:true,count:targets.length};
   }
-  if(p[4]==="assignments"&&p.length===5&&method==="POST"){
+  if((p[4]==="assignments"||p[4]==="mixed-assignments")&&p.length===5&&method==="POST"){
     const body=await jsonBody(req);
     const title=txt(body.title,160,2),setId=id(body.sentence_set_id as string);
     const due=classroomDeadline(body);
+    const mixed=p[4]==="mixed-assignments";
+    if(mixed&&body.rights_confirmed!==true)throw new ClassroomFailure(400,"请确认教材可用于本班教学");
+    if(!mixed&&body.words!==undefined)throw new ClassroomFailure(400,"请使用混合作业发布接口");
+    const wordTargets=mixed?validateWordTargets(body.words):[];
     const ids=body.sentence_ids;
     if(!Array.isArray(ids)||ids.length<1||ids.length>30||!ids.every(v=>typeof v==="string"))
       throw new ClassroomFailure(400,"请选择 1–30 句作业");
@@ -492,6 +498,7 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
       return sentenceIds.map(sid=>r.rows.find(x=>x.id===sid)!.english_text);
     });
     await prepareClassroomReferences(targets);
+    for(let offset=0;offset<wordTargets.length;offset+=5)await prepareClassroomReferences(wordTargets.slice(offset,offset+5),"word");
     const assignment=crypto.randomUUID(),raw=newShareToken();
     return tx({tenant,account:a.accountId},async db=>{
       await teacher(db,a,tenant,cl);
@@ -515,6 +522,12 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
       await db.query(["INSERT INTO accent.assignment_invitation_links",
         "(tenant_id,assignment_id,token_digest,expires_at)",
         "VALUES($1,$2,decode($3,'hex'),GREATEST($4::timestamptz,now()+interval '7 days'))"].join(" "),[tenant,assignment,digest(raw),due]);
+      if(mixed){
+        for(const target of wordTargets)if(!await readClassroomReference(target,"word"))throw new ClassroomFailure(409,"单词示范音尚未准备好");
+        await db.query("INSERT INTO accent.word_assignments(tenant_id,id,class_id,assigned_by,title,token_digest,expires_at) VALUES($1,$2,$3,$4,$5,decode($6,'hex'),$7)",[tenant,assignment,cl,a.accountId,title,digest(newShareToken()),due]);
+        for(let i=0;i<wordTargets.length;i++)await db.query("INSERT INTO accent.word_assignment_items(tenant_id,assignment_id,ordinal,target_word) VALUES($1,$2,$3,$4)",[tenant,assignment,i+1,wordTargets[i]]);
+        return {kind:"mixed",assignment_id:assignment,class_id:cl,title,sentence_count:sentenceIds.length,word_count:wordTargets.length,due_at:due,share_url:shareUrl(tenant,raw)};
+      }
       return {assignment_id:assignment,class_id:cl,title,sentence_count:sentenceIds.length,share_url:shareUrl(tenant,raw)};
     });
   }
@@ -603,6 +616,8 @@ export async function assignmentTeacherHandler(req:NextRequest,p:string[],a:Acto
       const cl=await classForAssignment(db,tenant,assignment);await teacher(db,a,tenant,cl);
       const r=await db.query("UPDATE accent.class_assignments SET due_at=$3,lifecycle='published',closed_at=NULL,updated_at=now() WHERE tenant_id=$1 AND id=$2 AND lifecycle IN ('published','closed') RETURNING id,due_at",[tenant,assignment,due]);
       if(!r.rows.length)throw new ClassroomFailure(409,"无法调整该作业时间");
+      const pair=await mixedPair(db,tenant,assignment);
+      if(pair)await db.query("UPDATE accent.word_assignments SET expires_at=$3 WHERE tenant_id=$1 AND id=$2",[tenant,assignment,due]);
       // Legacy and new teacher share links last at least seven days;
       // direct student tokens last two hours. Never extend revoked or direct tokens.
       // due_at, not the longer token lifetime, controls the effective deadline.
@@ -632,6 +647,7 @@ export async function assignmentTeacherHandler(req:NextRequest,p:string[],a:Acto
         "WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' RETURNING id"].join(" "),[tenant,assignment]);
       await db.query("UPDATE accent.assignment_invitation_links SET revoked_at=now() WHERE tenant_id=$1 AND assignment_id=$2 AND revoked_at IS NULL",
         [tenant,assignment]);
+      if(await mixedPair(db,tenant,assignment))await db.query("UPDATE accent.word_assignments SET expires_at=GREATEST(now(),created_at+interval '1 microsecond') WHERE tenant_id=$1 AND id=$2",[tenant,assignment]);
       return {assignment_id:assignment,closed:true,already_closed:!r.rows.length};
     });
   return undefined;

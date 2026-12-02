@@ -220,6 +220,66 @@ try {
     ok(await api(teacher,"POST",[...ws,"window"],{end_date:day(5)}),200,"Reopen word assignment");
     ok(await api(student,"GET",wp),200,"Word link remains accessible after reopening");
     console.log("DEADLINE_EXISTING_SCHEMA_E2E_PASS");
+    if(process.env.CLASSROOM_MIXED_ONLY==="1"){
+      const scalar=(query:string)=>run(L,["-X","-At","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-c",query]);
+      const mixed={title:"Mixed test",sentence_set_id:material.set_id,sentence_ids:ids,words:["book"],rights_confirmed:true,end_date:day(4)};
+      ok(await api(student,"POST",[...base,"mixed-assignments"],mixed),403,"Reject student mixed publication");
+      ok(await api(teacher,"POST",[...base,"mixed-assignments"],{...mixed,words:["book","Book"]}),400,"Reject duplicate word");
+      ok(await api(teacher,"POST",[...base,"mixed-assignments"],{...mixed,rights_confirmed:false}),400,"Reject unconfirmed rights");
+      const counts=()=>adminCmd("SELECT (SELECT count(*) FROM accent.class_assignments),(SELECT count(*) FROM accent.word_assignments),(SELECT count(*) FROM accent.assignment_invitation_links)");
+      const before=counts();
+      adminCmd("ALTER TABLE accent.word_assignments ADD CONSTRAINT synthetic_mixed_failure CHECK(title <> 'Fail mixed test')");
+      ok(await api(teacher,"POST",[...base,"mixed-assignments"],{...mixed,title:"Fail mixed test"}),503,"Second component failure rolls back whole assignment");
+      if(before!==counts())throw Error("Partial mixed publication committed");
+      const bundle=ok(await api(teacher,"POST",[...base,"mixed-assignments"],mixed),200,"Atomically publish mixed task");
+      const pair=scalar("SELECT count(*) FROM accent.word_assignments w JOIN accent.class_assignments s ON s.tenant_id=w.tenant_id AND s.id=w.id AND s.class_id=w.class_id AND s.assigned_by=w.assigned_by WHERE s.id='"+bundle.assignment_id+"' AND w.expires_at=s.due_at");
+      if(pair!=="1")throw Error("Shared assignment identity missing");
+      const mixedShare=["tenants",second.tenant_id,"a",bundle.share_url.split("/").pop()];
+      const mixedWord=["tenants",second.tenant_id,"w",bundle.assignment_id];
+      const mixedTeacher=["tenants",second.tenant_id,"assignments",bundle.assignment_id];
+      const mixedWordTeacher=["tenants",second.tenant_id,"word-assignments",bundle.assignment_id];
+      ok(await api(students[1],"GET",[...mixedShare,"bundle"]),403,"Unenrolled student cannot read mixed progress");
+      ok(await api(student,"POST",[...mixedShare,"claim"],{}),200,"Claim mixed primary assignment");
+      const initial=ok(await api(student,"GET",[...mixedShare,"bundle"]),200,"Read mixed task progress");
+      if(initial.total!==2||initial.done!==0||initial.submitted||initial.ready_to_submit)throw Error("Incorrect initial mixed progress");
+      ok(await api(student,"POST",[...mixedShare,"submit"],{}),409,"Reject incomplete mixed task");
+      ok(await api(teacher,"POST",[...mixedWordTeacher,"window"],{end_date:day(20)}),409,"Disallow independent component deadline");
+      ok(await api(teacher,"POST",[...mixedTeacher,"window"],{end_date:day(20)}),200,"Extend both mixed components");
+      if(scalar("SELECT count(*) FROM accent.word_assignments w JOIN accent.class_assignments s ON s.tenant_id=w.tenant_id AND s.id=w.id WHERE s.id='"+bundle.assignment_id+"' AND w.expires_at=s.due_at")!=="1")throw Error("Mixed deadlines diverged");
+      const fetchOriginal=globalThis.fetch;
+      globalThis.fetch=((input:RequestInfo|URL,init?:RequestInit)=>String(input)==="http://127.0.0.1:18099/pronunciation"?fetchOriginal("http://127.0.0.1:8099/pronunciation",init):fetchOriginal(input,init)) as typeof fetch;
+      try{
+        const sentence=ok(await api(student,"GET",mixedShare),200,"Read mixed sentence").items[0];
+        const vocab=ok(await api(student,"GET",mixedWord),200,"Read mixed vocabulary").items[0];
+        for(const [share,item,spoken] of [[mixedShare,sentence.sentence_id,"Hello there."],[mixedWord,vocab.item_id,"book"]] as [string[],string,string][]){
+          const wav=path.join(root,"mixed-"+item+".wav"),webm=path.join(root,"mixed-"+item+".webm");
+          run("/usr/bin/espeak-ng",["-v","en-us","-s","140","-w",wav,spoken]);
+          run("/usr/bin/ffmpeg",["-v","error","-y","-i",wav,"-c:a","libopus",webm]);
+          // Legacy clients must not auto-submit either component.
+          const score=ok(await api(student,"POST",[...share,"items",item,"attempts"],new Uint8Array(fs.readFileSync(webm))),200,"Real mixed scoring does not auto-submit");
+          if(score.submitted||!Number.isFinite(score.score))throw Error("Component submitted early");
+          if(share===mixedShare){
+            ok(await api(student,"POST",[...mixedShare,"submit"],{}),409,"Reject mixed submission after sentence only");
+            const halfway=ok(await api(student,"GET",[...mixedShare,"bundle"]),200,"Mixed progress halfway");
+            if(halfway.done!==1||halfway.ready_to_submit||halfway.submitted)throw Error("Wrong halfway progress");
+          }
+        }
+        const ready=ok(await api(student,"GET",[...mixedShare,"bundle"]),200,"All mixed components scored");
+        if(!ready.ready_to_submit||ready.submitted||ready.done!==2)throw Error("Incorrect mixed completion");
+        const receipt=ok(await api(student,"POST",[...mixedShare,"submit"],{}),200,"Submit both mixed components atomically");
+        if(!receipt.submitted||!receipt.new_submission||receipt.done!==2||!Number.isFinite(receipt.component_scores.sentence)||!Number.isFinite(receipt.component_scores.word)||receipt.score!==null)throw Error("Wrong mixed receipt");
+        const again=ok(await api(student,"POST",[...mixedWord,"submit"],{}),200,"Retry mixed submit from second component");
+        if(again.new_submission||again.submitted_at!==receipt.submitted_at)throw Error("Mixed receipt changed");
+      }finally{globalThis.fetch=fetchOriginal;}
+      ok(await api(teacher,"POST",[...mixedTeacher,"close"],{}),200,"Close both mixed components");
+      ok(await api(student,"GET",mixedShare),404,"Closed mixed share denied");
+      ok(await api(student,"GET",mixedWord),409,"Closed mixed direct entry denied");
+      ok(await api(teacher,"POST",[...mixedTeacher,"window"],{end_date:day(6)}),200,"Reopen both mixed components");
+      const replacement=ok(await api(teacher,"POST",[...mixedTeacher,"invite","renew"],{}),200,"Create replacement mixed link");
+      const reopened=ok(await api(student,"GET",["tenants",second.tenant_id,"a",replacement.share_url.split("/").pop(),"bundle"]),200,"Reopened mixed progress retained");
+      if(!reopened.submitted||reopened.done!==2)throw Error("Mixed submission history lost");
+      console.log("MIXED_EXISTING_SCHEMA_REAL_E2E_PASS");
+    }
     console.log("HANDIN_EXISTING_SCHEMA_REAL_E2E_PASS");success=true;return;
   }
   const book=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1"]),200,"Read private original textbook index");

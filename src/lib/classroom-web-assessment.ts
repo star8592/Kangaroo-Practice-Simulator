@@ -1,3 +1,4 @@
+import {mixedPair} from "./classroom-mixed";
 import crypto from "node:crypto";
 import {manualSubmission,lockHomeworkStudent,lockHomeworkAssignment,readHomeworkProgress} from "./classroom-submission";
 import path from "node:path";
@@ -125,7 +126,7 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           [tenant,invitation.assignment,a.accountId]);
         const progress=await readHomeworkProgress(db,'sentence',tenant,invitation.assignment,a.accountId);
         const complete=progress.total>0&&progress.done===progress.total;
-        if(complete&&!manualSubmission(req.headers)){
+        if(complete&&!manualSubmission(req.headers)&&!await mixedPair(db,tenant,invitation.assignment)){
           await lockHomeworkAssignment(db,'sentence',tenant,invitation.assignment);
           await db.query(["UPDATE accent.assignment_receipts",
             "SET status='submitted',submitted_at=COALESCE(submitted_at,clock_timestamp()),updated_at=now()",

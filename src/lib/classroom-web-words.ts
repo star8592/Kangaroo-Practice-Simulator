@@ -1,3 +1,4 @@
+import {mixedPair,mixedProgress,submitMixed} from "./classroom-mixed";
 import {classroomDeadline} from "./classroom-deadline";
 import {manualSubmission,submitHomework,lockHomeworkStudent,lockHomeworkAssignment,readHomeworkProgress} from "./classroom-submission";
 import crypto from "node:crypto";
@@ -22,7 +23,7 @@ export function validWordTarget(value:unknown):string {
   throw new ClassroomFailure(400,"请只填写英文单词或不超过4词的英文短语");
  return word;
 }
-function words(value:unknown):string[]{
+export function words(value:unknown):string[]{
  if(!Array.isArray(value)||value.length<1||value.length>40)
   throw new ClassroomFailure(400,"一次请选择1—40个单词或短语");
  const approved=value.map(validWordTarget);
@@ -141,6 +142,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
     [tenant,assignment]);
    if(!r.rows.length)throw new ClassroomFailure(404,"单词作业不存在");
    await teacher(db,actor,tenant,r.rows[0].class_id);
+   if(await mixedPair(db,tenant,assignment))throw new ClassroomFailure(409,"请在整份混合作业中管理截止日期和分享链接");
    if(p[4]==="window"){
     const due=classroomDeadline(await jsonBody(req),Date.now(),true);
     const changed=await db.query("UPDATE accent.word_assignments SET expires_at=$3 WHERE tenant_id=$1 AND id=$2 AND created_at<$3 RETURNING id,expires_at",[tenant,assignment,due]);
@@ -224,11 +226,11 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
    ].join(" "),[tenant,assignment.id]);
    const progress=await listWordProgress(db,tenant,assignment.id,actor.accountId);
    return {assignment_id:assignment.id,title:assignment.title,
-    items:items.rows,...progress};
+    items:items.rows,...progress,bundle:await mixedProgress(db,tenant,assignment.id,actor.accountId)};
   });
   if(p.length===5&&p[4]==="submit"&&req.method==="POST")return tx({tenant,account:actor.accountId},async db=>{
    const assignment=await resolve(db);await enrolled(db,actor,tenant,assignment.class_id);
-   return submitHomework(db,'word',tenant,assignment.id,actor.accountId);
+   return await mixedPair(db,tenant,assignment.id)?submitMixed(db,tenant,assignment.id,actor.accountId):submitHomework(db,'word',tenant,assignment.id,actor.accountId);
   });
   if(p.length===7&&p[4]==="items"&&p[6]==="reference"&&req.method==="GET"){
    const item=id(p[5]);
@@ -296,7 +298,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
      ].join(" "),[tenant,assignment.id,actor.accountId]);
      const progress=await readHomeworkProgress(db,'word',tenant,assignment.id,actor.accountId);
      const complete=progress.total>0&&progress.done===progress.total;
-     if(complete&&!manualSubmission(req.headers)){
+     if(complete&&!manualSubmission(req.headers)&&!await mixedPair(db,tenant,assignment.id)){
       await lockHomeworkAssignment(db,'word',tenant,assignment.id);
       await db.query("UPDATE accent.word_assignment_receipts SET status='submitted',submitted_at=COALESCE(submitted_at,clock_timestamp()),updated_at=now() WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3 AND status='in_progress'",[tenant,assignment.id,actor.accountId]);
      }
