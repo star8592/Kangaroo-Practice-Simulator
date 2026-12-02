@@ -1,3 +1,4 @@
+import {manualSubmission,submitHomework,lockHomeworkStudent,lockHomeworkAssignment,readHomeworkProgress} from "./classroom-submission";
 import crypto from "node:crypto";
 import path from "node:path";
 import {readFile,unlink} from "node:fs/promises";
@@ -216,6 +217,10 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
    return {assignment_id:assignment.id,title:assignment.title,
     items:items.rows,...progress};
   });
+  if(p.length===5&&p[4]==="submit"&&req.method==="POST")return tx({tenant,account:actor.accountId},async db=>{
+   const assignment=await resolve(db);await enrolled(db,actor,tenant,assignment.class_id);
+   return submitHomework(db,'word',tenant,assignment.id,actor.accountId);
+  });
   if(p.length===7&&p[4]==="items"&&p[6]==="reference"&&req.method==="GET"){
    const item=id(p[5]);
    const expected=await tx({tenant,account:actor.accountId},async db=>{
@@ -252,7 +257,8 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
      if(existing.rows[0].item_id!==item)
       throw new ClassroomFailure(409,"录音请求编号已属于另一单词，请重新录音");
      const status=await listWordProgress(db,tenant,assignment.id,actor.accountId);
-     return {duplicate:true,attempt_id:existing.rows[0].id,score:existing.rows[0].score,submitted:status.submitted};
+     const progress=await readHomeworkProgress(db,'word',tenant,assignment.id,actor.accountId);
+     return {duplicate:true,attempt_id:existing.rows[0].id,score:existing.rows[0].score,submitted:status.submitted,ready_to_submit:progress.total>0&&progress.done===progress.total};
     }
     const found=await db.query([
      "SELECT target_word FROM accent.word_assignment_items WHERE tenant_id=$1 AND assignment_id=$2 AND id=$3"
@@ -265,30 +271,28 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
     if(usage.rows[0].n>=40)throw new ClassroomFailure(429,"练习次数较多，请稍后重试");
     // The server chooses the exact target; never accept a score or word from the browser.
     const result=await scoreClassroomAudio(found.rows[0].target_word,bytes,mime);
+    await lockHomeworkStudent(db,'word',tenant,assignment.id,actor.accountId);
     const attempt=crypto.randomUUID();
     const file=await saveClassroomRecording(tenant,attempt,mime,bytes);
     try{
      await db.query([
       "INSERT INTO accent.word_assignment_attempts",
-      "(tenant_id,id,assignment_id,item_id,student_id,client_request_id,score,model_version,result_json,recording_asset_key,audio_retention_until)",
-      "VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,now()+interval '30 days')"
+      "(tenant_id,id,assignment_id,item_id,student_id,client_request_id,score,model_version,result_json,recording_asset_key,audio_retention_until,recorded_at)",
+      "VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,now()+interval '30 days',clock_timestamp())"
      ].join(" "),[tenant,attempt,assignment.id,item,actor.accountId,requestId,
       result.score,String(result.engine_version||"unspecified").slice(0,120),JSON.stringify(result),file]);
      await db.query([
       "INSERT INTO accent.word_assignment_receipts(tenant_id,assignment_id,student_id,status)",
       "VALUES($1,$2,$3,'in_progress') ON CONFLICT(tenant_id,assignment_id,student_id) DO NOTHING"
      ].join(" "),[tenant,assignment.id,actor.accountId]);
-     const progress=await db.query([
-      "SELECT",
-      "(SELECT count(*)::int FROM accent.word_assignment_items WHERE tenant_id=$1 AND assignment_id=$2) AS required,",
-      "(SELECT count(DISTINCT item_id)::int FROM accent.word_assignment_attempts WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3) AS done"
-     ].join(" "),[tenant,assignment.id,actor.accountId]);
-     const complete=progress.rows[0].required>0&&progress.rows[0].done>=progress.rows[0].required;
-     if(complete)await db.query([
-      "UPDATE accent.word_assignment_receipts SET status='submitted',submitted_at=COALESCE(submitted_at,now()),updated_at=now()",
-      "WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3 AND status='in_progress'"
-     ].join(" "),[tenant,assignment.id,actor.accountId]);
-     return {duplicate:false,attempt_id:attempt,score:result.score,submitted:complete,
+     const progress=await readHomeworkProgress(db,'word',tenant,assignment.id,actor.accountId);
+     const complete=progress.total>0&&progress.done===progress.total;
+     if(complete&&!manualSubmission(req.headers)){
+      await lockHomeworkAssignment(db,'word',tenant,assignment.id);
+      await db.query("UPDATE accent.word_assignment_receipts SET status='submitted',submitted_at=COALESCE(submitted_at,clock_timestamp()),updated_at=now() WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3 AND status='in_progress'",[tenant,assignment.id,actor.accountId]);
+     }
+     const state=await listWordProgress(db,tenant,assignment.id,actor.accountId);
+     return {duplicate:false,attempt_id:attempt,score:result.score,submitted:state.submitted,ready_to_submit:complete,
       model_version:String(result.engine_version||"unspecified").slice(0,120)};
     }catch(e){await unlink(path.join(classroomRecordingRoot(),file)).catch(()=>undefined);throw e}
    });
