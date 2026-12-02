@@ -43,3 +43,8 @@ assert.equal(readSpeechTiming({...timing,longest_internal_pause_ms:0}),null);
 assert.equal(readSpeechTiming({...timing,status:"no_speech_detected"}),null);
 assert.equal(buildTeacherReview(2,[{sentence_id:"s",attempt_id:"a",sentence:"Hi",score:70,result_json:{speech_timing:timing}}]).timing_coverage,1);
 console.log("PASS optional measured speech timing and missing evidence handling");
+
+const listOnly=buildTeacherReview(1,[{sentence_id:"s",attempt_id:"a",sentence:"Good morning, hello!",score:55,result_json:{differences:{words_with_errors:["morning","hello","morning"]}}}]);
+assert.deepEqual(listOnly.items[0].suspected_words,["morning","hello"]);
+assert.match(listOnly.draft,/morning、hello/);
+console.log("PASS full word list preserved without array-index truncation");
