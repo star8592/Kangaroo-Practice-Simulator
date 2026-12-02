@@ -135,3 +135,28 @@ export async function updatePlatformGrant(actor:string,change:GrantChange):
   }catch(e){await client.query("ROLLBACK").catch(()=>undefined);throw e}
   finally{client.release()}
 }
+
+// Explicit AI-teacher self-enrollment only. Never reactivate a revoked grant.
+// Call only after the existing backend and signed WeChat session checks.
+export async function enrollAiTeacherPersonalWorkspace(subject:string):Promise<void>{
+  requireSubject(subject);
+  const client=await platformPool().connect();
+  try{
+    await client.query("BEGIN");
+    const r=await client.query(
+      `INSERT INTO platform.role_grants
+       (subject,capability,role,scope_kind,scope_id,granted_by)
+       SELECT $1,'education.ai_teacher','teacher','product','',$1
+       WHERE NOT EXISTS(SELECT 1 FROM platform.role_grants
+         WHERE subject=$1 AND capability='education.ai_teacher'
+         AND scope_kind='product' AND scope_id='' AND state='revoked')
+       ON CONFLICT(subject,capability,role,scope_kind,scope_id) DO NOTHING
+       RETURNING id`,[subject]);
+    if(r.rowCount)await client.query(
+      `INSERT INTO platform.role_grant_audit
+       (subject,capability,role,scope_kind,scope_id,action,actor)
+       VALUES($1,'education.ai_teacher','teacher','product','','grant',$1)`,[subject]);
+    await client.query("COMMIT");
+  }catch(e){await client.query("ROLLBACK").catch(()=>undefined);throw e}
+  finally{client.release()}
+}
