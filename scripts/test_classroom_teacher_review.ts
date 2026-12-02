@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {teacherFeedbackText} from "../src/lib/classroom-web-assessment";
-import {buildTeacherReview,buildWeakWordCandidates,buildWordRetestEvidence,readSpeechTiming} from "../src/lib/classroom-teacher-review";
+import {buildTeacherReview,buildWeakWordCandidates,buildWordRetestEvidence,readSpeechTiming,buildClassWordSummary} from "../src/lib/classroom-teacher-review";
 const a=buildTeacherReview(2,[{sentence_id:"s",attempt_id:"a",sentence:"Hello",score:0,result_json:{differences:{errors:[{word:"Hello"}]}}}]);
 assert.equal(a.average,0);assert.equal(a.practiced,1);assert.deepEqual(a.items[0].suspected_words,["Hello"]);assert.match(a.draft,/疑似/);assert.equal(a.needs_review,true);
 const b=buildTeacherReview(3,[]);assert.equal(b.average,null);assert.equal(b.draft,"");
@@ -48,3 +48,8 @@ const listOnly=buildTeacherReview(1,[{sentence_id:"s",attempt_id:"a",sentence:"G
 assert.deepEqual(listOnly.items[0].suspected_words,["morning","hello"]);
 assert.match(listOnly.draft,/morning、hello/);
 console.log("PASS full word list preserved without array-index truncation");
+
+const classRow=(student_id:string,sentence_id:string,words:string[])=>({student_id,sentence_id,sentence:"Good morning!",result_json:{differences:{words_with_errors:words}}});
+assert.deepEqual(buildClassWordSummary([classRow("a","s",["morning","alien"]),classRow("a","s",["good"]),classRow("a","t",["morning"]),classRow("b","s",["morning","good"])]),[{word:"morning",students_affected:2,evidence:"suspected_model_review"},{word:"good",students_affected:1,evidence:"suspected_model_review"}]);
+assert.deepEqual(buildClassWordSummary([classRow("a","s",[]),classRow("a","s",["morning"])]),[]);
+console.log("PASS class-wide current evidence, target filtering, unique students, superseded mistakes excluded");
