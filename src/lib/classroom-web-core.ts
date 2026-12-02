@@ -157,7 +157,7 @@ export async function invite(db:PoolClient,tenant:string,t:string):Promise<Invit
     "FROM accent.assignment_invitation_links i JOIN accent.class_assignments a",
     "ON a.tenant_id=i.tenant_id AND a.id=i.assignment_id",
     "WHERE i.tenant_id=$1 AND i.token_digest=decode($2,'hex')",
-    "AND i.revoked_at IS NULL AND i.expires_at>now() AND a.lifecycle='published'"].join(" "),
+    "AND i.revoked_at IS NULL AND i.expires_at>now() AND a.lifecycle='published' AND (a.due_at IS NULL OR a.due_at>now())"].join(" "),
     [id(tenant),digest(t)]);
   if(!r.rows.length)throw new ClassroomFailure(404,"作业链接已过期或不存在");
   const x=r.rows[0];return {assignment:x.assignment,classId:x.class_id,title:x.title,setId:x.sentence_set_id};

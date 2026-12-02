@@ -1,3 +1,4 @@
+import {classroomDeadline} from "./classroom-deadline";
 import {manualSubmission,submitHomework,lockHomeworkStudent,lockHomeworkAssignment,readHomeworkProgress} from "./classroom-submission";
 import crypto from "node:crypto";
 import path from "node:path";
@@ -95,6 +96,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
   if(req.method==="POST"){
    const body=await jsonBody(req,16000);
    const title=txt(body.title,160,2),targets=words(body.words);
+   const due=classroomDeadline(body);
    const personal=p[4]==="personal-word-assignments";
    const target=personal?id(body.target_student_id as string):null;
    if(!personal&&body.target_student_id!=null)throw new ClassroomFailure(400,"个人作业请使用个人复习接口");
@@ -110,8 +112,8 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
     await db.query([
      "INSERT INTO accent.word_assignments",
      "(tenant_id,id,class_id,assigned_by,title,token_digest,expires_at,target_student_id)",
-     "VALUES($1,$2,$3,$4,$5,decode($6,'hex'),now()+interval '7 days',$7)"
-    ].join(" "),[tenant,assignment,cl,actor.accountId,title,digest(raw),target]);
+     "VALUES($1,$2,$3,$4,$5,decode($6,'hex'),$8,$7)"
+    ].join(" "),[tenant,assignment,cl,actor.accountId,title,digest(raw),target,due]);
     for(let i=0;i<targets.length;i++)
      await db.query([
       "INSERT INTO accent.word_assignment_items(tenant_id,assignment_id,ordinal,target_word)",
@@ -132,21 +134,28 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
    return {assignments:result.rows};
   });
  }
- if(p[2]==="word-assignments"&&p.length===5&&["renew","close"].includes(p[4])&&req.method==="POST"){
+ if(p[2]==="word-assignments"&&p.length===5&&["renew","close","window"].includes(p[4])&&req.method==="POST"){
   const assignment=id(p[3]);
   return tx({tenant,account:actor.accountId},async db=>{
-   const r=await db.query("SELECT class_id,title,target_student_id FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",
+   const r=await db.query("SELECT class_id,title,target_student_id,expires_at,created_at FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2 FOR UPDATE",
     [tenant,assignment]);
    if(!r.rows.length)throw new ClassroomFailure(404,"单词作业不存在");
    await teacher(db,actor,tenant,r.rows[0].class_id);
+   if(p[4]==="window"){
+    const due=classroomDeadline(await jsonBody(req),Date.now(),true);
+    const changed=await db.query("UPDATE accent.word_assignments SET expires_at=$3 WHERE tenant_id=$1 AND id=$2 AND created_at<$3 RETURNING id,expires_at",[tenant,assignment,due]);
+    if(!changed.rows.length)throw new ClassroomFailure(409,"无法调整该作业截止日期");
+    return {...changed.rows[0],due_at:changed.rows[0].expires_at,original_link_preserved:true};
+   }
    if(p[4]==="close"){
-    await db.query("UPDATE accent.word_assignments SET expires_at=now() WHERE tenant_id=$1 AND id=$2",
+    await db.query("UPDATE accent.word_assignments SET expires_at=GREATEST(now(),created_at+interval '1 microsecond') WHERE tenant_id=$1 AND id=$2",
      [tenant,assignment]);
     return {closed:true,assignment_id:assignment};
    }
+   if(Date.parse(r.rows[0].expires_at)<=Date.now())throw new ClassroomFailure(409,"请先重新开放该作业");
    const raw=newShareToken();
    await db.query([
-    "UPDATE accent.word_assignments SET token_digest=decode($3,'hex'),expires_at=now()+interval '7 days'",
+    "UPDATE accent.word_assignments SET token_digest=decode($3,'hex')",
     "WHERE tenant_id=$1 AND id=$2"
    ].join(" "),[tenant,assignment,digest(raw)]);
    return {renewed:true,assignment_id:assignment,title:r.rows[0].title,share_url:shareUrl(tenant,raw),target_student_id:r.rows[0].target_student_id};
