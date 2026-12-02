@@ -13,7 +13,7 @@ export function buildTeacherReview(required:number,rows:Row[]){
  const items=rows.map(r=>{
   const result=obj(r.result_json),diff=obj(result.differences);
   const errors=Array.isArray(diff.errors)?diff.errors.map(obj):[];
-  const words=[...new Set([...errors.map(e=>safe(e.word)),...(Array.isArray(diff.words_with_errors)?diff.words_with_errors.map(safe):[])].filter(Boolean))].slice(0,15);
+  const words=[...new Set([...errors.map(e=>safe(e.word)),...(Array.isArray(diff.words_with_errors)?diff.words_with_errors.map(w=>safe(w)):[])].filter(Boolean))].slice(0,15);
   const wer=rate(diff.word_error_rate),per=rate(diff.phoneme_error_rate);
   const transcript=safe(result.transcribe,350)||null;
   const phoneme_evidence=errors.flatMap(e=>{
