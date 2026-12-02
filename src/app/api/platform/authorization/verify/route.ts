@@ -7,21 +7,31 @@ import {NextRequest} from "next/server";
 import {answer} from "@/lib/platform-api";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
 import {backendKeyMatches,englishSsoSubject,isEnglishSsoProduct} from "@/lib/english-sso-ticket";
-import {activePlatformGrants} from "@/lib/platform-grants";
+import {activePlatformGrants,enrollAiTeacherPersonalWorkspace} from "@/lib/platform-grants";
+import {verifyNativeTeacherSession,issueNativeTeacherCode,exchangeNativeTeacherSession,revokeNativeTeacherSession} from "@/lib/ai-teacher-native-code";
 import {backendAuthorized,decision} from "@/lib/ai-teacher-authorization";
 
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
+// Both web and native use the same existing central identity and enrollment path.
+async function teacherAccess(accountId:string,key:string,allowEnrollment:boolean){
+ let result=decision(accountId,await activePlatformGrants(accountId),key);
+ if(!result&&allowEnrollment&&process.env.SOCTHINK_AI_TEACHER_SELF_REGISTER==="1"){
+  await enrollAiTeacherPersonalWorkspace(accountId);
+  result=decision(accountId,await activePlatformGrants(accountId),key);
+ }
+ return result;
+}
 export async function POST(req:NextRequest){
  if(req.headers.has("origin")||
     !req.headers.get("content-type")?.startsWith("application/json"))
   return answer({code:"SERVER_ONLY"},403);
  const raw=await req.text();
- if(raw.length>256)return answer({code:"BAD_REQUEST"},400);
- let product:unknown;
- try{product=(JSON.parse(raw) as {product?:unknown}).product}
+ if(raw.length>512)return answer({code:"BAD_REQUEST"},400);
+ let product:unknown;let action:unknown;let nativeSession:unknown;let challenge:unknown;let state:unknown;let code:unknown;let verifier:unknown;
+ try{const body=JSON.parse(raw) as {product?:unknown;action?:unknown;native_session?:unknown;challenge?:unknown;state?:unknown;code?:unknown;verifier?:unknown};product=body.product;action=body.action;nativeSession=body.native_session;challenge=body.challenge;state=body.state;code=body.code;verifier=body.verifier}
  catch{return answer({code:"BAD_REQUEST"},400)}
- // Transitional read-only identity bridge. No new Next handler or data writes.
+ // Default verification remains read-only. Explicit opt-in enrollment is separate from verification.
  if(product==="ai-teacher"){
   if(process.env.SOCTHINK_AI_TEACHER_ENABLED!=="1")return answer({code:"AUTH_UNAVAILABLE"},503);
   const backend=process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY;
@@ -29,10 +39,40 @@ export async function POST(req:NextRequest){
   const supplied=req.headers.get("authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1]||"";
   if(!backendAuthorized(backend,supplied))return answer({code:"UNAUTHORIZED_BACKEND"},401);
   if(!key||key===backend)return answer({code:"AUTH_UNAVAILABLE"},503);
+  if(action==="native-exchange"){
+   if(req.headers.has("cookie")||typeof code!=="string"||typeof verifier!=="string"||typeof state!=="string")return answer({code:"BAD_REQUEST"},400);
+   try{
+    const result=await exchangeNativeTeacherSession(code,verifier,state);
+    return result?answer(result):answer({code:"NATIVE_CODE_INVALID"},401);
+   }catch{return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503)}
+  }
+  if(action==="native-logout"){
+   if(req.headers.has("cookie")||typeof nativeSession!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(nativeSession))return answer({code:"BAD_NATIVE_SESSION"},401);
+   try{await revokeNativeTeacherSession(nativeSession);return answer({ok:true})}
+   catch{return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503)}
+  }
+  if(action==="native-verify"){
+   if(req.headers.has("cookie")||typeof nativeSession!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(nativeSession))return answer({code:"BAD_NATIVE_SESSION"},401);
+   try{
+    const result=await verifyNativeTeacherSession(nativeSession);
+    return result?answer(result):answer({code:"NATIVE_SESSION_EXPIRED"},401);
+   }catch{return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503)}
+  }
+  if(nativeSession!==undefined)return answer({code:"BAD_REQUEST"},400);
   const user=parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
   if(!user?.active||!(user.wechatId||user.wechatOpenId))return answer({code:"WECHAT_SESSION_EXPIRED"},401);
+  if(action==="native-issue"){
+   if(process.env.SOCTHINK_AI_TEACHER_NATIVE_ENABLED!=="1")return answer({code:"AUTH_UNAVAILABLE"},503);
+   if(typeof challenge!=="string"||typeof state!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(challenge)||!/^[A-Za-z0-9_-]{43}$/.test(state))return answer({code:"BAD_REQUEST"},400);
+   try{
+    if(!await teacherAccess(user.id,key,true))return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
+    const result=await issueNativeTeacherCode(req.cookies.get(PARENT_SESSION_COOKIE)!.value,challenge,state);
+    return result?answer(result):answer({code:"NATIVE_ISSUE_DENIED"},403);
+   }catch{return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503)}
+  }
+  if(action!==undefined&&action!=="register")return answer({code:"BAD_REQUEST"},400);
   try{
-   const result=decision(user.id,await activePlatformGrants(user.id),key);
+   const result=await teacherAccess(user.id,key,action==="register");
    return result?answer(result):answer({code:"PRODUCT_GRANT_REQUIRED"},403);
   }catch{return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503)}
  }
