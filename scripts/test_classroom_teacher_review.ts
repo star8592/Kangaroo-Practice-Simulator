@@ -12,7 +12,7 @@ assert.equal(teacherFeedbackText("Good job!\r\nKeep practicing."),"Good job!\nKe
 assert.throws(()=>teacherFeedbackText("a\u0000b"));
 assert.throws(()=>teacherFeedbackText("<script>"));
 assert.throws(()=>teacherFeedbackText("x".repeat(501)));
-assert.equal(buildTeacherReview(1,[{sentence_id:"s",attempt_id:"a",sentence:"Hi",score:50,result_json:{differences:{errors:[{word:"a\u0000b"}]}}}]).items[0].suspected_words[0],"ab");
+assert.deepEqual(buildTeacherReview(1,[{sentence_id:"s",attempt_id:"a",sentence:"Hi",score:50,result_json:{differences:{errors:[{word:"a\u0000b"}]}}}]).items[0].suspected_words,[]);
 console.log("PASS feedback multiline and plain-text constraints");
 
 const mismatch=buildTeacherReview(1,[{sentence_id:"s",attempt_id:"a",sentence:"Good morning!",score:6.6,result_json:{transcribe:"LORD MORLING",differences:{word_error_rate:1,phoneme_error_rate:1,errors:[],words_with_errors:[]}}}]);
@@ -56,5 +56,11 @@ console.log("PASS class-wide current evidence, target filtering, unique students
 
 const focusRow=(id:string,position:number|null,words:string[]|null)=>({attempt_id:id,word_position:position,sentence:"Good morning, morning!",result_json:words===null?{}:{differences:{words_with_errors:words}}});
 const focus=buildTeachingFocusEvidence([focusRow("a",1,["morning"]),focusRow("a",1,["morning"]),focusRow("a",2,["morning"]),focusRow("b",1,[]),focusRow("c",1,null),focusRow("c",3,[]),focusRow("c",null,[])]);
-assert.deepEqual(focus,{basis:"teacher_selected_teaching_focus",ground_truth:false,targets:4,words:[{word:"morning",focused_positions:4,model_also_suggested:2,model_not_suggested:1,model_evidence_unavailable:1}]});
+assert.deepEqual(focus,{basis:"teacher_selected_teaching_focus",ground_truth:false,targets:4,words:[{word:"morning",focused_positions:4,model_also_suggested:0,model_not_suggested:1,model_evidence_unavailable:1,model_word_match_position_unresolved:2}]});
 console.log("PASS teaching focus is not ground truth; duplicate target, repeated word positions, missing evidence distinguished");
+
+const outside=buildTeacherReview(1,[{sentence_id:"s",attempt_id:"a",sentence:"Good morning!",score:60,result_json:{differences:{word_error_rate:0.5,errors:[{word:"alien",phones:[{expected:"a",heard:"b"}]}],words_with_errors:["alien","morning"]}}}]);
+assert.deepEqual(outside.items[0].suspected_words,["morning"]);
+assert.deepEqual(outside.items[0].phoneme_evidence,[]);
+assert.equal(outside.draft.includes("alien"),false);
+console.log("PASS original sentence word/phone filtering and repeated-token positional uncertainty");
