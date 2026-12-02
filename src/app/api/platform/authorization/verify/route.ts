@@ -8,6 +8,7 @@ import {answer} from "@/lib/platform-api";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
 import {backendKeyMatches,englishSsoSubject,isEnglishSsoProduct} from "@/lib/english-sso-ticket";
 import {activePlatformGrants,enrollAiTeacherPersonalWorkspace} from "@/lib/platform-grants";
+import {verifyNativeTeacherSession} from "@/lib/ai-teacher-native-code";
 import {backendAuthorized,decision} from "@/lib/ai-teacher-authorization";
 
 export const dynamic="force-dynamic";
@@ -18,8 +19,8 @@ export async function POST(req:NextRequest){
   return answer({code:"SERVER_ONLY"},403);
  const raw=await req.text();
  if(raw.length>256)return answer({code:"BAD_REQUEST"},400);
- let product:unknown;let action:unknown;
- try{const body=JSON.parse(raw) as {product?:unknown;action?:unknown};product=body.product;action=body.action}
+ let product:unknown;let action:unknown;let nativeSession:unknown;
+ try{const body=JSON.parse(raw) as {product?:unknown;action?:unknown;native_session?:unknown};product=body.product;action=body.action;nativeSession=body.native_session}
  catch{return answer({code:"BAD_REQUEST"},400)}
  // Default verification remains read-only. Explicit opt-in enrollment is separate from verification.
  if(product==="ai-teacher"){
@@ -29,6 +30,14 @@ export async function POST(req:NextRequest){
   const supplied=req.headers.get("authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1]||"";
   if(!backendAuthorized(backend,supplied))return answer({code:"UNAUTHORIZED_BACKEND"},401);
   if(!key||key===backend)return answer({code:"AUTH_UNAVAILABLE"},503);
+  if(action==="native-verify"){
+   if(req.headers.has("cookie")||typeof nativeSession!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(nativeSession))return answer({code:"BAD_NATIVE_SESSION"},401);
+   try{
+    const result=await verifyNativeTeacherSession(nativeSession);
+    return result?answer(result):answer({code:"NATIVE_SESSION_EXPIRED"},401);
+   }catch{return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503)}
+  }
+  if(nativeSession!==undefined)return answer({code:"BAD_REQUEST"},400);
   const user=parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
   if(!user?.active||!(user.wechatId||user.wechatOpenId))return answer({code:"WECHAT_SESSION_EXPIRED"},401);
   if(action!==undefined&&action!=="register")return answer({code:"BAD_REQUEST"},400);
