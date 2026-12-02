@@ -222,7 +222,11 @@ try {
     ok(await api(student,"GET",wp),200,"Word link remains accessible after reopening");
     console.log("DEADLINE_EXISTING_SCHEMA_E2E_PASS");
     if(process.env.CLASSROOM_MIXED_ONLY==="1"){
-      process.env.SOCTHINK_MIXED_HOMEWORK_CREATE="1";
+      delete process.env.SOCTHINK_MIXED_HOMEWORK_CREATE;
+      const enabled=ok(await api(teacher,"GET",["teacher","access"]),200,"Activation release advertises creation by default");
+      if(enabled.mixed_homework_enabled!==true)throw Error("Mixed creation default is not enabled");
+      const deniedCapability=ok(await api(student,"GET",["teacher","access"]),200,"Student has no mixed creation capability");
+      if(deniedCapability.mixed_homework_enabled!==false)throw Error("Student creation capability unexpectedly enabled");
       const scalar=(query:string)=>run(L,["-X","-At","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-c",query]);
       const mixed={title:"Mixed test",sentence_set_id:material.set_id,sentence_ids:ids,words:["book"],rights_confirmed:true,end_date:day(4)};
       ok(await api(student,"POST",[...base,"mixed-assignments"],mixed),403,"Reject student mixed publication");

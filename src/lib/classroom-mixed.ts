@@ -2,11 +2,10 @@ import type {PoolClient} from 'pg';
 import {ClassroomFailure} from './classroom-web-core';
 import {lockHomeworkStudent,readHomeworkProgress,submitHomework} from './classroom-submission';
 
-// The first compatible release is the safe rollback target: it understands
-// existing bundles but does not create new ones. A later normal code release
-// changes this default to true. The explicit switch also lets an authorized
-// operator suspend creation without disabling practice, history or hand-in.
-const MIXED_CREATION_DEFAULT=false;
+// The preceding compatibility release remains the safe rollback target.
+// This activation release enables new mixed assignments by default.
+// The explicit switch suspends creation without disabling existing tasks.
+const MIXED_CREATION_DEFAULT=true;
 export function mixedCreationEnabled(){
  const setting=process.env.SOCTHINK_MIXED_HOMEWORK_CREATE;
  return setting==="1"||(setting!=="0"&&MIXED_CREATION_DEFAULT);
