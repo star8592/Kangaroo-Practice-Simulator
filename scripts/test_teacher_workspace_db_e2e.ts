@@ -69,7 +69,11 @@ try {
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_word_homework.sql")]);
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261202_accent_personal_word_homework.sql")]);
-  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261202_accent_assignment_window.sql")]);
+  const migrateAssignmentWindow=()=>run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261202_accent_assignment_window.sql")]);
+  const privacyBefore=adminCmd("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='accent.showcase_shares'::regclass ORDER BY conname");
+  migrateAssignmentWindow();
+  if(adminCmd("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='accent.showcase_shares'::regclass ORDER BY conname")!==privacyBefore)throw Error("Recording privacy constraints changed");
+  console.log("ASSIGNMENT_MIGRATION_PRIVACY_UNCHANGED_PASS");
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_teacher_book_page_reviews.sql")]);
 
@@ -127,6 +131,12 @@ try {
     return result.json;
   }
 
+  const ready=ok(await api(null,"GET",["health"]),200,"Application role verifies assignment schema without reading records");
+  if(ready.assignment_window_schema!=="ready")throw Error("Missing schema readiness");
+  adminCmd("ALTER TABLE accent.class_assignments RENAME COLUMN starts_at TO starts_at_test_missing");
+  ok(await api(null,"GET",["health"]),503,"Missing migration column fails readiness");
+  adminCmd("ALTER TABLE accent.class_assignments RENAME COLUMN starts_at_test_missing TO starts_at");
+  ok(await api(null,"GET",["health"]),200,"Restored schema passes readiness");
   const access=ok(await api(teacher,"GET",["teacher","access"]),200,"Ordinary centrally authorized teacher");
   if(!access.approved||access.is_admin)throw Error("Wrong teacher role");
   const empty=ok(await api(teacher,"GET",["teacher","classes"]),200,"Initially empty class list");
@@ -151,6 +161,49 @@ try {
     const ids=catalog.items.filter((x:{sentence_set_id:string})=>x.sentence_set_id===material.set_id).map((x:{id:string})=>x.id);
     const task=ok(await api(teacher,"POST",[...base,"assignments"],{title:"Date test",sentence_set_id:material.set_id,sentence_ids:ids,start_date:day(-2),end_date:day(3)}),200,"Publish custom date range");
     const word=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Word date test",words:["book"],rights_confirmed:true,start_date:day(-2),end_date:day(3)}),200,"Publish word date range");
+    // Replay the migration against a long-lived link with an explicit false flag.
+    // The test uses a synthetic token digest in the isolated database only.
+    const componentDigest=crypto.randomBytes(32).toString("hex");
+    adminCmd("INSERT INTO accent.assignment_invitation_links(tenant_id,assignment_id,token_digest,expires_at,is_group_share) VALUES('"+second.tenant_id+"','"+task.assignment_id+"',decode('"+componentDigest+"','hex'),now()+interval '10 days',false)");
+    const snapshot=()=>adminCmd("SELECT id,is_group_share,expires_at,revoked_at FROM accent.assignment_invitation_links ORDER BY id");
+    const linksBefore=snapshot();
+    migrateAssignmentWindow();migrateAssignmentWindow();
+    if(snapshot()!==linksBefore)throw Error("Migration replay changed explicit link metadata");
+    if(adminCmd("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='accent.showcase_shares'::regclass ORDER BY conname")!==privacyBefore)throw Error("Replay changed recording privacy checks");
+    console.log("ASSIGNMENT_MIGRATION_REPLAY_PASS");
+    // Model a populated legacy link table before first installation.
+    // These are synthetic data only: existing student and teacher records remain untouched.
+    const shortDigest=crypto.randomBytes(32).toString("hex");
+    const revokedDigest=crypto.randomBytes(32).toString("hex");
+    for(const [digest,interval,revoked] of [[shortDigest,"2 hours","NULL"],[revokedDigest,"7 days","now()"]]){
+      adminCmd("INSERT INTO accent.assignment_invitation_links(tenant_id,assignment_id,token_digest,expires_at,revoked_at) VALUES('"+second.tenant_id+"','"+task.assignment_id+"',decode('"+digest+"','hex'),now()+interval '"+interval+"',"+revoked+")");
+    }
+    const identitySnapshot=()=>adminCmd("SELECT id,assignment_id,token_digest,expires_at,revoked_at FROM accent.assignment_invitation_links ORDER BY id");
+    const beforeLegacy=identitySnapshot();
+    adminCmd("ALTER TABLE accent.assignment_invitation_links DROP COLUMN is_group_share");
+    migrateAssignmentWindow();
+    if(identitySnapshot()!==beforeLegacy)throw Error("Legacy token identity, expiry or revocation changed");
+    const flag=(digest:string)=>adminCmd("SELECT is_group_share FROM accent.assignment_invitation_links WHERE token_digest=decode('"+digest+"','hex')");
+    if(!/\bt\b/.test(flag(componentDigest))||!/\bf\b/.test(flag(shortDigest))||!/\bf\b/.test(flag(revokedDigest)))throw Error("Legacy group classification mismatch");
+    console.log("ASSIGNMENT_MIGRATION_LEGACY_LINKS_PASS");
+    // Restore the new-format group flag after the synthetic legacy simulation.
+    // The test task deliberately has a short duration; legacy tasks used seven days.
+    const realGroupDigest=crypto.createHash("sha256").update(task.share_url.split("/").pop()).digest("hex");
+    adminCmd("UPDATE accent.assignment_invitation_links SET is_group_share=true WHERE token_digest=decode('"+realGroupDigest+"','hex')");
+    // Restore the explicit non-group synthetic flag, then ensure replay respects it.
+    adminCmd("UPDATE accent.assignment_invitation_links SET is_group_share=false WHERE token_digest=decode('"+componentDigest+"','hex')");
+    const afterLegacy=snapshot();migrateAssignmentWindow();
+    if(snapshot()!==afterLegacy)throw Error("Second migration altered explicit metadata");
+    // Prove malformed partially installed schemas cannot pass the migration.
+    adminCmd("ALTER TABLE accent.word_assignments ALTER COLUMN starts_at TYPE text USING starts_at::text");
+    let wrongTypeRejected=false;
+    try{migrateAssignmentWindow()}catch{wrongTypeRejected=true}
+    if(!wrongTypeRejected)throw Error("Incorrect starts_at type was accepted");
+    adminCmd("ALTER TABLE accent.word_assignments ALTER COLUMN starts_at TYPE timestamptz USING starts_at::timestamptz");
+    migrateAssignmentWindow();
+    console.log("ASSIGNMENT_MIGRATION_WRONG_TYPE_REJECTED_PASS");
+
+
     const invitation=ok(await api(teacher,"POST",[...base,"invitation","rotate"],{}),200,"Create class invitation");
     ok(await api(student,"POST",["class-join",second.tenant_id,second.class_id,invitation.url.split("/").pop()],{student_name:"测试学生",grade_label:"G5"}),200,"Join class");
     const requests=ok(await api(teacher,"GET",[...base,"join-requests"]),200,"Read join requests");
