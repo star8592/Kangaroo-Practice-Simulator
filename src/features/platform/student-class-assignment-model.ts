@@ -1,5 +1,6 @@
 export type StudentClassAssignment={
  id:string;kind?:"sentence"|"word";title:string;lifecycle:"published"|"closed";published_at:string|null;
+ availability?:"scheduled"|"open"|"closed";starts_at?:string|null;due_at?:string|null;
  sentence_count:number;receipt_status:string;claimed:boolean;submitted:boolean;
  attempt_count:number;best_score:number|null;feedback_count:number;
 };
@@ -27,11 +28,27 @@ export function validAssignment(value:unknown):value is StudentClassAssignment{
 }
 export function assignmentStatus(a:StudentClassAssignment):string{
  if(a.submitted)return "已提交";
- if(a.lifecycle==="closed")return "已结束";
+ if(a.lifecycle==="closed"||a.availability==="closed")return "已结束";
+ if(a.availability==="scheduled")return "未到开始日期";
  if(a.claimed||a.attempt_count>0)return "练习中";
  return "待开始";
 }
 export function scoreLabel(score:number|null):string{
  return typeof score==="number"&&Number.isFinite(score)&&score>=0&&score<=100?
   (Math.round(score*10)/10).toString()+" 分":"暂无评分";
+}
+
+export function canStartAssignment(a:StudentClassAssignment,now=Date.now()):boolean{
+ if(a.lifecycle!=="published"||a.availability==="scheduled"||a.availability==="closed")return false;
+ if(a.starts_at&&Date.parse(a.starts_at)>now)return false;
+ if(a.due_at&&Date.parse(a.due_at)<=now)return false;
+ return true;
+}
+export function assignmentDateLabel(a:StudentClassAssignment):string{
+ const format=(v:string,exclusive=false)=>{
+  const ms=Date.parse(v);
+  return Number.isFinite(ms)?new Date(ms+8*3600000-(exclusive?1:0)).toISOString().slice(0,10):"";
+ };
+ const start=a.starts_at?format(a.starts_at):"",end=a.due_at?format(a.due_at,true):"";
+ return start&&end?start+" 至 "+end+"（北京时间）":end?"截止 "+end+"（北京时间）":"";
 }

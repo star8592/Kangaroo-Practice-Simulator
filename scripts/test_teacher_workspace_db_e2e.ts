@@ -179,6 +179,18 @@ try {
     ok(await api(student,"GET",gp),404,"Expired sentence deadline denies link despite live token");
     adminCmd("UPDATE accent.word_assignments SET expires_at=now()-interval '1 millisecond' WHERE id='"+word.assignment_id+"'");
     ok(await api(student,"GET",wp),404,"Expired word deadline denies link");
+    const futureTask=ok(await api(teacher,"POST",[...base,"assignments"],{title:"Future sentence",sentence_set_id:material.set_id,sentence_ids:ids,start_date:day(2),end_date:day(5)}),200,"Schedule future sentence task");
+    const futureWord=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Future word",words:["book"],rights_confirmed:true,start_date:day(2),end_date:day(5)}),200,"Schedule future word task");
+    const upcoming=ok(await api(student,"GET",["student","tenants",second.tenant_id,"classes",second.class_id,"assignments"]),200,"Read upcoming and expired tasks");
+    for(const t of [futureTask,futureWord]){
+      const item=upcoming.assignments.find((x:{id:string})=>x.id===t.assignment_id);
+      if(!item||item.availability!=="scheduled"||!item.starts_at||!item.due_at)throw Error("Scheduled metadata missing");
+    }
+    for(const t of [task,word])if(upcoming.assignments.find((x:{id:string})=>x.id===t.assignment_id)?.availability!=="closed")throw Error("Expired task remains open");
+    ok(await api(student,"POST",["student","tenants",second.tenant_id,"assignments",futureTask.assignment_id,"open"],{}),409,"Future sentence direct entry denied");
+    ok(await api(student,"POST",["student","tenants",second.tenant_id,"word-assignments",futureWord.assignment_id,"open"],{}),409,"Future word direct entry denied");
+    ok(await api(student,"GET",["tenants",second.tenant_id,"a",futureTask.share_url.split("/").pop()]),404,"Future sentence share denied");
+    ok(await api(student,"GET",["tenants",second.tenant_id,"w",futureWord.share_url.split("/").pop()]),404,"Future word share denied");
     console.log("ASSIGNMENT_WINDOW_ISOLATED_DB_E2E_PASS");success=true;return;
   }
   const book=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1"]),200,"Read private original textbook index");

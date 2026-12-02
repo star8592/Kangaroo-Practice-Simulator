@@ -41,12 +41,12 @@ async function wordInvite(db:PoolClient,tenant:string,raw:string,actor:Actor){
 // Direct entry is an identifier, never an invitation or a credential.
 // Each request independently verifies the current enrollment and task expiry.
 async function directWordAssignment(db:PoolClient,tenant:string,raw:string,actor:Actor,allowClosed=false){
- const found=await db.query("SELECT id,class_id,title,target_student_id,(expires_at>now() AND (starts_at IS NULL OR starts_at<=now())) AS active FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",[tenant,id(raw)]);
+ const found=await db.query("SELECT id,class_id,title,target_student_id,(expires_at>now() AND (starts_at IS NULL OR starts_at<=now())) AS active,starts_at,expires_at AS due_at,CASE WHEN expires_at<=now() THEN 'closed' WHEN starts_at>now() THEN 'scheduled' ELSE 'open' END AS availability FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2",[tenant,id(raw)]);
  if(!found.rows.length)throw new ClassroomFailure(404,"单词作业不存在");
  const assignment=found.rows[0];await enrolled(db,actor,tenant,assignment.class_id);
  if(assignment.target_student_id&&assignment.target_student_id!==actor.accountId)throw new ClassroomFailure(403,"这份个人复习作业不属于当前账号");
- if(!allowClosed&&!assignment.active)throw new ClassroomFailure(409,"单词作业已结束");
- return assignment as {id:string;class_id:string;title:string;active:boolean};
+ if(!allowClosed&&!assignment.active)throw new ClassroomFailure(409,assignment.availability==="scheduled"?"单词作业尚未到开始日期":"单词作业已结束");
+ return assignment as {id:string;class_id:string;title:string;active:boolean;availability:string;starts_at:string|null;due_at:string};
 }
 function shareUrl(tenant:string,raw:string){
  return "https://socthink.cn/english/pronunciation/app/w/"+tenant+"/"+raw;
@@ -77,7 +77,7 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
    const w=await directWordAssignment(db,tenant,assignmentId,actor,true);
    const items=await db.query("SELECT ordinal,target_word AS sentence FROM accent.word_assignment_items WHERE tenant_id=$1 AND assignment_id=$2 ORDER BY ordinal",[tenant,assignmentId]);
    const progress=await listWordProgress(db,tenant,assignmentId,actor.accountId);
-   return {task:{assignment_id:assignmentId,title:w.title,lifecycle:w.active?'published':'closed',items:items.rows},history:{receipt_status:progress.status,submitted:progress.submitted,attempt_count:progress.attempts.length,attempts:progress.attempts.map(x=>({attempt_id:x.attempt_id,score:x.score,time:x.recorded_at,model_version:x.model_version})),teacher_feedback:[]}};
+   return {task:{assignment_id:assignmentId,title:w.title,lifecycle:w.availability==='closed'?'closed':'published',availability:w.availability,starts_at:w.starts_at,due_at:w.due_at,items:items.rows},history:{receipt_status:progress.status,submitted:progress.submitted,attempt_count:progress.attempts.length,attempts:progress.attempts.map(x=>({attempt_id:x.attempt_id,score:x.score,time:x.recorded_at,model_version:x.model_version})),teacher_feedback:[]}};
   });
   return undefined;
  }

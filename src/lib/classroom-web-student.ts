@@ -36,7 +36,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     return tx({tenant,account:a.accountId},async db=>{
       await enrolled(db,a,tenant,cl);
       const rows=await db.query([
-        "SELECT x.id,x.title,CASE WHEN x.due_at<=now() THEN 'closed' ELSE x.lifecycle::text END AS lifecycle,x.published_at,x.starts_at,x.due_at,",
+        "SELECT x.id,x.title,CASE WHEN x.due_at<=now() THEN 'closed' ELSE x.lifecycle::text END AS lifecycle,x.published_at,x.starts_at,x.due_at, CASE WHEN x.lifecycle='closed' OR x.due_at<=now() THEN 'closed' WHEN x.starts_at>now() THEN 'scheduled' ELSE 'open' END AS availability,",
         "(SELECT count(*)::int FROM accent.class_assignment_items i",
         "WHERE i.tenant_id=x.tenant_id AND i.assignment_id=x.id) AS sentence_count,",
         "coalesce(r.status,'not_started') AS receipt_status,",
@@ -56,7 +56,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         "x.published_at DESC NULLS LAST,x.id LIMIT 100"
       ].join(" "),[tenant,cl,a.accountId]);
       const words=await db.query([
-        "SELECT w.id,w.title,CASE WHEN w.expires_at>now() THEN 'published' ELSE 'closed' END AS lifecycle,w.created_at AS published_at,",
+        "SELECT w.id,w.title,CASE WHEN w.expires_at>now() THEN 'published' ELSE 'closed' END AS lifecycle,w.created_at AS published_at,w.starts_at,w.expires_at AS due_at, CASE WHEN w.expires_at<=now() THEN 'closed' WHEN w.starts_at>now() THEN 'scheduled' ELSE 'open' END AS availability,",
         "(SELECT count(*)::int FROM accent.word_assignment_items i WHERE i.tenant_id=w.tenant_id AND i.assignment_id=w.id) AS sentence_count,",
         "coalesce(r.status,'not_started') AS receipt_status,(r.claimed_at IS NOT NULL) AS claimed,coalesce(r.status='submitted',false) AS submitted,",
         "(SELECT count(*)::int FROM accent.word_assignment_attempts a WHERE a.tenant_id=w.tenant_id AND a.assignment_id=w.id AND a.student_id=$3) AS attempt_count,",
@@ -65,7 +65,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
         "WHERE w.tenant_id=$1 AND w.class_id=$2 AND (w.target_student_id IS NULL OR w.target_student_id=$3) ORDER BY (w.expires_at>now()) DESC,w.created_at DESC LIMIT 100"
       ].join(" "),[tenant,cl,a.accountId]);
       const assignments=[...rows.rows.map(x=>({...x,kind:'sentence'})),...words.rows.map(x=>({...x,kind:'word'}))];
-      assignments.sort((x,y)=>Number(y.lifecycle==='published')-Number(x.lifecycle==='published')||Number(new Date(y.published_at||0))-Number(new Date(x.published_at||0)));
+      assignments.sort((x,y)=>Number(y.availability==='open')-Number(x.availability==='open')||Number(new Date(y.published_at||0))-Number(new Date(x.published_at||0)));
       return {tenant_id:tenant,class_id:cl,assignments:assignments.slice(0,100)};
     });
   }
@@ -78,8 +78,9 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     return tx({tenant,account:a.accountId},async db=>{
       const cl=await classForAssignment(db,tenant,assignment);
       await enrolled(db,a,tenant,cl);
-      const visible=await db.query("SELECT id FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' AND (starts_at IS NULL OR starts_at<=now()) AND (due_at IS NULL OR due_at>now()) FOR SHARE",[tenant,assignment]);
+      const visible=await db.query("SELECT id, starts_at>now() AS scheduled FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' AND (due_at IS NULL OR due_at>now()) FOR SHARE",[tenant,assignment]);
       if(!visible.rows.length)throw new ClassroomFailure(409,"该作业已结束或尚未发布");
+      if(visible.rows[0].scheduled)throw new ClassroomFailure(409,"作业尚未到开始日期");
       const raw=newShareToken();
       await db.query("INSERT INTO accent.assignment_invitation_links(tenant_id,assignment_id,token_digest,expires_at) VALUES($1,$2,decode($3,'hex'),now()+interval '2 hours')",[tenant,assignment,digest(raw)]);
       return {practice_path:"/english/pronunciation/app/a/"+tenant+"/"+raw};
