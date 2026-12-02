@@ -209,6 +209,7 @@ try {
   ok(await api(teacher,"POST",[...base,"personal-word-assignments"],{title:"Invalid target",words:["morning"],rights_confirmed:true,target_student_id:crypto.randomUUID()}),403,"Reject nonmember target");
   const empty=ok(await api(teacher,"GET",[...reportPath,"review",studentIds[0]]),200,"Teacher can review unpracticed task");
   if(empty.practiced!==0||empty.average!==null)throw Error("Unpracticed task must not fabricate a grade");
+  let reviewedAttempt:string|null=null;
   if(process.env.CLASSROOM_REAL_TIMING==="1"){
    const original=globalThis.fetch;
    let calls=0;
@@ -221,6 +222,7 @@ try {
     const route=["tenants",first.tenant_id,"a",token,"items",sentence.id,"attempts"],bytes=new Uint8Array(fs.readFileSync(webm));
     const requestId=crypto.randomUUID();
     const result=ok(await api(students[0],"POST",route,bytes,{"x-request-id":requestId}),200,"Real sentence score with timing");
+    reviewedAttempt=result.attempt_id;
     if(!result.assessment?.speech_timing||result.assessment.speech_timing.duration_ms<=0)throw Error("Scorer timing absent");
     const again=ok(await api(students[0],"POST",route,bytes,{"x-request-id":requestId}),200,"Repeat exact request");
     if(calls!==1||!again.duplicate||again.attempt_id!==result.attempt_id)throw Error("Idempotency violation");
@@ -236,7 +238,13 @@ try {
    }finally{globalThis.fetch=original;}
   }
   ok(await api(students[0],"GET",[...reportPath,"review",studentIds[0]]),403,"Student cannot read teacher review");
+  ok(await api(teacher,"POST",[...reportPath,"feedback"],{student_id:studentIds[0],word_position:0,comment:"Synthetic invalid"}),400,"Word feedback requires recording");
+  if(reviewedAttempt){
+   ok(await api(teacher,"POST",[...reportPath,"feedback"],{student_id:studentIds[0],attempt_id:reviewedAttempt,word_position:2,comment:"Synthetic invalid"}),400,"Word index cannot exceed original sentence");
+   ok(await api(teacher,"POST",[...reportPath,"feedback"],{student_id:studentIds[1],attempt_id:reviewedAttempt,word_position:1,comment:"Synthetic wrong owner"}),403,"Word feedback cannot use other student's recording");
+  }
   const form=new FormData();form.set("student_id",studentIds[0]);form.set("comment","Good job!\nKeep practicing.");
+  if(reviewedAttempt){form.set("attempt_id",reviewedAttempt);form.set("word_position","1");}
   form.set("audio",new Blob([new Uint8Array(fs.readFileSync(webm))],{type:"audio/webm"}),"feedback.webm");
   ok(await api(students[1],"POST",[...reportPath,"feedback"],form),403,"Student cannot send teacher feedback");
   const saved=ok(await api(teacher,"POST",[...reportPath,"feedback"],form),200,"Teacher sends real WebM and multiline feedback");
@@ -249,6 +257,7 @@ try {
   ok(await api(null,"GET",audioPath),401,"Anonymous cannot read audio");
   const own=ok(await api(students[0],"GET",[...reportPath,"my-attempts"]),200,"Intended student receives feedback");
   if(own.teacher_feedback.length!==1||!own.teacher_feedback[0].has_audio||own.teacher_feedback[0].comment!=="Good job!\nKeep practicing.")throw Error("Wrong feedback metadata");
+  if(reviewedAttempt&&(own.teacher_feedback[0].attempt_id!==reviewedAttempt||own.teacher_feedback[0].word_position!==1))throw Error("Word feedback target lost");
   const other=ok(await api(students[1],"GET",[...reportPath,"my-attempts"]),200,"Other student reads own history");
   if(other.teacher_feedback.length!==0)throw Error("Feedback leaked to classmate");
   adminCmd("UPDATE accent.assignment_teacher_feedback SET audio_expires_at=now()-interval '1 second' WHERE id='"+saved.feedback_id+"'");

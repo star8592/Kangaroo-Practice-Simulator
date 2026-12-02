@@ -252,11 +252,15 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           "WHERE r.tenant_id=$1 AND r.assignment_id=$2 AND r.student_id=$4"].join(" "),
           [tenant,assignment,cl,student]);
         if(!ok.rows.length)throw new ClassroomFailure(403,"该学生不属于本作业");
+        if(position!==null&&!attempt)throw new ClassroomFailure(400,"请先选择需要点评的录音");
         if(attempt){
-          const linked=await db.query(["SELECT 1 FROM accent.assignment_attempt_links",
-            "WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3 AND attempt_id=$4"].join(" "),
+          const linked=await db.query(["SELECT s.english_text AS sentence FROM accent.assignment_attempt_links l",
+            "JOIN accent.sentence_items s ON s.tenant_id=l.tenant_id AND s.id=l.sentence_id",
+            "WHERE l.tenant_id=$1 AND l.assignment_id=$2 AND l.student_id=$3 AND l.attempt_id=$4"].join(" "),
             [tenant,assignment,student,attempt]);
           if(!linked.rows.length)throw new ClassroomFailure(403,"录音不属于该学生");
+          const tokens=String(linked.rows[0].sentence).match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g)||[];
+          if(position!==null&&position>=tokens.length)throw new ClassroomFailure(400,"点评单词不属于该录音的原句");
         }
         const feedbackId=crypto.randomUUID();
         await db.query(["INSERT INTO accent.assignment_teacher_feedback",
