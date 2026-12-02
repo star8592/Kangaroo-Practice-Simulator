@@ -7,6 +7,7 @@
 //! No new production endpoint is activated until a separate parity release.
 
 pub mod grading;
+pub mod precision;
 
 use std::collections::HashSet;
 use std::error::Error;
