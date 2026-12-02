@@ -165,6 +165,27 @@ try {
     ok(await api(student,"POST",[...wp,"submit"],{}),409,"Incomplete word homework cannot hand in");
 
     ok(await api(student,"POST",["student","tenants",second.tenant_id,"word-assignments",word.assignment_id,"open"],{}),200,"Claim word");
+    if(process.env.CLASSROOM_WINDOW_REAL_SCORING==="1"){
+      const fetchOriginal=globalThis.fetch;
+      globalThis.fetch=((input:RequestInfo|URL,init?:RequestInit)=>String(input)==="http://127.0.0.1:18099/pronunciation"?fetchOriginal("http://127.0.0.1:8099/pronunciation",init):fetchOriginal(input,init)) as typeof fetch;
+      try{
+        const sentence=ok(await api(student,"GET",gp),200,"Read isolated sentence before real scoring").items[0];
+        const vocab=ok(await api(student,"GET",wp),200,"Read isolated word before real scoring").items[0];
+        for(const [share,item,text] of [[gp,sentence.sentence_id,"Hello there."],[wp,vocab.item_id,"book"]] as [string[],string,string][]){
+          const wav=path.join(root,"date-window-real-"+item+".wav"),webm=path.join(root,"date-window-real-"+item+".webm");
+          run("/usr/bin/espeak-ng",["-v","en-us","-s","140","-w",wav,text]);
+          run("/usr/bin/ffmpeg",["-v","error","-y","-i",wav,"-c:a","libopus",webm]);
+          const score=ok(await api(student,"POST",[...share,"items",item,"attempts"],new Uint8Array(fs.readFileSync(webm)),{"x-homework-submit-mode":"explicit-v1"}),200,"Real score saved before explicit submission");
+          if(score.submitted||!score.ready_to_submit||!Number.isFinite(score.score))throw Error("Invalid real scoring receipt");
+          const receipt=ok(await api(student,"POST",[...share,"submit"],{}),200,"Real explicit hand-in");
+          if(!receipt.submitted||!receipt.new_submission||receipt.done!==receipt.total||!Number.isFinite(receipt.score))throw Error("Invalid explicit submission");
+          const again=ok(await api(student,"POST",[...share,"submit"],{}),200,"Retry same real hand-in");
+          if(again.new_submission||again.submitted_at!==receipt.submitted_at||again.score!==receipt.score)throw Error("Submission receipt changed");
+        }
+      }finally{globalThis.fetch=fetchOriginal;}
+      console.log("ASSIGNMENT_WINDOW_REAL_HANDIN_PASS");
+    }
+
     ok(await api(student,"POST",[...ts,"window"],{end_date:day(20)}),403,"Nonteacher cannot change window");
     ok(await api(teacher,"POST",[...ts,"window"],{end_date:"2026-02-30"}),400,"Invalid date rejected");
     for(const [prefix,share] of [[ts,gp],[ws,wp]]){
