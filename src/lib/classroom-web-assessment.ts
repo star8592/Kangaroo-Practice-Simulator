@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import {mkdir,readFile,writeFile,unlink} from "node:fs/promises";
 import {NextRequest} from "next/server";
-import {buildTeacherReview,buildWeakWordCandidates,readSpeechTiming,buildClassWordSummary} from "./classroom-teacher-review";
+import {buildTeacherReview,buildWeakWordCandidates,readSpeechTiming,buildClassWordSummary,buildTeachingFocusEvidence} from "./classroom-teacher-review";
 import {
   type Actor,ClassroomFailure,teacher,enrolled,invite,
   tx,id,jsonBody,classForAssignment
@@ -203,7 +203,16 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           "JOIN accent.sentence_items s ON s.tenant_id=l.tenant_id AND s.id=l.sentence_id",
           "WHERE l.tenant_id=$1 AND a.class_id=$2 AND l.student_id=$3 AND l.linked_at>now()-interval '90 days'",
           "ORDER BY l.assignment_id,l.sentence_id,l.linked_at DESC,l.attempt_id DESC) recent ORDER BY linked_at DESC LIMIT 300"].join(" "),[tenant,cl,student]);
-        return {...buildTeacherReview(required.rows[0].n,evidence.rows),weak_word_candidates:buildWeakWordCandidates(recent.rows),weak_word_window_days:90,weak_word_context_limit:300};
+        const focus=await db.query(["SELECT DISTINCT ON (f.attempt_id,f.word_position) f.attempt_id,f.word_position,s.english_text AS sentence,",
+          "jsonb_build_object('differences',p.result_json->'differences') AS result_json",
+          "FROM accent.assignment_teacher_feedback f JOIN accent.assignment_attempt_links l",
+          "ON l.tenant_id=f.tenant_id AND l.assignment_id=f.assignment_id AND l.student_id=f.student_id AND l.attempt_id=f.attempt_id",
+          "JOIN accent.sentence_items s ON s.tenant_id=l.tenant_id AND s.id=l.sentence_id",
+          "LEFT JOIN accent.pronunciation_assessments p ON p.tenant_id=l.tenant_id AND p.attempt_id=l.attempt_id",
+          "WHERE f.tenant_id=$1 AND f.assignment_id=$2 AND f.student_id=$3 AND f.teacher_id=$4 AND f.word_position IS NOT NULL",
+          "ORDER BY f.attempt_id,f.word_position,f.created_at DESC LIMIT 300"].join(" "),[tenant,assignment,student,a.accountId]);
+        return {...buildTeacherReview(required.rows[0].n,evidence.rows),weak_word_candidates:buildWeakWordCandidates(recent.rows),weak_word_window_days:90,weak_word_context_limit:300,
+          teaching_focus_evidence:buildTeachingFocusEvidence(focus.rows),teaching_focus_context_limit:300};
       });
     }
     if(p[4]==="feedback-audio"&&p.length===6&&req.method==="GET"){

@@ -258,6 +258,15 @@ try {
   const own=ok(await api(students[0],"GET",[...reportPath,"my-attempts"]),200,"Intended student receives feedback");
   if(own.teacher_feedback.length!==1||!own.teacher_feedback[0].has_audio||own.teacher_feedback[0].comment!=="Good job!\nKeep practicing.")throw Error("Wrong feedback metadata");
   if(reviewedAttempt&&(own.teacher_feedback[0].attempt_id!==reviewedAttempt||own.teacher_feedback[0].word_position!==1))throw Error("Word feedback target lost");
+  if(reviewedAttempt){
+   const same=ok(await api(teacher,"GET",[...reportPath,"review",studentIds[0]]),200,"Teaching focus derived from ordinary feedback");
+   const f=same.teaching_focus_evidence;
+   if(f.targets!==1||f.ground_truth!==false||f.words[0].word!=="morning"||f.words[0].focused_positions!==1)throw Error("Teaching focus mismatch");
+   const otherFocus=ok(await api(teacher,"GET",[...reportPath,"review",studentIds[1]]),200,"Other student review focus");
+   if(otherFocus.teaching_focus_evidence.targets!==0)throw Error("Teaching focus leaked");
+   console.log("TEACHING_FOCUS_PASS",JSON.stringify(f));
+  }
+
   const other=ok(await api(students[1],"GET",[...reportPath,"my-attempts"]),200,"Other student reads own history");
   if(other.teacher_feedback.length!==0)throw Error("Feedback leaked to classmate");
   adminCmd("UPDATE accent.assignment_teacher_feedback SET audio_expires_at=now()-interval '1 second' WHERE id='"+saved.feedback_id+"'");
