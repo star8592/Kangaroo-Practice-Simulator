@@ -69,6 +69,11 @@ try {
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_word_homework.sql")]);
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261202_accent_personal_word_homework.sql")]);
+  const migrateAssignmentWindow=()=>run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261202_accent_assignment_window.sql")]);
+  const privacyBefore=adminCmd("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='accent.showcase_shares'::regclass ORDER BY conname");
+  migrateAssignmentWindow();
+  if(adminCmd("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='accent.showcase_shares'::regclass ORDER BY conname")!==privacyBefore)throw Error("Recording privacy constraints changed");
+  console.log("ASSIGNMENT_MIGRATION_PRIVACY_UNCHANGED_PASS");
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_teacher_book_page_reviews.sql")]);
 
@@ -126,6 +131,12 @@ try {
     return result.json;
   }
 
+  const ready=ok(await api(null,"GET",["health"]),200,"Application role verifies assignment schema without reading records");
+  if(ready.assignment_window_schema!=="ready")throw Error("Missing schema readiness");
+  adminCmd("ALTER TABLE accent.class_assignments RENAME COLUMN starts_at TO starts_at_test_missing");
+  ok(await api(null,"GET",["health"]),503,"Missing migration column fails readiness");
+  adminCmd("ALTER TABLE accent.class_assignments RENAME COLUMN starts_at_test_missing TO starts_at");
+  ok(await api(null,"GET",["health"]),200,"Restored schema passes readiness");
   const access=ok(await api(teacher,"GET",["teacher","access"]),200,"Ordinary centrally authorized teacher");
   if(!access.approved||access.is_admin)throw Error("Wrong teacher role");
   const empty=ok(await api(teacher,"GET",["teacher","classes"]),200,"Initially empty class list");
@@ -135,8 +146,9 @@ try {
   const list=ok(await api(teacher,"GET",["teacher","classes"]),200,"Read back both persisted classes");
   if(first.class_id===second.class_id||list.classes.length!==2||!list.classes.some((c:{id:string})=>c.id===second.class_id))throw Error("Class creation not persisted");
   const base=["tenants",second.tenant_id,"classes",second.class_id];
-  if(process.env.CLASSROOM_HANDIN_ONLY==="1"){
+  if(process.env.CLASSROOM_WINDOW_ONLY==="1"){
     const student=students[0];
+    const day=(offset:number)=>new Date(Date.now()+offset*86400000+8*3600000).toISOString().slice(0,10);
     // Actual locally generated speech fixtures; no production scorer, storage or TTS service touched.
     for(const text of ["Hello there.","book"]){
       const key=crypto.createHash("sha256").update("kokoro-af_heart-v1\0"+text).digest("hex");
@@ -147,14 +159,58 @@ try {
     const material=ok(await api(teacher,"POST",[...base,"materials"],{title:"Date test",sentences:["Hello there."],rights_confirmed:true}),200,"Import date test material");
     const catalog=ok(await api(teacher,"GET",[...base,"catalog"]),200,"Read date test material");
     const ids=catalog.items.filter((x:{sentence_set_id:string})=>x.sentence_set_id===material.set_id).map((x:{id:string})=>x.id);
-    const task=ok(await api(teacher,"POST",[...base,"assignments"],{title:"Date test",sentence_set_id:material.set_id,sentence_ids:ids}),200,"Publish sentence on existing schema");
-    const word=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Word date test",words:["book"],rights_confirmed:true}),200,"Publish word on existing schema");
+    const task=ok(await api(teacher,"POST",[...base,"assignments"],{title:"Date test",sentence_set_id:material.set_id,sentence_ids:ids,start_date:day(-2),end_date:day(3)}),200,"Publish custom date range");
+    const word=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Word date test",words:["book"],rights_confirmed:true,start_date:day(-2),end_date:day(3)}),200,"Publish word date range");
+    // Replay the migration against a long-lived link with an explicit false flag.
+    // The test uses a synthetic token digest in the isolated database only.
+    const componentDigest=crypto.randomBytes(32).toString("hex");
+    adminCmd("INSERT INTO accent.assignment_invitation_links(tenant_id,assignment_id,token_digest,expires_at,is_group_share) VALUES('"+second.tenant_id+"','"+task.assignment_id+"',decode('"+componentDigest+"','hex'),now()+interval '10 days',false)");
+    const snapshot=()=>adminCmd("SELECT id,is_group_share,expires_at,revoked_at FROM accent.assignment_invitation_links ORDER BY id");
+    const linksBefore=snapshot();
+    migrateAssignmentWindow();migrateAssignmentWindow();
+    if(snapshot()!==linksBefore)throw Error("Migration replay changed explicit link metadata");
+    if(adminCmd("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='accent.showcase_shares'::regclass ORDER BY conname")!==privacyBefore)throw Error("Replay changed recording privacy checks");
+    console.log("ASSIGNMENT_MIGRATION_REPLAY_PASS");
+    // Model a populated legacy link table before first installation.
+    // These are synthetic data only: existing student and teacher records remain untouched.
+    const shortDigest=crypto.randomBytes(32).toString("hex");
+    const revokedDigest=crypto.randomBytes(32).toString("hex");
+    for(const [digest,interval,revoked] of [[shortDigest,"2 hours","NULL"],[revokedDigest,"7 days","now()"]]){
+      adminCmd("INSERT INTO accent.assignment_invitation_links(tenant_id,assignment_id,token_digest,expires_at,revoked_at) VALUES('"+second.tenant_id+"','"+task.assignment_id+"',decode('"+digest+"','hex'),now()+interval '"+interval+"',"+revoked+")");
+    }
+    const identitySnapshot=()=>adminCmd("SELECT id,assignment_id,token_digest,expires_at,revoked_at FROM accent.assignment_invitation_links ORDER BY id");
+    const beforeLegacy=identitySnapshot();
+    adminCmd("ALTER TABLE accent.assignment_invitation_links DROP COLUMN is_group_share");
+    migrateAssignmentWindow();
+    if(identitySnapshot()!==beforeLegacy)throw Error("Legacy token identity, expiry or revocation changed");
+    const flag=(digest:string)=>adminCmd("SELECT is_group_share FROM accent.assignment_invitation_links WHERE token_digest=decode('"+digest+"','hex')");
+    if(!/\bt\b/.test(flag(componentDigest))||!/\bf\b/.test(flag(shortDigest))||!/\bf\b/.test(flag(revokedDigest)))throw Error("Legacy group classification mismatch");
+    console.log("ASSIGNMENT_MIGRATION_LEGACY_LINKS_PASS");
+    // Restore the new-format group flag after the synthetic legacy simulation.
+    // The test task deliberately has a short duration; legacy tasks used seven days.
+    const realGroupDigest=crypto.createHash("sha256").update(task.share_url.split("/").pop()).digest("hex");
+    adminCmd("UPDATE accent.assignment_invitation_links SET is_group_share=true WHERE token_digest=decode('"+realGroupDigest+"','hex')");
+    // Restore the explicit non-group synthetic flag, then ensure replay respects it.
+    adminCmd("UPDATE accent.assignment_invitation_links SET is_group_share=false WHERE token_digest=decode('"+componentDigest+"','hex')");
+    const afterLegacy=snapshot();migrateAssignmentWindow();
+    if(snapshot()!==afterLegacy)throw Error("Second migration altered explicit metadata");
+    // Prove malformed partially installed schemas cannot pass the migration.
+    adminCmd("ALTER TABLE accent.word_assignments ALTER COLUMN starts_at TYPE text USING starts_at::text");
+    let wrongTypeRejected=false;
+    try{migrateAssignmentWindow()}catch{wrongTypeRejected=true}
+    if(!wrongTypeRejected)throw Error("Incorrect starts_at type was accepted");
+    adminCmd("ALTER TABLE accent.word_assignments ALTER COLUMN starts_at TYPE timestamptz USING starts_at::timestamptz");
+    migrateAssignmentWindow();
+    console.log("ASSIGNMENT_MIGRATION_WRONG_TYPE_REJECTED_PASS");
+
+
     const invitation=ok(await api(teacher,"POST",[...base,"invitation","rotate"],{}),200,"Create class invitation");
     ok(await api(student,"POST",["class-join",second.tenant_id,second.class_id,invitation.url.split("/").pop()],{student_name:"测试学生",grade_label:"G5"}),200,"Join class");
     const requests=ok(await api(teacher,"GET",[...base,"join-requests"]),200,"Read join requests");
     ok(await api(teacher,"POST",[...base,"join-requests",requests.requests[0].id,"decision"],{approve:true}),200,"Approve student");
     const gp=["tenants",second.tenant_id,"a",task.share_url.split("/").pop()];
     const wp=["tenants",second.tenant_id,"w",word.share_url.split("/").pop()];
+    const ts=["tenants",second.tenant_id,"assignments",task.assignment_id],ws=["tenants",second.tenant_id,"word-assignments",word.assignment_id];
     ok(await api(student,"GET",gp),200,"Original sentence share");
     ok(await api(student,"POST",[...gp,"claim"],{}),200,"Claim sentence");
     ok(await api(student,"GET",wp),200,"Original word share");
@@ -162,7 +218,7 @@ try {
     ok(await api(student,"POST",[...wp,"submit"],{}),409,"Incomplete word homework cannot hand in");
 
     ok(await api(student,"POST",["student","tenants",second.tenant_id,"word-assignments",word.assignment_id,"open"],{}),200,"Claim word");
-    if(process.env.CLASSROOM_HANDIN_REAL_SCORING==="1"){
+    if(process.env.CLASSROOM_WINDOW_REAL_SCORING==="1"){
       const fetchOriginal=globalThis.fetch;
       globalThis.fetch=((input:RequestInfo|URL,init?:RequestInit)=>String(input)==="http://127.0.0.1:18099/pronunciation"?fetchOriginal("http://127.0.0.1:8099/pronunciation",init):fetchOriginal(input,init)) as typeof fetch;
       try{
@@ -180,10 +236,41 @@ try {
           if(again.new_submission||again.submitted_at!==receipt.submitted_at||again.score!==receipt.score)throw Error("Submission receipt changed");
         }
       }finally{globalThis.fetch=fetchOriginal;}
-      console.log("HANDIN_REAL_SCORING_PASS");
+      console.log("ASSIGNMENT_WINDOW_REAL_HANDIN_PASS");
     }
 
-    console.log("HANDIN_EXISTING_SCHEMA_REAL_E2E_PASS");success=true;return;
+    ok(await api(student,"POST",[...ts,"window"],{end_date:day(20)}),403,"Nonteacher cannot change window");
+    ok(await api(teacher,"POST",[...ts,"window"],{end_date:"2026-02-30"}),400,"Invalid date rejected");
+    for(const [prefix,share] of [[ts,gp],[ws,wp]]){
+      const result=ok(await api(teacher,"POST",[...prefix,"window"],{end_date:day(20)}),200,"Extend beyond seven days");
+      if(!result.original_link_preserved)throw Error("Link not preserved");
+      ok(await api(student,"GET",share),200,"Original link survives extension");
+      ok(await api(teacher,"POST",[...prefix,"close"],{}),200,"Close task");
+      ok(await api(student,"GET",share),404,"Closed task denies original link");
+      ok(await api(teacher,"POST",[...prefix,"window"],{end_date:day(20)}),200,"Reopen same task");
+      ok(await api(student,"GET",share),200,"Original link survives reopen");
+    }
+    const dir=ok(await api(student,"GET",["student","tenants",second.tenant_id,"classes",second.class_id,"assignments"]),200,"Read existing claims after reopen");
+    if(dir.assignments.length!==2||!dir.assignments.every((x:{claimed:boolean})=>x.claimed))throw Error("Claim state lost");
+    adminCmd("UPDATE accent.class_assignments SET due_at=now()-interval '1 second' WHERE id='"+task.assignment_id+"'");
+    ok(await api(student,"GET",gp),404,"Expired sentence deadline denies link despite live token");
+    adminCmd("UPDATE accent.word_assignments SET expires_at=now()-interval '1 millisecond' WHERE id='"+word.assignment_id+"'");
+    ok(await api(student,"GET",wp),404,"Expired word deadline denies link");
+    const futureTask=ok(await api(teacher,"POST",[...base,"assignments"],{title:"Future sentence",sentence_set_id:material.set_id,sentence_ids:ids,start_date:day(2),end_date:day(5)}),200,"Schedule future sentence task");
+    const futureWord=ok(await api(teacher,"POST",[...base,"word-assignments"],{title:"Future word",words:["book"],rights_confirmed:true,start_date:day(2),end_date:day(5)}),200,"Schedule future word task");
+    const upcoming=ok(await api(student,"GET",["student","tenants",second.tenant_id,"classes",second.class_id,"assignments"]),200,"Read upcoming and expired tasks");
+    for(const t of [futureTask,futureWord]){
+      const item=upcoming.assignments.find((x:{id:string})=>x.id===t.assignment_id);
+      if(!item||item.availability!=="scheduled"||!item.starts_at||!item.due_at)throw Error("Scheduled metadata missing");
+    }
+    for(const t of [task,word])if(upcoming.assignments.find((x:{id:string})=>x.id===t.assignment_id)?.availability!=="closed")throw Error("Expired task remains open");
+    ok(await api(student,"POST",["student","tenants",second.tenant_id,"assignments",futureTask.assignment_id,"open"],{}),409,"Future sentence direct entry denied");
+    ok(await api(student,"POST",["student","tenants",second.tenant_id,"word-assignments",futureWord.assignment_id,"open"],{}),409,"Future word direct entry denied");
+    ok(await api(student,"GET",["tenants",second.tenant_id,"a",futureTask.share_url.split("/").pop()]),404,"Future sentence share denied");
+    ok(await api(student,"GET",["tenants",second.tenant_id,"w",futureWord.share_url.split("/").pop()]),404,"Future word share denied");
+    const renewed=ok(await api(teacher,"POST",["tenants",second.tenant_id,"assignments",futureTask.assignment_id,"invite","renew"],{}),200,"Renew scheduled group link");
+    if(new Date(renewed.expires_at).toISOString()!==new Date(day(6)+"T00:00:00+08:00").toISOString()||renewed.expires_in_days===7)throw Error("Renewed share advertised incorrect deadline");
+    console.log("ASSIGNMENT_WINDOW_ISOLATED_DB_E2E_PASS");success=true;return;
   }
   const book=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1"]),200,"Read private original textbook index");
   if(book.total_pdf_pages!==94||book.sections.length!==18)throw Error("Book index incorrect");
@@ -235,6 +322,21 @@ try {
   const homework=ok(await api(student,"GET",["tenants",second.tenant_id,"a",token]),200,"Read exact assignment using issued path");
   if(homework.assignment_id!==assignment.assignment_id||homework.items.length!==ids.length)throw Error("Wrong task content");
   ok(await api(student,"POST",["tenants",second.tenant_id,"a",token,"claim"],{}),200,"Claim assignment");
+  const {assignmentWindow}=await import("../src/lib/classroom-assignment-window");
+  const fixed=assignmentWindow({start_date:"2026-11-30",end_date:"2026-12-05"},Date.parse("2026-12-02T06:00:00Z"));
+  if(fixed.starts_at!=="2026-11-29T16:00:00.000Z"||fixed.due_at!=="2026-12-05T16:00:00.000Z")throw Error("Beijing date mismatch");
+  const end=new Date(Date.now()+20*86400000+8*3600000).toISOString().slice(0,10);
+  const win=["tenants",second.tenant_id,"assignments",assignment.assignment_id,"window"];
+  const group=["tenants",second.tenant_id,"a",assignment.share_url.split("/").pop()];
+  ok(await api(student,"POST",win,{end_date:end}),403,"Nonteacher cannot extend");
+  ok(await api(teacher,"POST",win,{end_date:"2026-02-30"}),400,"Reject invalid calendar date");
+  const extended=ok(await api(teacher,"POST",win,{end_date:end}),200,"Extend beyond original seven days");
+  if(!extended.original_link_preserved)throw Error("Lost original share link");
+  ok(await api(student,"GET",group),200,"Original group link survives extension");
+  ok(await api(teacher,"POST",["tenants",second.tenant_id,"assignments",assignment.assignment_id,"close"],{}),200,"Close for date-window test");
+  ok(await api(student,"GET",group),404,"Closed task denies original link");
+  ok(await api(teacher,"POST",win,{end_date:end}),200,"Reopen same assignment");
+  ok(await api(student,"GET",group),200,"Original group link works after reopening");
   const claimed=ok(await api(student,"GET",directory),200,"Claim reflected in student directory");
   if(!claimed.assignments[0].claimed)throw Error("Missing claim state");
   ok(await api(students[1],"GET",["tenants",second.tenant_id,"a",token]),403,"New token cannot expose homework to nonmember");

@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {
   type StudentClassAssignment,type StudentTaskHistory,type StudentTaskItems,
-  validAssignment,assignmentStatus,scoreLabel,
+  validAssignment,assignmentStatus,scoreLabel,canStartAssignment,assignmentDateLabel,
 } from "./student-class-assignment-model";
 import styles from "@/app/my/learning/learning-dashboard.module.css";
 
@@ -49,7 +49,7 @@ export default function StudentClassAssignments({tenant,classId}:{
  },[base,tenant,classId]);
 
  async function startTask(task:StudentClassAssignment){
-  if(opening||task.lifecycle!=="published")return;
+  if(opening||!canStartAssignment(task))return;
   setOpening(task.id);setOpenError("");
   try{
    const response=await fetch(ROOT+"/student/tenants/"+tenant+(task.kind==="word"?"/word-assignments/":"/assignments/")+task.id+"/open",{method:"POST",credentials:"same-origin",cache:"no-store"});
@@ -82,7 +82,7 @@ export default function StudentClassAssignments({tenant,classId}:{
  }
  const invalid=!ID.test(tenant)||!ID.test(classId);
  const visibleError=invalid?"课堂编号无效":error;
- const pending=items.filter(a=>a.lifecycle==="published"&&!a.submitted).length;
+ const pending=items.filter(a=>canStartAssignment(a)&&!a.submitted).length;
  const finished=items.filter(a=>a.submitted).length;
  return <section className={styles.taskSection} aria-labelledby="student-class-tasks">
   <div className={styles.taskHeader}>
@@ -100,8 +100,9 @@ export default function StudentClassAssignments({tenant,classId}:{
       <span className={styles.taskStatus}>{assignmentStatus(task)}</span></div>
      <p>{task.sentence_count} {task.kind==="word"?"个单词或短语":"句跟读"} · 已保存评分 {task.attempt_count} 次 · 最佳 {scoreLabel(task.best_score)}
       {task.feedback_count>0?" · 老师反馈 "+task.feedback_count+" 条":""}</p>
+     {assignmentDateLabel(task)?<p>{assignmentDateLabel(task)}</p>:null}
     </div>
-    {task.lifecycle==="published"?<button type="button" disabled={opening!==null} onClick={()=>void startTask(task)}>{opening===task.id?"正在打开…":task.submitted?"再次练习":task.claimed?"继续作业":"领取作业"}</button>:null}
+    {canStartAssignment(task)?<button type="button" disabled={opening!==null} onClick={()=>void startTask(task)}>{opening===task.id?"正在打开…":task.submitted?"再次练习":task.claimed?"继续作业":"领取作业"}</button>:null}
     <button type="button" onClick={()=>void openTask(task)}
      aria-expanded={selected===task.id} aria-controls={"student-task-detail-"+task.id}>
      {selected===task.id?"收起作业":"查看作业与反馈"}

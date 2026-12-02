@@ -5,6 +5,7 @@ import {studentHandler} from "@/lib/classroom-web-student";
 import {wordHomeworkHandler} from "@/lib/classroom-web-words";
 import {teacherBookHandler} from "@/lib/classroom-web-books";
 import {assessmentHandler} from "@/lib/classroom-web-assessment";
+import {assertAssignmentSchema} from "@/lib/classroom-assignment-schema";
 
 /** SOC THINK native classroom API. Runs in the already deployed Next.js Web
  * process on port 3000. It does not launch a second Rust/Node HTTP service.
@@ -22,9 +23,10 @@ async function handle(req:NextRequest,context:Context):Promise<Response>{
     if(path.length===1&&path[0]==="health"&&req.method==="GET"){
       return NextResponse.json(await tx({},async db=>{
         await db.query("SELECT 1");
+        await assertAssignmentSchema(db);
         return {status:"ok",service:"socthink-web-classroom",
           auth:"socthink-unified-wechat",storage:"shared-postgresql-18",
-          readiness:"postgres-select-1-v1",runtime:"existing-nextjs"};
+          readiness:"postgres-select-1-v1",assignment_window_schema:"ready",runtime:"existing-nextjs"};
       }),{headers});
     }
     if(req.method==="POST")writeOrigin(req);

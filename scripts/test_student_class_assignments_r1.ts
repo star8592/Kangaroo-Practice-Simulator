@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {validAssignment,assignmentStatus,scoreLabel} from
+import {validAssignment,assignmentStatus,scoreLabel,canStartAssignment,assignmentDateLabel} from
  "../src/features/platform/student-class-assignment-model";
 const original={
  id:"55555555-5555-4555-8555-555555555555",title:"老师的作业",
@@ -19,3 +19,11 @@ assert.equal(validAssignment({...original,attempt_count:-1}),false);
 assert.equal(validAssignment({...original,title:""}),false);
 assert.equal(validAssignment({...original,id:"other-teacher"}),false);
 console.log("STUDENT_CLASS_ASSIGNMENT_MODEL=PASS statuses=4 source=verified");
+
+const future={...original,availability:"scheduled" as const,starts_at:"2026-12-03T16:00:00Z",due_at:"2026-12-05T16:00:00Z"};
+assert.equal(assignmentStatus(future),"未到开始日期");
+assert.equal(canStartAssignment(future),false);
+assert.equal(assignmentDateLabel(future),"2026-12-04 至 2026-12-05（北京时间）");
+assert.equal(canStartAssignment({...future,availability:"open"},Date.parse("2026-12-05T16:00:00Z")),false);
+assert.equal(canStartAssignment({...future,availability:"open"},Date.parse("2026-12-04T00:00:00Z")),true);
+console.log("STUDENT_ASSIGNMENT_SCHEDULE_PASS");

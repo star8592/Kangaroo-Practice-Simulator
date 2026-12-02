@@ -1,4 +1,5 @@
 import {validReadAloudTarget,prepareClassroomReferences} from "./classroom-reference-audio";
+import {assignmentWindow} from "./classroom-assignment-window";
 import crypto from "node:crypto";
 import {validateSpeakerLabels} from "@/lib/classroom-roleplay";
 import {validStudentFeeMode} from "./teacher-pilot-policy";
@@ -430,7 +431,7 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
   if(p[4]==="assignments"&&p[5]==="list"&&p.length===6&&method==="GET")
     return tx({tenant,account:a.accountId},async db=>{
       await teacher(db,a,tenant,cl);
-      const r=await db.query(["SELECT a.id,a.title,a.lifecycle,a.created_at,",
+      const r=await db.query(["SELECT a.id,a.title,CASE WHEN a.due_at<=now() THEN 'closed' ELSE a.lifecycle::text END AS lifecycle,a.created_at,a.starts_at,a.due_at,",
         "(SELECT count(*)::int FROM accent.assignment_receipts x",
         "WHERE x.tenant_id=a.tenant_id AND x.assignment_id=a.id",
         "AND x.status IN ('submitted','completed')) AS submitted,",
@@ -470,6 +471,7 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
   if(p[4]==="assignments"&&p.length===5&&method==="POST"){
     const body=await jsonBody(req);
     const title=txt(body.title,160,2),setId=id(body.sentence_set_id as string);
+    const window=assignmentWindow(body);
     const ids=body.sentence_ids;
     if(!Array.isArray(ids)||ids.length<1||ids.length>30||!ids.every(v=>typeof v==="string"))
       throw new ClassroomFailure(400,"请选择 1–30 句作业");
@@ -502,17 +504,17 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
         [tenant,setId,sentenceIds,a.accountId]);
       if(r.rows.length!==sentenceIds.length||sentenceIds.some((sid,i)=>r.rows.find(x=>x.id===sid)?.english_text!==targets[i]))throw new ClassroomFailure(409,"教材内容已变化，请重新选择并准备音频");
       await db.query(["INSERT INTO accent.class_assignments",
-        "(tenant_id,id,class_id,sentence_set_id,assigned_by,title,lifecycle,published_at)",
-        "VALUES($1,$2,$3,$4,$5,$6,'published',now())"].join(" "),
-        [tenant,assignment,cl,setId,a.accountId,title]);
+        "(tenant_id,id,class_id,sentence_set_id,assigned_by,title,lifecycle,published_at,starts_at,due_at)",
+        "VALUES($1,$2,$3,$4,$5,$6,'published',now(),$7,$8)"].join(" "),
+        [tenant,assignment,cl,setId,a.accountId,title,window.starts_at,window.due_at]);
       for(let i=0;i<sentenceIds.length;i++)
         await db.query(["INSERT INTO accent.class_assignment_items",
           "(tenant_id,assignment_id,sentence_set_id,sentence_id,ordinal,speaker_label)",
           "VALUES($1,$2,$3,$4,$5,$6)"].join(" "),
           [tenant,assignment,setId,sentenceIds[i],i+1,speakerLabels[i]]);
       await db.query(["INSERT INTO accent.assignment_invitation_links",
-        "(tenant_id,assignment_id,token_digest,expires_at)",
-        "VALUES($1,$2,decode($3,'hex'),now()+interval '7 days')"].join(" "),[tenant,assignment,digest(raw)]);
+        "(tenant_id,assignment_id,token_digest,expires_at,is_group_share)",
+        "VALUES($1,$2,decode($3,'hex'),$4,true)"].join(" "),[tenant,assignment,digest(raw),window.due_at]);
       return {assignment_id:assignment,class_id:cl,title,sentence_count:sentenceIds.length,share_url:shareUrl(tenant,raw)};
     });
   }
@@ -595,19 +597,30 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
 export async function assignmentTeacherHandler(req:NextRequest,p:string[],a:Actor):Promise<unknown|undefined>{
   if(p[0]!=="tenants"||p[2]!=="assignments"||p.length<5)return undefined;
   const tenant=id(p[1]),assignment=id(p[3]);
+  if(p[4]==="window"&&p.length===5&&req.method==="POST"){
+    const window=assignmentWindow(await jsonBody(req),Date.now(),true);
+    return tx({tenant,account:a.accountId},async db=>{
+      const cl=await classForAssignment(db,tenant,assignment);await teacher(db,a,tenant,cl);
+      const r=await db.query("UPDATE accent.class_assignments SET starts_at=COALESCE($3,starts_at),due_at=$4,lifecycle='published',closed_at=NULL,updated_at=now() WHERE tenant_id=$1 AND id=$2 AND lifecycle IN ('published','closed') AND (COALESCE($3,starts_at) IS NULL OR COALESCE($3,starts_at)<$4) RETURNING id,starts_at,due_at",[tenant,assignment,window.starts_at,window.due_at]);
+      if(!r.rows.length)throw new ClassroomFailure(409,"无法调整该作业时间");
+      const links=await db.query("UPDATE accent.assignment_invitation_links SET expires_at=$3 WHERE tenant_id=$1 AND assignment_id=$2 AND is_group_share AND revoked_at IS NULL",[tenant,assignment,window.due_at]);
+      return {...r.rows[0],original_link_preserved:(links.rowCount||0)>0};
+    });
+  }
   if(p[4]==="invite"&&p[5]==="renew"&&p.length===6&&req.method==="POST"){
     const raw=newShareToken();
     return tx({tenant,account:a.accountId},async db=>{
       const cl=await classForAssignment(db,tenant,assignment);await teacher(db,a,tenant,cl);
-      const r=await db.query("SELECT title FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published'",
+      const r=await db.query("SELECT title,due_at FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' AND (due_at IS NULL OR due_at>now())",
         [tenant,assignment]);
       if(!r.rows.length)throw new ClassroomFailure(409,"只能重新分享正在进行的作业");
       await db.query("UPDATE accent.assignment_invitation_links SET revoked_at=now() WHERE tenant_id=$1 AND assignment_id=$2 AND revoked_at IS NULL",
         [tenant,assignment]);
-      await db.query(["INSERT INTO accent.assignment_invitation_links",
-        "(tenant_id,assignment_id,token_digest,expires_at)",
-        "VALUES($1,$2,decode($3,'hex'),now()+interval '7 days')"].join(" "),[tenant,assignment,digest(raw)]);
-      return {assignment_id:assignment,title:r.rows[0].title,share_url:shareUrl(tenant,raw),old_links_revoked:true,expires_in_days:7};
+      const link=await db.query(["INSERT INTO accent.assignment_invitation_links",
+        "(tenant_id,assignment_id,token_digest,expires_at,is_group_share)",
+        "VALUES($1,$2,decode($3,'hex'),COALESCE($4::timestamptz,now()+interval '7 days'),true)",
+        "RETURNING expires_at,ceil(extract(epoch FROM (expires_at-created_at))/86400)::int AS expires_in_days"].join(" "),[tenant,assignment,digest(raw),r.rows[0].due_at]);
+      return {assignment_id:assignment,title:r.rows[0].title,share_url:shareUrl(tenant,raw),old_links_revoked:true,...link.rows[0]};
     });
   }
   if(p[4]==="close"&&p.length===5&&req.method==="POST")
@@ -615,8 +628,7 @@ export async function assignmentTeacherHandler(req:NextRequest,p:string[],a:Acto
       const cl=await classForAssignment(db,tenant,assignment);await teacher(db,a,tenant,cl);
       const r=await db.query(["UPDATE accent.class_assignments SET lifecycle='closed',closed_at=now(),updated_at=now()",
         "WHERE tenant_id=$1 AND id=$2 AND lifecycle='published' RETURNING id"].join(" "),[tenant,assignment]);
-      await db.query("UPDATE accent.assignment_invitation_links SET revoked_at=now() WHERE tenant_id=$1 AND assignment_id=$2 AND revoked_at IS NULL",
-        [tenant,assignment]);
+      // Closing the assignment blocks access without revoking its group link.
       return {assignment_id:assignment,closed:true,already_closed:!r.rows.length};
     });
   return undefined;
