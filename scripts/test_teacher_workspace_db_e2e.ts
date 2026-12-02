@@ -247,6 +247,22 @@ try {
       if(changed.assignment_id===firstPublish.assignment_id)throw Error("Different deadline was collapsed");
       ok(await api(students[1],"POST",[...base,"mixed-assignments-idempotent"],publication),403,"Unauthorized retry denied");
       console.log("PUBLICATION_DEDUP_CONCURRENT_E2E_PASS");
+      const vocabDraft={title:"Vocabulary dedup test",words:["book"],rights_confirmed:true,end_date:day(4)};
+      const vocabRoute=[...base,"word-assignments-idempotent"];
+      const vocabResults=(await Promise.all([api(teacher,"POST",vocabRoute,vocabDraft),api(teacher,"POST",vocabRoute,vocabDraft),api(teacher,"POST",vocabRoute,vocabDraft)])).map(r=>ok(r,200,"Concurrent identical vocabulary publication"));
+      if(new Set(vocabResults.map(r=>r.assignment_id)).size!==1||vocabResults.filter(r=>r.replayed).length!==2||vocabResults.filter(r=>typeof r.share_url==="string").length!==1)throw Error("Duplicate vocabulary assignment");
+      const vocabFirst=vocabResults.find(r=>r.share_url)!;
+      ok(await api(student,"GET",["tenants",second.tenant_id,"w",vocabFirst.share_url.split("/").pop()]),200,"Vocabulary original link stays valid");
+      ok(await api(student,"POST",vocabRoute,vocabDraft),403,"Unauthorized vocabulary retry");
+      const personalRoute=[...base,"personal-word-assignments-idempotent"];
+      const personalDraft={...vocabDraft,target_student_id:ok(await api(student,"GET",firstShare),200,"Read own student identity").student_id};
+      const personalA=ok(await api(teacher,"POST",personalRoute,personalDraft),200,"Personal vocabulary publication");
+      const personalB=ok(await api(teacher,"POST",personalRoute,personalDraft),200,"Personal vocabulary retry");
+      if(!personalB.replayed||personalB.share_url!==null||personalA.assignment_id!==personalB.assignment_id||personalA.assignment_id===vocabFirst.assignment_id)throw Error("Personal and group vocabulary identities conflated");
+      ok(await api(students[1],"POST",personalRoute,personalDraft),403,"Unauthorized personal vocabulary retry");
+      ok(await api(students[1],"GET",["tenants",second.tenant_id,"w",personalA.assignment_id]),404,"Personal assignment stays private");
+      console.log("WORD_PUBLICATION_DEDUP_CONCURRENT_E2E_PASS");
+
 
       ok(await api(student,"POST",[...base,"mixed-assignments"],mixed),403,"Reject student mixed publication");
       ok(await api(teacher,"POST",[...base,"mixed-assignments"],{...mixed,words:["book","Book"]}),400,"Reject duplicate word");

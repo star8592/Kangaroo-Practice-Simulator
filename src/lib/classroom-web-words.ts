@@ -1,3 +1,4 @@
+import {publicationId,lockPublication} from "./classroom-publication";
 import {mixedPair,mixedProgress,submitMixed,lockMixedLifecycle} from "./classroom-mixed";
 import {classroomDeadline} from "./classroom-deadline";
 import {manualSubmission,submitHomework,lockHomeworkStudent,lockHomeworkAssignment,readHomeworkProgress} from "./classroom-submission";
@@ -94,22 +95,33 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
   await tx({tenant,account:actor.accountId},async db=>{await teacher(db,actor,tenant,cl);});
   await prepareClassroomReferences(targets,'word');return {ready:true,count:targets.length};
  }
- if(p[2]==="classes"&&p.length===5&&(p[4]==="word-assignments"||p[4]==="personal-word-assignments"&&req.method==="POST")){
+ if(p[2]==="classes"&&p.length===5&&(p[4]==="word-assignments"||req.method==="POST"&&["personal-word-assignments","word-assignments-idempotent","personal-word-assignments-idempotent"].includes(p[4]))){
   const cl=id(p[3]);
   if(req.method==="POST"){
    const body=await jsonBody(req,16000);
    const title=txt(body.title,160,2),targets=words(body.words);
    const due=classroomDeadline(body);
-   const personal=p[4]==="personal-word-assignments";
+   const personal=p[4].startsWith("personal-word-assignments");
+   const dedup=p[4].endsWith("-idempotent");
+   if(dedup&&typeof body.end_date!=="string")throw new ClassroomFailure(400,"请明确设置作业截止日期");
    const target=personal?id(body.target_student_id as string):null;
    if(!personal&&body.target_student_id!=null)throw new ClassroomFailure(400,"个人作业请使用个人复习接口");
    if(body.rights_confirmed!==true)throw new ClassroomFailure(400,"请确认教材内容可用于本班教学");
-   const raw=newShareToken(),assignment=crypto.randomUUID();
+   const raw=newShareToken(),assignment=dedup?publicationId("word-assignment",[tenant,actor.accountId,cl,target,title,body.end_date,targets]):crypto.randomUUID();
    return tx({tenant,account:actor.accountId},async db=>{
     await teacher(db,actor,tenant,cl);
     if(target){
      const member=await db.query("SELECT 1 FROM accent.class_enrollments e JOIN accent.memberships m ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id WHERE e.tenant_id=$1 AND e.class_id=$2 AND e.account_id=$3 AND e.role='student' AND m.role='student' AND m.state='active'",[tenant,cl,target]);
      if(!member.rows.length)throw new ClassroomFailure(403,"该学生不属于本班");
+    }
+    if(dedup){
+     await lockPublication(db,tenant,assignment);
+     const previous=await db.query("SELECT title,target_student_id,expires_at FROM accent.word_assignments WHERE tenant_id=$1 AND id=$2 AND class_id=$3 AND assigned_by=$4 AND target_student_id IS NOT DISTINCT FROM $5::uuid",[tenant,assignment,cl,actor.accountId,target]);
+     if(previous.rows.length){
+      const content=await db.query("SELECT target_word FROM accent.word_assignment_items WHERE tenant_id=$1 AND assignment_id=$2 ORDER BY ordinal",[tenant,assignment]);
+      if(previous.rows[0].title!==title||JSON.stringify(content.rows.map(x=>x.target_word))!==JSON.stringify(targets)||await mixedPair(db,tenant,assignment))throw new ClassroomFailure(409,"已发布作业内容不同，请核对历史作业");
+      return {assignment_id:assignment,title,count:targets.length,share_url:null,target_student_id:target,expires_at:previous.rows[0].expires_at,replayed:true};
+     }
     }
     for(const target of targets)if(!await readClassroomReference(target,'word'))throw new ClassroomFailure(409,"单词示范音尚未准备好，请重新发布");
     await db.query([
