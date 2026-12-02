@@ -13,7 +13,7 @@ export function buildTeacherReview(required:number,rows:Row[]){
  const items=rows.map(r=>{
   const result=obj(r.result_json),diff=obj(result.differences);
   const errors=Array.isArray(diff.errors)?diff.errors.map(obj):[];
-  const words=[...new Set([...errors.map(e=>safe(e.word)),...(Array.isArray(diff.words_with_errors)?diff.words_with_errors.map(safe):[])].filter(Boolean))].slice(0,15);
+  const words=[...new Set([...errors.map(e=>safe(e.word)),...(Array.isArray(diff.words_with_errors)?diff.words_with_errors.map(w=>safe(w)):[])].filter(Boolean))].slice(0,15);
   const wer=rate(diff.word_error_rate),per=rate(diff.phoneme_error_rate);
   const transcript=safe(result.transcribe,350)||null;
   const phoneme_evidence=errors.flatMap(e=>{
@@ -54,6 +54,21 @@ export function buildWeakWordCandidates(rows:Array<{assignment_id:string;sentenc
   for(const word of matched){const value=words.get(word)||{word,assignments:new Set<string>(),contexts:0};value.assignments.add(row.assignment_id);value.contexts++;words.set(word,value);}
  }
  return [...words.values()].map(v=>({word:v.word,assignment_count:v.assignments.size,context_count:v.contexts,needs_review:true})).sort((a,b)=>b.assignment_count-a.assignment_count||b.context_count-a.context_count||a.word.localeCompare(b.word)).slice(0,20);
+}
+
+/** Class review priorities use latest evidence per student/sentence, never repeat counts. */
+export function buildClassWordSummary(rows:Array<{student_id:string;sentence_id:string;sentence:string;result_json:unknown}>){
+ const seen=new Set<string>(),words=new Map<string,Set<string>>();
+ for(const row of rows){
+  const context=JSON.stringify([row.student_id,row.sentence_id]);
+  if(seen.has(context))continue;seen.add(context);
+  const candidates=buildWeakWordCandidates([{...row,assignment_id:"class-report"}]);
+  for(const candidate of candidates){
+   const students=words.get(candidate.word)||new Set<string>();
+   students.add(row.student_id);words.set(candidate.word,students);
+  }
+ }
+ return [...words].map(([word,students])=>({word,students_affected:students.size,evidence:"suspected_model_review"})).sort((a,b)=>b.students_affected-a.students_affected||a.word.localeCompare(b.word)).slice(0,20);
 }
 
 /** Only compare separate recordings of the same target and explicitly named scorer.

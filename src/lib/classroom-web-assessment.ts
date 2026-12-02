@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import {mkdir,readFile,writeFile,unlink} from "node:fs/promises";
 import {NextRequest} from "next/server";
-import {buildTeacherReview,buildWeakWordCandidates} from "./classroom-teacher-review";
+import {buildTeacherReview,buildWeakWordCandidates,readSpeechTiming,buildClassWordSummary} from "./classroom-teacher-review";
 import {
   type Actor,ClassroomFailure,teacher,enrolled,invite,
   tx,id,jsonBody,classForAssignment
@@ -25,9 +25,10 @@ export function teacherFeedbackText(value:unknown):string{
     throw new ClassroomFailure(400,"点评内容须为1—500字的纯文本");
   return text;
 }
-export async function scoreClassroomAudio(expected:string,bytes:Uint8Array,mime:string):Promise<Record<string,unknown>>{
+export async function scoreClassroomAudio(expected:string,bytes:Uint8Array,mime:string,speechTiming=false):Promise<Record<string,unknown>>{
   const form=new FormData();
   form.append("expected_text",expected);form.append("lang","en");
+  if(speechTiming)form.append("speech_timing","true");
   form.append("file",new Blob([new Uint8Array(bytes)],{type:mime}),mime==="audio/mp4"?"voice.mp4":"voice.webm");
   let response:Response;
   try{
@@ -94,7 +95,8 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
         "WHERE tenant_id=$1 AND student_id=$2 AND linked_at>now()-interval '1 hour'"].join(" "),
         [tenant,a.accountId]);
       if(count.rows[0].n>=40)throw new ClassroomFailure(429,"练习次数过多，请稍后再试");
-      const result=await scoreClassroomAudio(sentenceRow.rows[0].english_text,bytes,mime);
+      const result=await scoreClassroomAudio(sentenceRow.rows[0].english_text,bytes,mime,true);
+      const timing=readSpeechTiming(result.speech_timing);
       const attempt=crypto.randomUUID(),session=crypto.randomUUID();
       const saved=await saveClassroomRecording(tenant,attempt,mime,bytes);
       try{
@@ -102,8 +104,8 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           "VALUES($1,$2,$3,$4)"].join(" "),[tenant,session,a.accountId,invitation.classId]);
         await db.query(["INSERT INTO accent.pronunciation_attempts",
           "(tenant_id,id,session_id,sentence_id,student_id,recording_asset_key,status,duration_ms,audio_retention_until)",
-          "VALUES($1,$2,$3,$4,$5,$6,'scored',0,now()+interval '30 days')"].join(" "),
-          [tenant,attempt,session,sentence,a.accountId,saved]);
+          "VALUES($1,$2,$3,$4,$5,$6,'scored',$7,now()+interval '30 days')"].join(" "),
+          [tenant,attempt,session,sentence,a.accountId,saved,timing?.duration_ms??0]);
         await db.query(["INSERT INTO accent.pronunciation_assessments",
           "(tenant_id,attempt_id,model_id,model_version,reference_score,result_json)",
           "VALUES($1,$2,$3,$4,$5,$6::jsonb)"].join(" "),
@@ -166,15 +168,18 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
         const feedback=await db.query(["SELECT id AS feedback_id,student_id,attempt_id,word_position,comment,created_at AS at,(audio_data IS NOT NULL AND audio_expires_at>now()) AS has_audio",
           "FROM accent.assignment_teacher_feedback WHERE tenant_id=$1 AND assignment_id=$2",
           "ORDER BY created_at DESC LIMIT 250"].join(" "),[tenant,assignment]);
-        const words=await db.query(["SELECT w.expected_word AS word,count(DISTINCT l.student_id)::int AS students_affected,",
-          "min(w.evidence_kind) AS evidence FROM accent.pronunciation_word_evidence w",
-          "JOIN accent.assignment_attempt_links l ON l.tenant_id=w.tenant_id AND l.attempt_id=w.attempt_id",
-          "WHERE w.tenant_id=$1 AND l.assignment_id=$2",
-          "GROUP BY w.expected_word ORDER BY students_affected DESC LIMIT 20"].join(" "),
-          [tenant,assignment]);
+        const words=await db.query([
+          "SELECT * FROM (SELECT DISTINCT ON (l.student_id,l.sentence_id) l.student_id,l.sentence_id,s.english_text AS sentence,",
+          "jsonb_build_object('differences',p.result_json->'differences') AS result_json,l.linked_at",
+          "FROM accent.assignment_attempt_links l JOIN accent.pronunciation_assessments p ON p.tenant_id=l.tenant_id AND p.attempt_id=l.attempt_id",
+          "JOIN accent.sentence_items s ON s.tenant_id=l.tenant_id AND s.id=l.sentence_id",
+          "JOIN accent.class_enrollments e ON e.tenant_id=l.tenant_id AND e.class_id=$3 AND e.account_id=l.student_id AND e.role='student'",
+          "JOIN accent.memberships m ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id AND m.state='active'",
+          "WHERE l.tenant_id=$1 AND l.assignment_id=$2 ORDER BY l.student_id,l.sentence_id,l.linked_at DESC,l.attempt_id DESC) latest",
+          "ORDER BY linked_at DESC LIMIT 5001"].join(" "),[tenant,assignment,cl]);
         return {assignment_id:assignment,total:students.rows.length,
           submitted:students.rows.filter(x=>x.submitted).length,students:students.rows,
-          attempt_history:history.rows,teacher_feedback:feedback.rows,suspected_words:words.rows};
+          attempt_history:history.rows,teacher_feedback:feedback.rows,suspected_words:buildClassWordSummary(words.rows.slice(0,5000)),suspected_words_context_limit:5000,suspected_words_truncated:words.rows.length>5000};
       });
     if(p[4]==="review"&&p.length===6&&req.method==="GET"){
       const student=id(p[5]);

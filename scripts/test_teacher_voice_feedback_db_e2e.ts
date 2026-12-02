@@ -209,6 +209,32 @@ try {
   ok(await api(teacher,"POST",[...base,"personal-word-assignments"],{title:"Invalid target",words:["morning"],rights_confirmed:true,target_student_id:crypto.randomUUID()}),403,"Reject nonmember target");
   const empty=ok(await api(teacher,"GET",[...reportPath,"review",studentIds[0]]),200,"Teacher can review unpracticed task");
   if(empty.practiced!==0||empty.average!==null)throw Error("Unpracticed task must not fabricate a grade");
+  if(process.env.CLASSROOM_REAL_TIMING==="1"){
+   const original=globalThis.fetch;
+   let calls=0;
+   globalThis.fetch=((input:RequestInfo|URL,init?:RequestInit)=>{
+    if(String(input)!=="http://127.0.0.1:18099/pronunciation")return original(input,init);
+    if(!(init?.body instanceof FormData)||init.body.get("speech_timing")!=="true")throw Error("Missing sentence timing opt-in");
+    calls++;return original("http://127.0.0.1:8099/pronunciation",init);
+   }) as typeof fetch;
+   try{
+    const route=["tenants",first.tenant_id,"a",token,"items",sentence.id,"attempts"],bytes=new Uint8Array(fs.readFileSync(webm));
+    const requestId=crypto.randomUUID();
+    const result=ok(await api(students[0],"POST",route,bytes,{"x-request-id":requestId}),200,"Real sentence score with timing");
+    if(!result.assessment?.speech_timing||result.assessment.speech_timing.duration_ms<=0)throw Error("Scorer timing absent");
+    const again=ok(await api(students[0],"POST",route,bytes,{"x-request-id":requestId}),200,"Repeat exact request");
+    if(calls!==1||!again.duplicate||again.attempt_id!==result.attempt_id)throw Error("Idempotency violation");
+    const measured=await tx({tenant:first.tenant_id,account:studentIds[0]},async db=>{
+     const r=await db.query("SELECT duration_ms FROM accent.pronunciation_attempts WHERE tenant_id=$1 AND id=$2",[first.tenant_id,result.attempt_id]);return r.rows[0].duration_ms;
+    });
+    if(measured!==result.assessment.speech_timing.duration_ms)throw Error("Measured duration not persisted");
+    const analyzed=ok(await api(teacher,"GET",[...reportPath,"review",studentIds[0]]),200,"Teacher reads measured timing evidence");
+    if(analyzed.timing_coverage!==1||analyzed.items[0].speech_timing.duration_ms!==measured)throw Error("Teacher timing mismatch");
+    const other=ok(await api(teacher,"GET",[...reportPath,"review",studentIds[1]]),200,"Other student's empty review");
+    if(other.timing_coverage!==0||other.practiced!==0)throw Error("Timing leaked across students");
+    console.log("REAL_CLASSROOM_TIMING_PASS",JSON.stringify({duration_ms:measured,timing:analyzed.items[0].speech_timing,score:result.score,worker_calls:calls}));
+   }finally{globalThis.fetch=original;}
+  }
   ok(await api(students[0],"GET",[...reportPath,"review",studentIds[0]]),403,"Student cannot read teacher review");
   const form=new FormData();form.set("student_id",studentIds[0]);form.set("comment","Good job!\nKeep practicing.");
   form.set("audio",new Blob([new Uint8Array(fs.readFileSync(webm))],{type:"audio/webm"}),"feedback.webm");
