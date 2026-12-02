@@ -70,6 +70,7 @@ try {
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261202_accent_personal_word_homework.sql")]);
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261202_accent_assignment_window.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-f",path.resolve(process.cwd(),"ops/db/20261202_accent_assignment_bundle.sql")]);
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_teacher_book_page_reviews.sql")]);
 
@@ -191,6 +192,21 @@ try {
     ok(await api(student,"POST",["student","tenants",second.tenant_id,"word-assignments",futureWord.assignment_id,"open"],{}),409,"Future word direct entry denied");
     ok(await api(student,"GET",["tenants",second.tenant_id,"a",futureTask.share_url.split("/").pop()]),404,"Future sentence share denied");
     ok(await api(student,"GET",["tenants",second.tenant_id,"w",futureWord.share_url.split("/").pop()]),404,"Future word share denied");
+    const mixed={title:"Mixed test",sentence_set_id:material.set_id,sentence_ids:ids,words:["book"],rights_confirmed:true,start_date:day(-2),end_date:day(4)};
+    ok(await api(student,"POST",[...base,"mixed-assignments"],mixed),403,"Reject student mixed publication");
+    ok(await api(teacher,"POST",[...base,"mixed-assignments"],{...mixed,words:["book","Book"]}),400,"Reject duplicate word before publication");
+    ok(await api(teacher,"POST",[...base,"mixed-assignments"],{...mixed,rights_confirmed:false}),400,"Reject unconfirmed rights");
+    const bundle=ok(await api(teacher,"POST",[...base,"mixed-assignments"],mixed),200,"Atomically publish sentence and vocabulary components");
+    const linked=adminCmd("SELECT count(*) FROM accent.word_assignments w JOIN accent.class_assignments a ON a.tenant_id=w.tenant_id AND a.id=w.sentence_assignment_id WHERE a.id='"+bundle.assignment_id+"' AND w.id='"+bundle.word_assignment_id+"' AND w.class_id=a.class_id AND w.expires_at=a.due_at AND w.starts_at=a.starts_at");
+    if(!linked.includes("1"))throw Error("Missing linked component");
+    // Force the second component INSERT to fail in this disposable database.
+    // Both task tables and the share invitation must retain the original count.
+    const counts=()=>adminCmd("SELECT (SELECT count(*) FROM accent.class_assignments),(SELECT count(*) FROM accent.word_assignments),(SELECT count(*) FROM accent.assignment_invitation_links)");
+    const before=counts();
+    adminCmd("ALTER TABLE accent.word_assignments ADD CONSTRAINT synthetic_bundle_failure CHECK(title <> 'Fail atomic test')");
+    ok(await api(teacher,"POST",[...base,"mixed-assignments"],{...mixed,title:"Fail atomic test"}),503,"Simulated word insert failure");
+    if(counts()!==before)throw Error("Partial mixed assignment committed");
+    console.log("MIXED_ASSIGNMENT_ATOMIC_DB_PASS");
     console.log("ASSIGNMENT_WINDOW_ISOLATED_DB_E2E_PASS");success=true;return;
   }
   const book=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1"]),200,"Read private original textbook index");
