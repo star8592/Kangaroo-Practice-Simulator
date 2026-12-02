@@ -215,6 +215,8 @@ try {
     ok(await api(student,"POST",["student","tenants",second.tenant_id,"word-assignments",futureWord.assignment_id,"open"],{}),409,"Future word direct entry denied");
     ok(await api(student,"GET",["tenants",second.tenant_id,"a",futureTask.share_url.split("/").pop()]),404,"Future sentence share denied");
     ok(await api(student,"GET",["tenants",second.tenant_id,"w",futureWord.share_url.split("/").pop()]),404,"Future word share denied");
+    const renewed=ok(await api(teacher,"POST",["tenants",second.tenant_id,"assignments",futureTask.assignment_id,"invite","renew"],{}),200,"Renew scheduled group link");
+    if(new Date(renewed.expires_at).toISOString()!==new Date(day(6)+"T00:00:00+08:00").toISOString()||renewed.expires_in_days===7)throw Error("Renewed share advertised incorrect deadline");
     console.log("ASSIGNMENT_WINDOW_ISOLATED_DB_E2E_PASS");success=true;return;
   }
   const book=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1"]),200,"Read private original textbook index");

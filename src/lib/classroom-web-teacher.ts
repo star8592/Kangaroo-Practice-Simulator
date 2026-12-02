@@ -616,10 +616,11 @@ export async function assignmentTeacherHandler(req:NextRequest,p:string[],a:Acto
       if(!r.rows.length)throw new ClassroomFailure(409,"只能重新分享正在进行的作业");
       await db.query("UPDATE accent.assignment_invitation_links SET revoked_at=now() WHERE tenant_id=$1 AND assignment_id=$2 AND revoked_at IS NULL",
         [tenant,assignment]);
-      await db.query(["INSERT INTO accent.assignment_invitation_links",
+      const link=await db.query(["INSERT INTO accent.assignment_invitation_links",
         "(tenant_id,assignment_id,token_digest,expires_at,is_group_share)",
-        "VALUES($1,$2,decode($3,'hex'),COALESCE($4::timestamptz,now()+interval '7 days'),true)"].join(" "),[tenant,assignment,digest(raw),r.rows[0].due_at]);
-      return {assignment_id:assignment,title:r.rows[0].title,share_url:shareUrl(tenant,raw),old_links_revoked:true,expires_in_days:7};
+        "VALUES($1,$2,decode($3,'hex'),COALESCE($4::timestamptz,now()+interval '7 days'),true)",
+        "RETURNING expires_at,ceil(extract(epoch FROM (expires_at-created_at))/86400)::int AS expires_in_days"].join(" "),[tenant,assignment,digest(raw),r.rows[0].due_at]);
+      return {assignment_id:assignment,title:r.rows[0].title,share_url:shareUrl(tenant,raw),old_links_revoked:true,...link.rows[0]};
     });
   }
   if(p[4]==="close"&&p.length===5&&req.method==="POST")
