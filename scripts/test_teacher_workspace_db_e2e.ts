@@ -155,7 +155,6 @@ try {
     ok(await api(teacher,"POST",[...base,"join-requests",requests.requests[0].id,"decision"],{approve:true}),200,"Approve student");
     const gp=["tenants",second.tenant_id,"a",task.share_url.split("/").pop()];
     const wp=["tenants",second.tenant_id,"w",word.share_url.split("/").pop()];
-    const ts=["tenants",second.tenant_id,"assignments",task.assignment_id],ws=["tenants",second.tenant_id,"word-assignments",word.assignment_id];
     ok(await api(student,"GET",gp),200,"Original sentence share");
     ok(await api(student,"POST",[...gp,"claim"],{}),200,"Claim sentence");
     ok(await api(student,"GET",wp),200,"Original word share");
