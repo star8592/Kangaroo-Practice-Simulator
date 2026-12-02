@@ -223,9 +223,10 @@ export async function wordHomeworkHandler(req:NextRequest,p:string[],actor:Actor
     return {status:"join_required",assignment_id:assignment.id,title:assignment.title,join_url:joinUrl,items:[]};
    }
    const items=await db.query([
-    "SELECT id AS item_id,target_word AS word,ordinal FROM accent.word_assignment_items",
-    "WHERE tenant_id=$1 AND assignment_id=$2 ORDER BY ordinal"
-   ].join(" "),[tenant,assignment.id]);
+    "SELECT i.id AS item_id,i.target_word AS word,i.ordinal,",
+    "EXISTS(SELECT 1 FROM accent.word_assignment_attempts a WHERE a.tenant_id=i.tenant_id AND a.assignment_id=i.assignment_id AND a.item_id=i.id AND a.student_id=$3 AND a.score BETWEEN 0 AND 100) AS completed FROM accent.word_assignment_items i",
+    "WHERE i.tenant_id=$1 AND i.assignment_id=$2 ORDER BY i.ordinal"
+   ].join(" "),[tenant,assignment.id,actor.accountId]);
    const progress=await listWordProgress(db,tenant,assignment.id,actor.accountId);
    return {assignment_id:assignment.id,title:assignment.title,
     items:items.rows,...progress,bundle:await mixedProgress(db,tenant,assignment.id,actor.accountId)};

@@ -263,11 +263,12 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     if(p.length===4&&method==="GET")
       return tx({tenant,account:a.accountId},async db=>{
         const i=await invite(db,tenant,raw);await enrolled(db,a,tenant,i.classId);
-        const r=await db.query(["SELECT s.id AS sentence_id,s.english_text AS sentence,x.ordinal,x.speaker_label AS speaker",
+        const r=await db.query(["SELECT s.id AS sentence_id,s.english_text AS sentence,x.ordinal,x.speaker_label AS speaker,",
+          "EXISTS(SELECT 1 FROM accent.assignment_attempt_links l JOIN accent.pronunciation_assessments p ON p.tenant_id=l.tenant_id AND p.attempt_id=l.attempt_id WHERE l.tenant_id=x.tenant_id AND l.assignment_id=x.assignment_id AND l.sentence_id=x.sentence_id AND l.student_id=$3 AND p.reference_score BETWEEN 0 AND 100) AS completed",
           "FROM accent.class_assignment_items x JOIN accent.sentence_items s",
           "ON s.tenant_id=x.tenant_id AND s.id=x.sentence_id",
           "WHERE x.tenant_id=$1 AND x.assignment_id=$2 ORDER BY x.ordinal"].join(" "),
-          [tenant,i.assignment]);
+          [tenant,i.assignment,a.accountId]);
         return {assignment_id:i.assignment,title:i.title,student_id:a.accountId,items:r.rows,bundle:await mixedProgress(db,tenant,i.assignment,a.accountId)};
       });
     if(p[4]==="activity"&&p.length===5&&method==="GET")

@@ -229,6 +229,25 @@ try {
       if(deniedCapability.mixed_homework_enabled!==false)throw Error("Student creation capability unexpectedly enabled");
       const scalar=(query:string)=>run(L,["-X","-At","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-c",query]);
       const mixed={title:"Mixed test",sentence_set_id:material.set_id,sentence_ids:ids,words:["book"],rights_confirmed:true,end_date:day(4)};
+      const draft={title:"Reusable test material",sentences:["Hello there."],rights_confirmed:true};
+      const drafts=(await Promise.all([api(teacher,"POST",[...base,"materials-idempotent"],draft),api(teacher,"POST",[...base,"materials-idempotent"],draft)])).map(r=>ok(r,200,"Concurrent exact material upload"));
+      if(drafts[0].set_id!==drafts[1].set_id||drafts.filter(r=>r.reused).length!==1)throw Error("Duplicate materials were saved");
+      const draftCatalog=ok(await api(teacher,"GET",[...base,"catalog"]),200,"Read reused material");
+      const draftIds=draftCatalog.items.filter((r:{sentence_set_id:string})=>r.sentence_set_id===drafts[0].set_id).map((r:{id:string})=>r.id);
+      if(draftIds.length!==1)throw Error("Reused material content incorrect");
+      const publication={...mixed,title:"Exact publication retry",sentence_set_id:drafts[0].set_id,sentence_ids:draftIds};
+      const publications=(await Promise.all([api(teacher,"POST",[...base,"mixed-assignments-idempotent"],publication),api(teacher,"POST",[...base,"mixed-assignments-idempotent"],publication),api(teacher,"POST",[...base,"mixed-assignments-idempotent"],publication)])).map(r=>ok(r,200,"Concurrent same mixed publication"));
+      if(new Set(publications.map(r=>r.assignment_id)).size!==1||publications.filter(r=>r.replayed).length!==2||publications.filter(r=>typeof r.share_url==="string").length!==1)throw Error("Publication retry duplicated assignment or rotated token");
+      const firstPublish=publications.find(r=>r.share_url)!;
+      const duplicate=ok(await api(teacher,"POST",[...base,"mixed-assignments-idempotent"],publication),200,"Cross session exact publication lookup");
+      if(!duplicate.replayed||duplicate.share_url!==null||duplicate.assignment_id!==firstPublish.assignment_id)throw Error("Wrong duplicate receipt");
+      const firstShare=["tenants",second.tenant_id,"a",firstPublish.share_url.split("/").pop()];
+      ok(await api(student,"GET",firstShare),200,"Original link still valid after retries");
+      const changed=ok(await api(teacher,"POST",[...base,"mixed-assignments-idempotent"],{...publication,end_date:day(5)}),200,"Different explicit date is independent");
+      if(changed.assignment_id===firstPublish.assignment_id)throw Error("Different deadline was collapsed");
+      ok(await api(students[1],"POST",[...base,"mixed-assignments-idempotent"],publication),403,"Unauthorized retry denied");
+      console.log("PUBLICATION_DEDUP_CONCURRENT_E2E_PASS");
+
       ok(await api(student,"POST",[...base,"mixed-assignments"],mixed),403,"Reject student mixed publication");
       ok(await api(teacher,"POST",[...base,"mixed-assignments"],{...mixed,words:["book","Book"]}),400,"Reject duplicate word");
       ok(await api(teacher,"POST",[...base,"mixed-assignments"],{...mixed,rights_confirmed:false}),400,"Reject unconfirmed rights");
@@ -256,6 +275,8 @@ try {
       const detail=ok(await api(student,"GET",["student","tenants",second.tenant_id,"assignments",bundle.assignment_id,"items"]),200,"Mixed historical content");
       if(detail.vocabulary.length!==1||detail.vocabulary[0].sentence!=="book")throw Error("Missing vocabulary detail");
       ok(await api(student,"GET",[...mixedTeacher,"report"]),403,"Student cannot access teacher report");
+      const untouched=ok(await api(student,"GET",mixedShare),200,"Unpractised sentence resume state");
+      if(untouched.items[0].completed!==false)throw Error("Unpractised item marked complete");
       const initial=ok(await api(student,"GET",[...mixedShare,"bundle"]),200,"Read mixed task progress");
       if(initial.total!==2||initial.done!==0||initial.submitted||initial.ready_to_submit)throw Error("Incorrect initial mixed progress");
       ok(await api(student,"POST",[...mixedShare,"submit"],{}),409,"Reject incomplete mixed task");
@@ -280,6 +301,9 @@ try {
             if(halfway.done!==1||halfway.ready_to_submit||halfway.submitted)throw Error("Wrong halfway progress");
           }
         }
+        const resumedSentence=ok(await api(student,"GET",mixedShare),200,"Resume sentence from authoritative score");
+        const resumedWord=ok(await api(student,"GET",mixedWord),200,"Resume word from authoritative score");
+        if(resumedSentence.items[0].completed!==true||resumedWord.items[0].completed!==true)throw Error("Resume flags incorrect");
         const ready=ok(await api(student,"GET",[...mixedShare,"bundle"]),200,"All mixed components scored");
         if(!ready.ready_to_submit||ready.submitted||ready.done!==2)throw Error("Incorrect mixed completion");
         process.env.SOCTHINK_MIXED_HOMEWORK_CREATE="0";

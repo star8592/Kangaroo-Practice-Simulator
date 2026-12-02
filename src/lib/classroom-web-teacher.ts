@@ -1,3 +1,4 @@
+import {publicationId,lockPublication} from "./classroom-publication";
 import {words as validateWordTargets} from "./classroom-web-words";
 import {mixedPair,lockMixedLifecycle,mixedCreationEnabled} from "./classroom-mixed";
 import {classroomDeadline} from "./classroom-deadline";
@@ -390,7 +391,7 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
         name,verified_enrollment_unchanged:true};
     });
   }
-  if(p[4]==="materials"&&p.length===5&&method==="POST"){
+  if((p[4]==="materials"||p[4]==="materials-idempotent")&&p.length===5&&method==="POST"){
     const body=await jsonBody(req,90000);
     const title=txt(body.title,160,2);
     if(body.rights_confirmed!==true)
@@ -403,11 +404,21 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
       throw new ClassroomFailure(400,"导入内容有重复句子，请先去重");
     return tx({tenant,account:a.accountId},async db=>{
       await teacher(db,a,tenant,cl);
+      const reuse=p[4]==="materials-idempotent";
+      const set=reuse?publicationId("material",[tenant,a.accountId,title,sentences]):crypto.randomUUID();
+      if(reuse){
+        await lockPublication(db,tenant,set);
+        const prior=await db.query("SELECT id,title FROM accent.sentence_sets WHERE tenant_id=$1 AND id=$2 AND owner_id=$3 AND content_status='approved'",[tenant,set,a.accountId]);
+        if(prior.rows.length){
+          const content=await db.query("SELECT english_text FROM accent.sentence_items WHERE tenant_id=$1 AND set_id=$2 ORDER BY ordinal",[tenant,set]);
+          if(prior.rows[0].title!==title||JSON.stringify(content.rows.map(x=>x.english_text))!==JSON.stringify(sentences))throw new ClassroomFailure(409,"已保存教材发生变化，请修改教材名称后重新导入");
+          return {saved:true,set_id:set,title,count:sentences.length,reused:true};
+        }
+      }
       const count=await db.query(
         "SELECT count(*)::int AS n FROM accent.sentence_sets WHERE tenant_id=$1 AND owner_id=$2",
         [tenant,a.accountId]);
       if(count.rows[0]?.n>=100)throw new ClassroomFailure(409,"当前教师素材集已达到上限，请先整理已有素材");
-      const set=crypto.randomUUID();
       await db.query(["INSERT INTO accent.sentence_sets",
         "(tenant_id,id,owner_id,title,visibility,rights_holder,license_ref,permission_scope,content_status)",
         "VALUES($1,$2,$3,$4,'classroom','Teacher-provided classroom material',",
@@ -470,11 +481,11 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
     });
     await prepareClassroomReferences(targets);return {ready:true,count:targets.length};
   }
-  if((p[4]==="assignments"||p[4]==="mixed-assignments")&&p.length===5&&method==="POST"){
+  if(["assignments","mixed-assignments","assignments-idempotent","mixed-assignments-idempotent"].includes(p[4])&&p.length===5&&method==="POST"){
     const body=await jsonBody(req);
     const title=txt(body.title,160,2),setId=id(body.sentence_set_id as string);
     const due=classroomDeadline(body);
-    const mixed=p[4]==="mixed-assignments";
+    const mixed=p[4].startsWith("mixed-assignments");
     if(mixed&&!mixedCreationEnabled())throw new ClassroomFailure(503,"混合作业暂未开放新建，已有作业可正常练习");
     if(mixed&&body.rights_confirmed!==true)throw new ClassroomFailure(400,"请确认教材可用于本班教学");
     if(!mixed&&body.words!==undefined)throw new ClassroomFailure(400,"请使用混合作业发布接口");
@@ -498,11 +509,31 @@ export async function teacherHandler(req:NextRequest,p:string[],a:Actor):Promise
       if(r.rows.length!==sentenceIds.length)throw new ClassroomFailure(400,"练习内容不在已审核素材中");
       return sentenceIds.map(sid=>r.rows.find(x=>x.id===sid)!.english_text);
     });
+    const dedup=p[4].endsWith("-idempotent");
+    if(dedup&&typeof body.end_date!=="string")throw new ClassroomFailure(400,"请明确设置作业截止日期");
+    const assignment=dedup?publicationId("assignment",[tenant,a.accountId,cl,title,body.end_date,targets,speakerLabels,wordTargets]):crypto.randomUUID();
+    // A replay never rotates or reconstructs the existing group token.
+    // The authenticated teacher may explicitly renew it using the existing
+    // workflow, which clearly warns that earlier links will be revoked.
+    async function previous(db:PoolClient){
+      if(!dedup)return null;
+      const r=await db.query("SELECT id,title,lifecycle,due_at FROM accent.class_assignments WHERE tenant_id=$1 AND id=$2 AND class_id=$3 AND assigned_by=$4",[tenant,assignment,cl,a.accountId]);
+      if(!r.rows.length)return null;
+      const pair=await mixedPair(db,tenant,assignment);
+      if(Boolean(pair)!==mixed)throw new ClassroomFailure(409,"已发布作业结构不同，请先核对历史作业");
+      return {kind:mixed?"mixed":"sentence",assignment_id:assignment,class_id:cl,title:r.rows[0].title,sentence_count:sentenceIds.length,word_count:wordTargets.length,due_at:r.rows[0].due_at,lifecycle:r.rows[0].lifecycle,share_url:null,replayed:true};
+    }
+    if(dedup){
+      const replay=await tx({tenant,account:a.accountId},async db=>{await teacher(db,a,tenant,cl);return previous(db)});
+      if(replay)return replay;
+    }
     await prepareClassroomReferences(targets);
     for(let offset=0;offset<wordTargets.length;offset+=5)await prepareClassroomReferences(wordTargets.slice(offset,offset+5),"word");
-    const assignment=crypto.randomUUID(),raw=newShareToken();
+    const raw=newShareToken();
     return tx({tenant,account:a.accountId},async db=>{
       await teacher(db,a,tenant,cl);
+      if(dedup){await lockPublication(db,tenant,assignment);const replay=await previous(db);if(replay)return replay;}
+
       const r=await db.query<{id:string;english_text:string}>(["SELECT i.id,i.english_text FROM accent.sentence_items i",
         "JOIN accent.sentence_sets s ON s.tenant_id=i.tenant_id AND s.id=i.set_id",
         "WHERE i.tenant_id=$1 AND i.set_id=$2 AND i.id=ANY($3::uuid[])",
