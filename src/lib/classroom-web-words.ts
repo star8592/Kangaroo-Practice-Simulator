@@ -21,7 +21,7 @@ export function validWordTarget(value:unknown):string {
   throw new ClassroomFailure(400,"请只填写英文单词或不超过4词的英文短语");
  return word;
 }
-function words(value:unknown):string[]{
+export function words(value:unknown):string[]{
  if(!Array.isArray(value)||value.length<1||value.length>40)
   throw new ClassroomFailure(400,"一次请选择1—40个单词或短语");
  const approved=value.map(validWordTarget);
