@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "mode": "synthetic",
+  "planRequest": {
+    "schemaVersion": 1,
+    "today": "2028-02-28",
+    "examDate": "2028-03-01",
+    "dailyMinutes": [
+      10,
+      20
+    ],
+    "profile": {
+      "id": "synthetic",
+      "version": "1",
+      "sourceRef": "fixture",
+      "subjects": [
+        {
+          "id": "math",
+          "maxPoints": 120,
+          "minimumPoints": 0
+        }
+      ]
+    },
+    "candidates": [
+      {
+        "id": "base",
+        "subject": "math",
+        "group": "g",
+        "minutes": 10,
+        "benefit": 2,
+        "prerequisites": []
+      },
+      {
+        "id": "advanced",
+        "subject": "math",
+        "group": "g",
+        "minutes": 20,
+        "benefit": 9,
+        "prerequisites": [
+          "base"
+        ]
+      }
+    ],
+    "verifiedCompletedTaskIds": [],
+    "subjectFloors": {},
+    "groupCaps": {
+      "g": 20
+    }
+  },
+  "reviewedTasks": [
+    {
+      "taskId": "base",
+      "sourceRef": "synthetic-fixture",
+      "evidenceRef": "synthetic-baseline",
+      "reviewStatus": "approved",
+      "reason": "示例：先补前置知识",
+      "activity": "示例：教师核对独立答题"
+    },
+    {
+      "taskId": "advanced",
+      "sourceRef": "synthetic-fixture",
+      "evidenceRef": "synthetic-baseline",
+      "reviewStatus": "approved",
+      "reason": "示例：先补前置知识",
+      "activity": "示例：教师核对独立答题"
+    }
+  ]
+}
