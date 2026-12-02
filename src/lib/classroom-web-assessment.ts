@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import {manualSubmission,lockHomeworkStudent,lockHomeworkAssignment,readHomeworkProgress} from "./classroom-submission";
 import path from "node:path";
 import {mkdir,readFile,writeFile,unlink} from "node:fs/promises";
 import {NextRequest} from "next/server";
@@ -88,7 +89,8 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
         const x=existing.rows[0],r=await db.query(["SELECT status FROM accent.assignment_receipts",
           "WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3"].join(" "),
           [tenant,invitation.assignment,a.accountId]);
-        return {duplicate:true,attempt_id:x.attempt_id,score:x.result_json?.score,
+        const progress=await readHomeworkProgress(db,'sentence',tenant,invitation.assignment,a.accountId);
+        return {duplicate:true,attempt_id:x.attempt_id,score:x.result_json?.score,ready_to_submit:progress.total>0&&progress.done===progress.total,
           assessment:x.result_json,submitted:["submitted","completed"].includes(r.rows[0]?.status),student_id:a.accountId};
       }
       const count=await db.query(["SELECT count(*)::int AS n FROM accent.assignment_attempt_links",
@@ -97,6 +99,7 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
       if(count.rows[0].n>=40)throw new ClassroomFailure(429,"练习次数过多，请稍后再试");
       const result=await scoreClassroomAudio(sentenceRow.rows[0].english_text,bytes,mime,true);
       const timing=readSpeechTiming(result.speech_timing);
+      await lockHomeworkStudent(db,'sentence',tenant,invitation.assignment,a.accountId);
       const attempt=crypto.randomUUID(),session=crypto.randomUUID();
       const saved=await saveClassroomRecording(tenant,attempt,mime,bytes);
       try{
@@ -112,30 +115,27 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           [tenant,attempt,String(result.engine||"OpenPronounce").slice(0,120),
             String(result.engine_version||"unspecified").slice(0,120),result.score,JSON.stringify(result)]);
         await db.query(["INSERT INTO accent.assignment_attempt_links",
-          "(tenant_id,assignment_id,sentence_id,student_id,attempt_id,client_request_id)",
-          "VALUES($1,$2,$3,$4,$5,$6)"].join(" "),
+          "(tenant_id,assignment_id,sentence_id,student_id,attempt_id,client_request_id,linked_at)",
+          "VALUES($1,$2,$3,$4,$5,$6,clock_timestamp())"].join(" "),
           [tenant,invitation.assignment,sentence,a.accountId,attempt,requestId]);
         await db.query(["INSERT INTO accent.assignment_receipts",
           "(tenant_id,assignment_id,student_id,status,claimed_at)",
           "VALUES($1,$2,$3,'in_progress',now())",
           "ON CONFLICT(tenant_id,assignment_id,student_id) DO NOTHING"].join(" "),
           [tenant,invitation.assignment,a.accountId]);
-        const progress=await db.query(["SELECT",
-          "(SELECT count(*)::int FROM accent.class_assignment_items",
-          "WHERE tenant_id=$1 AND assignment_id=$2) AS required,",
-          "(SELECT count(DISTINCT sentence_id)::int FROM accent.assignment_attempt_links",
-          "WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3) AS done"].join(" "),
-          [tenant,invitation.assignment,a.accountId]);
-        const complete=progress.rows[0].required>0&&progress.rows[0].done>=progress.rows[0].required;
-        if(complete){
+        const progress=await readHomeworkProgress(db,'sentence',tenant,invitation.assignment,a.accountId);
+        const complete=progress.total>0&&progress.done===progress.total;
+        if(complete&&!manualSubmission(req.headers)){
+          await lockHomeworkAssignment(db,'sentence',tenant,invitation.assignment);
           await db.query(["UPDATE accent.assignment_receipts",
-            "SET status='submitted',submitted_at=COALESCE(submitted_at,now()),updated_at=now()",
+            "SET status='submitted',submitted_at=COALESCE(submitted_at,clock_timestamp()),updated_at=now()",
             "WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3",
             "AND status='in_progress'"].join(" "),
             [tenant,invitation.assignment,a.accountId]);
         }
+        const state=await db.query("SELECT submitted_at FROM accent.assignment_receipts WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3",[tenant,invitation.assignment,a.accountId]);
         return {duplicate:false,attempt_id:attempt,score:result.score,
-          assessment:result,submitted:complete,student_id:a.accountId};
+          assessment:result,submitted:Boolean(state.rows[0]?.submitted_at),ready_to_submit:complete,student_id:a.accountId};
       }catch(e){
         await unlink(path.join(classroomRecordingRoot(),saved)).catch(()=>undefined);
         throw e;
