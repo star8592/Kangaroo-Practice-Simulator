@@ -16,5 +16,7 @@
 ## Run
 
 ```bash
-python3 agent.py scan
+python3 agent.py scan --root /path/to/authorized/competition-materials
 ```
+
+Search roots can also be set in a local configuration file (`--config FILE`) or the `COMPETITION_SEARCH_ROOTS` JSON-array environment variable. Precedence: explicit `--root`, environment, config. Relative config paths resolve relative to the configuration file. Missing or unreadable roots fail explicitly; no whole-home or machine-specific default scan. Existing operators should move their approved roots into local config/environment before upgrading. Results contain actual existing paths only.
