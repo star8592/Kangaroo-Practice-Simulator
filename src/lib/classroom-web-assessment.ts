@@ -4,7 +4,7 @@ import {manualSubmission,lockHomeworkStudent,lockHomeworkAssignment,readHomework
 import path from "node:path";
 import {mkdir,readFile,writeFile,unlink} from "node:fs/promises";
 import {NextRequest} from "next/server";
-import {buildTeacherReview,buildWeakWordCandidates,readSpeechTiming,buildClassWordSummary} from "./classroom-teacher-review";
+import {buildTeacherReview,buildWeakWordCandidates,readSpeechTiming,buildClassWordSummary,buildTeachingFocusEvidence} from "./classroom-teacher-review";
 import {
   type Actor,ClassroomFailure,teacher,enrolled,invite,
   tx,id,jsonBody,classForAssignment
@@ -225,7 +225,16 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           "JOIN accent.sentence_items s ON s.tenant_id=l.tenant_id AND s.id=l.sentence_id",
           "WHERE l.tenant_id=$1 AND a.class_id=$2 AND l.student_id=$3 AND l.linked_at>now()-interval '90 days'",
           "ORDER BY l.assignment_id,l.sentence_id,l.linked_at DESC,l.attempt_id DESC) recent ORDER BY linked_at DESC LIMIT 300"].join(" "),[tenant,cl,student]);
-        return {...buildTeacherReview(required.rows[0].n,evidence.rows),weak_word_candidates:buildWeakWordCandidates(recent.rows),weak_word_window_days:90,weak_word_context_limit:300};
+        const focus=await db.query(["SELECT * FROM (SELECT DISTINCT ON (f.attempt_id,f.word_position) f.attempt_id,f.word_position,s.english_text AS sentence,f.created_at,",
+          "jsonb_build_object('differences',p.result_json->'differences') AS result_json",
+          "FROM accent.assignment_teacher_feedback f JOIN accent.assignment_attempt_links l",
+          "ON l.tenant_id=f.tenant_id AND l.assignment_id=f.assignment_id AND l.student_id=f.student_id AND l.attempt_id=f.attempt_id",
+          "JOIN accent.sentence_items s ON s.tenant_id=l.tenant_id AND s.id=l.sentence_id",
+          "LEFT JOIN accent.pronunciation_assessments p ON p.tenant_id=l.tenant_id AND p.attempt_id=l.attempt_id",
+          "WHERE f.tenant_id=$1 AND f.assignment_id=$2 AND f.student_id=$3 AND f.teacher_id=$4 AND f.word_position IS NOT NULL",
+          "ORDER BY f.attempt_id,f.word_position,f.created_at DESC,f.id DESC) recent_focus ORDER BY created_at DESC,attempt_id,word_position LIMIT 301"].join(" "),[tenant,assignment,student,a.accountId]);
+        return {...buildTeacherReview(required.rows[0].n,evidence.rows),weak_word_candidates:buildWeakWordCandidates(recent.rows),weak_word_window_days:90,weak_word_context_limit:300,
+          teaching_focus_evidence:buildTeachingFocusEvidence(focus.rows.slice(0,300)),teaching_focus_context_limit:300,teaching_focus_truncated:focus.rows.length>300};
       });
     }
     if(p[4]==="feedback-audio"&&p.length===6&&req.method==="GET"){
@@ -274,11 +283,15 @@ export async function assessmentHandler(req:NextRequest,p:string[],a:Actor):
           "WHERE r.tenant_id=$1 AND r.assignment_id=$2 AND r.student_id=$4"].join(" "),
           [tenant,assignment,cl,student]);
         if(!ok.rows.length)throw new ClassroomFailure(403,"该学生不属于本作业");
+        if(position!==null&&!attempt)throw new ClassroomFailure(400,"请先选择需要点评的录音");
         if(attempt){
-          const linked=await db.query(["SELECT 1 FROM accent.assignment_attempt_links",
-            "WHERE tenant_id=$1 AND assignment_id=$2 AND student_id=$3 AND attempt_id=$4"].join(" "),
+          const linked=await db.query(["SELECT s.english_text AS sentence FROM accent.assignment_attempt_links l",
+            "JOIN accent.sentence_items s ON s.tenant_id=l.tenant_id AND s.id=l.sentence_id",
+            "WHERE l.tenant_id=$1 AND l.assignment_id=$2 AND l.student_id=$3 AND l.attempt_id=$4"].join(" "),
             [tenant,assignment,student,attempt]);
           if(!linked.rows.length)throw new ClassroomFailure(403,"录音不属于该学生");
+          const tokens=String(linked.rows[0].sentence).match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g)||[];
+          if(position!==null&&position>=tokens.length)throw new ClassroomFailure(400,"点评单词不属于该录音的原句");
         }
         const feedbackId=crypto.randomUUID();
         await db.query(["INSERT INTO accent.assignment_teacher_feedback",

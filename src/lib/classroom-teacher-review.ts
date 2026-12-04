@@ -13,12 +13,14 @@ export function buildTeacherReview(required:number,rows:Row[]){
  const items=rows.map(r=>{
   const result=obj(r.result_json),diff=obj(result.differences);
   const errors=Array.isArray(diff.errors)?diff.errors.map(obj):[];
-  const words=[...new Set([...errors.map(e=>safe(e.word)),...(Array.isArray(diff.words_with_errors)?diff.words_with_errors.map(w=>safe(w)):[])].filter(Boolean))].slice(0,15);
+  const reference=new Set((r.sentence.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g)||[]).map(w=>w.toLowerCase().replace(/’/g,"'")));
+  const belongs=(word:string)=>reference.has(word.toLowerCase().replace(/’/g,"'"));
+  const words=[...new Set([...errors.map(e=>safe(e.word)),...(Array.isArray(diff.words_with_errors)?diff.words_with_errors.map(w=>safe(w)):[])].filter(belongs))].slice(0,15);
   const wer=rate(diff.word_error_rate),per=rate(diff.phoneme_error_rate);
   const transcript=safe(result.transcribe,350)||null;
   const phoneme_evidence=errors.flatMap(e=>{
    const word=safe(e.word);
-   if(!word||!Array.isArray(e.phones))return [];
+   if(!belongs(word)||!Array.isArray(e.phones))return [];
    const phones=e.phones.map(obj).map(p=>({expected:safe(p.expected,24)||null,heard:safe(p.heard,24)||null,confidence:typeof p.confidence==="number"&&p.confidence>=0&&p.confidence<=1?p.confidence:null})).filter(p=>p.expected||p.heard).slice(0,12);
    return phones.length?[{word,phones}]:[];
   }).slice(0,15);
@@ -84,4 +86,31 @@ export function buildWordRetestEvidence(rows:Array<{student_id:string;word:strin
   const latest=g[0],first=g[g.length-1];
   return {student_id:latest.student_id,word:latest.word,engine:latest.engine,model_version:latest.model_version,attempt_count:g.length,first_score:first.score,latest_score:latest.score,delta:Math.round((latest.score-first.score)*10)/10,first_attempt_id:first.attempt_id,latest_attempt_id:latest.attempt_id};
  }).slice(0,40);
+}
+
+// Teaching focus is a weak operational signal, NOT a positive/negative pronunciation label.
+// No comment content, audio, or implied consent is collected or exported.
+export function buildTeachingFocusEvidence(rows:Array<{attempt_id:string;word_position:number|null;sentence:string;result_json:unknown}>){
+ const seen=new Set<string>(),words=new Map<string,{word:string;focused_positions:number;model_also_suggested:number;model_not_suggested:number;model_evidence_unavailable:number;model_word_match_position_unresolved:number}>();
+ for(const row of rows){
+  if(row.word_position==null||!Number.isInteger(row.word_position)||row.word_position<0)continue;
+  const tokens=row.sentence.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g)||[];
+  const token=tokens[row.word_position];
+  if(!token)continue;
+  const key=JSON.stringify([row.attempt_id,row.word_position]);if(seen.has(key))continue;seen.add(key);
+  const word=token.toLowerCase().replace(/’/g,"'");
+  const diff=obj(obj(row.result_json).differences);
+  const value=words.get(word)||{word,focused_positions:0,model_also_suggested:0,model_not_suggested:0,model_evidence_unavailable:0,model_word_match_position_unresolved:0};
+  value.focused_positions++;
+  if(!Array.isArray(diff.errors)&&!Array.isArray(diff.words_with_errors))value.model_evidence_unavailable++;
+  else{
+   const raw=[...(Array.isArray(diff.errors)?diff.errors.map(e=>obj(e).word):[]),...(Array.isArray(diff.words_with_errors)?diff.words_with_errors:[])];
+   if(raw.some(v=>safe(v).toLowerCase().replace(/’/g,"'")===word)){
+    if(tokens.filter(t=>t.toLowerCase().replace(/’/g,"'")===word).length>1)value.model_word_match_position_unresolved++;
+    else value.model_also_suggested++;
+   }else value.model_not_suggested++;
+  }
+  words.set(word,value);
+ }
+ return {basis:"teacher_selected_teaching_focus" as const,ground_truth:false,targets:seen.size,words:[...words.values()].sort((a,b)=>b.focused_positions-a.focused_positions||a.word.localeCompare(b.word)).slice(0,20)};
 }
