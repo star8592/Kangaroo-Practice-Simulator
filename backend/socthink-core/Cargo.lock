@@ -376,14 +376,74 @@ dependencies = [
 ]
 
 [[package]]
+name = "socthink-diagnosis"
+version = "0.1.0"
+source = "git+https://github.com/star8592/SocthinkLearningEngine.git?rev=c854c21f073f9348950ff83bb145bafc344e448f#c854c21f073f9348950ff83bb145bafc344e448f"
+
+[[package]]
+name = "socthink-engine"
+version = "0.1.0"
+source = "git+https://github.com/star8592/SocthinkLearningEngine.git?rev=c854c21f073f9348950ff83bb145bafc344e448f#c854c21f073f9348950ff83bb145bafc344e448f"
+dependencies = [
+ "socthink-diagnosis",
+ "socthink-evaluation",
+ "socthink-exam-profile",
+ "socthink-knowledge",
+ "socthink-learner-model",
+ "socthink-optimization",
+ "socthink-strategy",
+ "socthink-teaching",
+]
+
+[[package]]
+name = "socthink-evaluation"
+version = "0.1.0"
+source = "git+https://github.com/star8592/SocthinkLearningEngine.git?rev=c854c21f073f9348950ff83bb145bafc344e448f#c854c21f073f9348950ff83bb145bafc344e448f"
+
+[[package]]
+name = "socthink-exam-profile"
+version = "0.1.0"
+source = "git+https://github.com/star8592/SocthinkLearningEngine.git?rev=c854c21f073f9348950ff83bb145bafc344e448f#c854c21f073f9348950ff83bb145bafc344e448f"
+
+[[package]]
+name = "socthink-knowledge"
+version = "0.1.0"
+source = "git+https://github.com/star8592/SocthinkLearningEngine.git?rev=c854c21f073f9348950ff83bb145bafc344e448f#c854c21f073f9348950ff83bb145bafc344e448f"
+
+[[package]]
+name = "socthink-learner-model"
+version = "0.1.0"
+source = "git+https://github.com/star8592/SocthinkLearningEngine.git?rev=c854c21f073f9348950ff83bb145bafc344e448f#c854c21f073f9348950ff83bb145bafc344e448f"
+
+[[package]]
+name = "socthink-optimization"
+version = "0.1.0"
+source = "git+https://github.com/star8592/SocthinkLearningEngine.git?rev=c854c21f073f9348950ff83bb145bafc344e448f#c854c21f073f9348950ff83bb145bafc344e448f"
+
+[[package]]
 name = "socthink-rust-core"
 version = "0.1.0"
 dependencies = [
  "axum",
  "serde",
  "serde_json",
+ "socthink-engine",
  "tokio",
 ]
+
+[[package]]
+name = "socthink-strategy"
+version = "0.1.0"
+source = "git+https://github.com/star8592/SocthinkLearningEngine.git?rev=c854c21f073f9348950ff83bb145bafc344e448f#c854c21f073f9348950ff83bb145bafc344e448f"
+dependencies = [
+ "socthink-exam-profile",
+ "socthink-optimization",
+]
+
+[[package]]
+name = "socthink-teaching"
+version = "0.1.0"
+source = "git+https://github.com/star8592/SocthinkLearningEngine.git?rev=c854c21f073f9348950ff83bb145bafc344e448f#c854c21f073f9348950ff83bb145bafc344e448f"
 
 [[package]]
 name = "syn"
