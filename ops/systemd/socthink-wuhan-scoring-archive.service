@@ -1,0 +1,53 @@
+[Unit]
+Description=SOC THINK Wuhan private scoring report archive
+After=postgresql@18-main.service
+Requires=postgresql@18-main.service
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/opt/socthink-wuhan-scoring/current
+EnvironmentFile=/etc/socthink/wuhan-scoring/archive.env
+ExecStartPre=/usr/bin/test -r /opt/socthink-math/private/users/parents.json
+ExecStartPre=/usr/bin/test -r /etc/socthink/wuhan-scoring/archive-db-url
+ExecStartPre=/usr/bin/test -r /etc/socthink/wuhan-scoring/archive.key
+ExecStart=/opt/socthink-wuhan-scoring/current/wuhan_archive_api
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=20s
+TimeoutStopSec=10s
+KillMode=control-group
+UMask=0077
+LimitNOFILE=256
+TasksMax=32
+MemoryMax=256M
+MemorySwapMax=0
+CPUQuota=50%
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+InaccessiblePaths=/etc/shadow /etc/gshadow /etc/ssh /var/lib/postgresql
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/8
+IPAddressAllow=::1/128
+
+[Install]
+WantedBy=multi-user.target
