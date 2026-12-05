@@ -139,7 +139,7 @@ export default function ClassroomAdminClient({ initialSubject, ownerBound, owner
   return <div className={styles.stack}>
     <section className={styles.panel}>
       <h2>英语跟读 · 实际任课授权</h2>
-      <p>英语发音教师优先使用平台统一模块授权，即可创建本人班级。这里保留历史课堂单独审批记录。请从<a href="/admin/users">统一用户列表</a>选择微信账号，或按昵称搜索后核对账号尾号。</p>
+      <p>英语发音教师优先使用平台统一模块授权，即可创建本人班级。这里保留历史课堂单独审批记录。请从<a href="/admin/users">统一用户列表</a>选择微信账号，或按昵称搜索后核对账号尾号。已获授权的教师可在此进入真实工作台进行只读排障，不会改变教师登录状态或教学数据。</p>
       {siteOwner?<>
         <form className={styles.form} onSubmit={e=>{e.preventDefault();void findExistingWechatUsers();}}>
           <label>搜索微信用户昵称（至少 2 个字）
@@ -152,6 +152,7 @@ export default function ClassroomAdminClient({ initialSubject, ownerBound, owner
         {searchDone && !candidates.length && <p>没有找到符合条件的已验证微信账号，请从用户列表重新核对。</p>}
         <div className={styles.list}>{candidates.map(c=><div className={styles.teacher} key={c.account_id}>
           <div><strong>{c.name}</strong><p>账号尾号 {c.account_id.slice(-8)} · {c.teacher_status==="approved"?"英语任课已开通":"英语任课未开通"}</p></div>
+          {c.teacher_status==="approved"&&<a href={"/english/pronunciation/app/admin/teacher-preview/"+encodeURIComponent(c.account_id)}>查看教师工作台</a>}
           {c.authorization_source==="platform"
             ? <a href="/admin/platform-authorizations">修改平台教师授权</a>
             : <button type="button" disabled={busy}
@@ -177,6 +178,7 @@ export default function ClassroomAdminClient({ initialSubject, ownerBound, owner
             ? <p>暂无教师申请。</p>
             : <div className={styles.list}>{teachers.map(t=><div className={styles.teacher} key={t.account_id}>
                 <div><strong>{t.name}</strong><p>状态：{t.status==="pending"?"待审批":t.status==="approved"?"已批准":"已撤销"}</p></div>
+                {t.status==="approved"&&<a href={"/english/pronunciation/app/admin/teacher-preview/"+encodeURIComponent(t.account_id)}>查看教师工作台</a>}
                 <button type="button" disabled={busy} onClick={()=>void decision(t,t.status!=="approved")}>
                   {t.status==="approved"?"移除教师（撤销权限）":t.status==="revoked"?"恢复教师资格":"批准为教师"}
                 </button>
