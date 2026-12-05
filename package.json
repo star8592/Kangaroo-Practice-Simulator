@@ -154,7 +154,8 @@
     "test:rust-grade-parity": "tsx scripts/test_rust_grade_parity.ts",
     "test:rust-grade-real-stock": "tsx scripts/test_rust_grade_real_stock_parity.ts",
     "test:rust-grade-boundary": "node scripts/test_rust_grade_boundary.mjs",
-    "test:frontend-governance": "node scripts/test_platform_frontend_governance.mjs"
+    "test:frontend-governance": "node scripts/test_platform_frontend_governance.mjs",
+    "test:admin-teacher-preview": "tsx scripts/test_admin_teacher_preview.ts"
   },
   "dependencies": {
     "next": "16.4.3",

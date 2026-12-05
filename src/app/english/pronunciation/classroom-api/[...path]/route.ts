@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
-import {ClassroomFailure,actor,tx,writeOrigin} from "@/lib/classroom-web-core";
+import {ClassroomFailure,actor,admin,actorForClassroomRequest,resolveAdminTeacherPreviewTarget,tx,writeOrigin} from "@/lib/classroom-web-core";
 import {teacherHandler,assignmentTeacherHandler} from "@/lib/classroom-web-teacher";
 import {studentHandler} from "@/lib/classroom-web-student";
 import {wordHomeworkHandler} from "@/lib/classroom-web-words";
@@ -31,15 +31,31 @@ async function handle(req:NextRequest,context:Context):Promise<Response>{
     if(req.method!=="POST"&&req.method!=="GET")
       throw new ClassroomFailure(405,"不支持的请求方法");
     const user=actor(req);
-    if(path.length===1&&path[0]==="me"&&req.method==="GET"){
-      return NextResponse.json({account_id:user.accountId,is_admin:user.admin},{headers});
+    if(path.length===3&&path[0]==="admin"&&path[1]==="teacher-preview"&&path[2]==="start"&&req.method==="GET"){
+      admin(user);
+      const accountId=req.nextUrl.searchParams.get("account_id");
+      if(!accountId)throw new ClassroomFailure(400,"请选择要查看的教师");
+      const target=await resolveAdminTeacherPreviewTarget(user,accountId);
+      await tx({tenant:target.tenantId,account:user.accountId,isAdmin:true},async db=>{
+        await db.query([
+          "INSERT INTO accent.audit_events",
+          "(tenant_id,actor_id,action,resource_kind,resource_id,details)",
+          "VALUES($1,$2,'admin_teacher_workspace_viewed','teacher_workspace',$3,",
+          "jsonb_build_object('admin_account_id',$4::text,'admin_name',$5::text,'target_teacher_account_id',$6::text,'target_teacher_name',$7::text,'access_mode','read_only'))"
+        ].join(" "),[target.tenantId,null,target.classId,user.accountId,user.name,target.actor.accountId,target.actor.name]);
+      });
+      return NextResponse.json({teacher_name:target.actor.name,class_name:target.className,read_only:true},{headers});
     }
-    const result=await teacherHandler(req,path,user) ??
-      await assignmentTeacherHandler(req,path,user) ??
-      await studentHandler(req,path,user) ??
-      await assessmentHandler(req,path,user) ??
-      await wordHomeworkHandler(req,path,user) ??
-      await teacherBookHandler(req,path,user);
+    const requestActor=await actorForClassroomRequest(req,user);
+    if(path.length===1&&path[0]==="me"&&req.method==="GET"){
+      return NextResponse.json({account_id:requestActor.accountId,is_admin:requestActor.admin,admin_preview:requestActor.accountId!==user.accountId},{headers});
+    }
+    const result=await teacherHandler(req,path,requestActor) ??
+      await assignmentTeacherHandler(req,path,requestActor) ??
+      await studentHandler(req,path,requestActor) ??
+      await assessmentHandler(req,path,requestActor) ??
+      await wordHomeworkHandler(req,path,requestActor) ??
+      await teacherBookHandler(req,path,requestActor);
     if(result===undefined)throw new ClassroomFailure(404,"课堂接口不存在");
     if(result instanceof Response)return result;
     return NextResponse.json(result,{headers});

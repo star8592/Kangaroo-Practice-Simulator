@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import {Pool,type PoolClient} from "pg";
 import {NextRequest} from "next/server";
-import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
+import {PARENT_SESSION_COOKIE,parentFromSessionToken,listWechatParentCandidates} from "@/lib/parent-auth";
 import {isSiteOwner} from "@/lib/site-owner";
 import {activePlatformGrants} from "@/lib/platform-grants";
 
@@ -60,6 +60,47 @@ export function actor(req:NextRequest):Actor{
 }
 export function admin(a:Actor):void{
   if(!a.admin)throw new ClassroomFailure(403,"请使用已绑定的主站管理员微信身份");
+}
+
+export type AdminTeacherPreviewTarget={actor:Actor;tenantId:string;classId:string;className:string};
+/** Resolve a target teacher from authoritative classroom membership, never from browser-supplied identity fields. */
+export async function resolveAdminTeacherPreviewTarget(
+  adminActor:Actor,targetAccountId:string
+):Promise<AdminTeacherPreviewTarget>{
+  admin(adminActor);
+  const target=id(targetAccountId);
+  // Resolve the account through the verified main-site WeChat directory. This
+  // avoids broadening classroom RLS or reading another account row.
+  const parent=listWechatParentCandidates().find(x=>learnerId(x.id)===target);
+  if(!parent)throw new ClassroomFailure(404,"未找到已验证的教师微信账号");
+  const masterId=parent.id,tenant=workspaceId(masterId,"tenant");
+  const record=await tx({tenant,account:adminActor.accountId,isAdmin:true},async db=>{
+    const r=await db.query([
+      "SELECT c.tenant_id,c.id AS class_id,c.title AS class_name,m.display_name",
+      "FROM accent.classes c",
+      "JOIN accent.memberships m ON m.tenant_id=c.tenant_id AND m.account_id=c.lead_teacher_id",
+      "WHERE c.tenant_id=$1 AND c.lead_teacher_id=$2",
+      "AND m.account_id=$2 AND m.role='teacher' AND m.state='active'",
+      "ORDER BY c.created_at,c.id LIMIT 1"
+    ].join(" "),[tenant,target]);
+    if(!r.rows.length)throw new ClassroomFailure(404,"未找到该教师的有效教学工作台");
+    const row=r.rows[0] as {tenant_id:string;class_id:string;class_name:string;display_name:string};
+    if(row.tenant_id!==tenant)throw new ClassroomFailure(403,"教师教学空间与主站身份不匹配");
+    return {tenantId:row.tenant_id,classId:row.class_id,className:row.class_name,name:row.display_name||parent.name||"教师"};
+  });
+  const targetActor:Actor={masterId,accountId:target,name:record.name,admin:false};
+  await tx({tenant,account:target},async db=>approved(db,targetActor));
+  return {actor:targetActor,tenantId:record.tenantId,classId:record.classId,className:record.className};
+}
+
+/** A preview identity is read-only even if a caller manually crafts an API request. */
+export async function actorForClassroomRequest(req:NextRequest,current:Actor):Promise<Actor>{
+  const ids=req.nextUrl.searchParams.getAll("teacher_preview_account_id");
+  if(!ids.length)return current;
+  if(ids.length!==1||!ids[0])throw new ClassroomFailure(400,"教师查看身份参数无效");
+  admin(current);
+  if(req.method!=="GET")throw new ClassroomFailure(403,"管理员查看模式仅允许读取，不能修改教师数据");
+  return (await resolveAdminTeacherPreviewTarget(current,ids[0])).actor;
 }
 export function writeOrigin(req:NextRequest):void{
   const origin=req.headers.get("origin"),host=req.headers.get("host");
