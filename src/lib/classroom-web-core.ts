@@ -62,7 +62,7 @@ export function admin(a:Actor):void{
   if(!a.admin)throw new ClassroomFailure(403,"请使用已绑定的主站管理员微信身份");
 }
 
-export type AdminTeacherPreviewTarget={actor:Actor;tenantId:string;classId:string;className:string};
+export type AdminTeacherPreviewTarget={actor:Actor;tenantId:string;classId:string|null;className:string|null};
 /** Resolve a target teacher from authoritative classroom membership, never from browser-supplied identity fields. */
 export async function resolveAdminTeacherPreviewTarget(
   adminActor:Actor,targetAccountId:string
@@ -74,22 +74,25 @@ export async function resolveAdminTeacherPreviewTarget(
   const parent=listWechatParentCandidates().find(x=>learnerId(x.id)===target);
   if(!parent)throw new ClassroomFailure(404,"未找到已验证的教师微信账号");
   const masterId=parent.id,tenant=workspaceId(masterId,"tenant");
+  const targetActor:Actor={masterId,accountId:target,name:parent.name||"教师",admin:false};
   const record=await tx({tenant,account:adminActor.accountId,isAdmin:true},async db=>{
+    const workspace=await db.query("SELECT 1 FROM accent.tenants WHERE id=$1",[tenant]);
+    if(!workspace.rows.length)throw new ClassroomFailure(404,"该教师尚未建立课堂工作空间");
+    // Authorization is the main-site teacher grant (or the legacy approved
+    // teacher request). An existing workspace with no current classes is still viewable.
+    await approved(db,targetActor);
     const r=await db.query([
-      "SELECT c.tenant_id,c.id AS class_id,c.title AS class_name,m.display_name",
+      "SELECT c.id AS class_id,c.title AS class_name,m.display_name",
       "FROM accent.classes c",
       "JOIN accent.memberships m ON m.tenant_id=c.tenant_id AND m.account_id=c.lead_teacher_id",
       "WHERE c.tenant_id=$1 AND c.lead_teacher_id=$2",
-      "AND m.account_id=$2 AND m.role='teacher' AND m.state='active'",
+      "AND m.role='teacher' AND m.state='active'",
       "ORDER BY c.created_at,c.id LIMIT 1"
     ].join(" "),[tenant,target]);
-    if(!r.rows.length)throw new ClassroomFailure(404,"未找到该教师的有效教学工作台");
-    const row=r.rows[0] as {tenant_id:string;class_id:string;class_name:string;display_name:string};
-    if(row.tenant_id!==tenant)throw new ClassroomFailure(403,"教师教学空间与主站身份不匹配");
-    return {tenantId:row.tenant_id,classId:row.class_id,className:row.class_name,name:row.display_name||parent.name||"教师"};
+    const row=r.rows[0] as {class_id:string;class_name:string;display_name:string}|undefined;
+    return {tenantId:tenant,classId:row?.class_id||null,className:row?.class_name||null,name:row?.display_name||parent.name||"教师"};
   });
-  const targetActor:Actor={masterId,accountId:target,name:record.name,admin:false};
-  await tx({tenant,account:target},async db=>approved(db,targetActor));
+  targetActor.name=record.name;
   return {actor:targetActor,tenantId:record.tenantId,classId:record.classId,className:record.className};
 }
 

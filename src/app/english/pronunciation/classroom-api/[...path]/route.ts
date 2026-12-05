@@ -44,7 +44,7 @@ async function handle(req:NextRequest,context:Context):Promise<Response>{
           "jsonb_build_object('admin_account_id',$4::text,'admin_name',$5::text,'target_teacher_account_id',$6::text,'target_teacher_name',$7::text,'access_mode','read_only'))"
         ].join(" "),[target.tenantId,null,target.classId,user.accountId,user.name,target.actor.accountId,target.actor.name]);
       });
-      return NextResponse.json({teacher_name:target.actor.name,class_name:target.className,read_only:true},{headers});
+      return NextResponse.json({teacher_name:target.actor.name,class_name:target.className,has_class:Boolean(target.classId),read_only:true},{headers});
     }
     const requestActor=await actorForClassroomRequest(req,user);
     if(path.length===1&&path[0]==="me"&&req.method==="GET"){
