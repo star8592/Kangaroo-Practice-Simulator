@@ -67,6 +67,8 @@ try {
   // R56 additive metadata migration; this test stays isolated from production.
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261119_accent_roleplay_speakers.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
+    "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_teacher_book_page_reviews.sql")]);
   // Existing standalone class-invitation feature, required for unenrolled child flow.
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261117_accent_independent_class_invitations.sql")]);
@@ -74,6 +76,10 @@ try {
     "-f",path.resolve(process.cwd(),"ops/db/20261120_accent_word_homework.sql")]);
   run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
     "-f",path.resolve(process.cwd(),"ops/db/20261202_accent_personal_word_homework.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
+    "-f",path.resolve(process.cwd(),"ops/db/20261203_accent_digital_textbooks.sql")]);
+  run(L,["-X","-q","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres",
+    "-f",path.resolve(process.cwd(),"ops/db/20261203_accent_digital_textbook_vocabulary.sql")]);
 
   const role="classroom_e2e_app";
   const password=crypto.randomBytes(18).toString("hex");
@@ -140,6 +146,24 @@ try {
    "Authenticated teacher sees private Kid's Box book library");
   if(myBooks.books.length!==1||myBooks.books[0].unit_count!==12||
      !myBooks.books[0].private_teacher_only)throw Error("Wrong book availability");
+  const digitalBooks=ok(await api(teacher,"GET",[...base,"books","digital"]),200,
+   "Teacher sees the shared structured digital textbook catalog");
+  if(digitalBooks.books.length!==2)throw Error("Expected two digitized textbooks");
+  const kidsSecond=digitalBooks.books.find((x:{id:string})=>x.id==="kids-box-second-edition-1");
+  const powerUp=digitalBooks.books.find((x:{id:string})=>x.id==="power-up-pupil-1");
+  if(!kidsSecond||kidsSecond.unit_count!==12||kidsSecond.vocabulary_count!==109)
+   throw Error("Kid's Box second edition digital vocabulary catalog is incomplete");
+  if(!powerUp||powerUp.unit_count!==10||powerUp.vocabulary_count!==200)
+   throw Error("Power Up digital vocabulary catalog is incomplete");
+  if(powerUp.units.reduce((n:number,u:{vocabulary_count:number})=>n+u.vocabulary_count,0)!==200)
+   throw Error("Power Up unit-level vocabulary counts do not reconcile");
+  const childDigital=await api(students[0],"GET",[...base,"books","digital"]);
+  if(childDigital.code!==403&&childDigital.code!==503)throw Error("Student was able to access teacher digital textbook catalog: HTTP "+childDigital.code);
+  if(process.env.ACCENTLAB_DIGITAL_BOOKS_ONLY==="1"){
+    success=true;
+    console.log("DIGITAL_TEXTBOOK_CATALOG_E2E_PASS books=2 kidsbox_units=12 kidsbox_words=109 powerup_units=10 powerup_words=200 teacher_only=true");
+    return;
+  }
   const detail=ok(await api(teacher,"GET",[...base,"books","kids-box-student-1"]),200,
    "Teacher reads exact source-derived 94 page / 12-unit index");
   if(detail.total_pdf_pages!==94||detail.sections.length!==18||

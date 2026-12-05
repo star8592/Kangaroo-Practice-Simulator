@@ -127,6 +127,37 @@ export async function teacherBookHandler(req:NextRequest,p:string[],a:Actor):
  const tenant=id(p[1]),cl=id(p[3]);
  return tx({tenant,account:a.accountId},async db=>{
   await teacher(db,a,tenant,cl);
+  if(p.length===6&&p[5]==="digital"&&req.method==="GET"){
+   const [books,units,items]=await Promise.all([
+    db.query("SELECT id,title,edition,level,source_pages,status FROM accent.digital_textbooks ORDER BY title,id"),
+    db.query("SELECT book_id,unit_number,title,source_start,source_end FROM accent.digital_textbook_units ORDER BY book_id,unit_number"),
+    db.query("SELECT book_id,unit_number,item_key,source_page,payload,provenance,review_status FROM accent.digital_textbook_items WHERE kind='vocabulary' ORDER BY book_id,unit_number,source_page,item_key"),
+   ]);
+   const itemGroups=new Map<string,typeof items.rows>();
+   for(const item of items.rows){
+    const key=String(item.book_id)+":"+String(item.unit_number);
+    const group=itemGroups.get(key)||[];group.push(item);itemGroups.set(key,group);
+   }
+   const unitGroups=new Map<string,Array<Record<string,unknown>>>();
+   for(const unit of units.rows){
+    const key=String(unit.book_id),unitKey=key+":"+String(unit.unit_number);
+    const vocabulary=(itemGroups.get(unitKey)||[]).map(item=>({
+     id:String(item.item_key),text:String(item.payload?.text||""),
+     source_page:Number(item.source_page),provenance:String(item.provenance),
+     review_status:String(item.review_status),
+    }));
+    const group=unitGroups.get(key)||[];
+    group.push({...unit,vocabulary,vocabulary_count:vocabulary.length});
+    unitGroups.set(key,group);
+   }
+   return {books:books.rows.map(book=>{
+    const bookUnits=unitGroups.get(String(book.id))||[];
+    return {...book,unit_count:bookUnits.length,
+     vocabulary_count:bookUnits.reduce((sum,unit)=>sum+Number(unit.vocabulary_count||0),0),
+     content_status:book.status==="published"?"published":book.status==="verified"?"verified":"draft",
+     units:bookUnits};
+   })};
+  }
   const book=await manifest();
   const overview={id:BOOK_ID,title:book.title,total_pdf_pages:book.source_pdf_pages,
     source_type:"scanned_pdf",unit_count:12,section_count:18,
