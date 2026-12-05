@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.socthink.assistant",
+      "sha256_cert_fingerprints": [
+        "37:80:FA:4A:26:60:02:1C:C7:73:64:54:49:4E:52:8C:6A:E1:19:F3:60:61:6D:57:1F:A4:A4:57:73:04:E9:1E"
+      ]
+    }
+  }
+]
