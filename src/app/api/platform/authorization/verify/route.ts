@@ -5,13 +5,14 @@
  */
 import {NextRequest} from "next/server";
 import {answer} from "@/lib/platform-api";
-import {PARENT_SESSION_COOKIE,parentFromSessionToken,authenticateOrCreateWechatParent,createParentSessionToken} from "@/lib/parent-auth";
+import {PARENT_SESSION_COOKIE,parentFromSessionToken,authenticateOrCreateWechatParent,createParentSessionToken,platformTeacherAccountById} from "@/lib/parent-auth";
 import {wechatAndroidConfigured,wechatAndroidUserInfo} from "@/lib/wechat-parent-auth";
 import {backendKeyMatches,englishSsoSubject,isEnglishSsoProduct} from "@/lib/english-sso-ticket";
 import {activePlatformGrants,enrollAiTeacherPersonalWorkspace} from "@/lib/platform-grants";
 import {verifyNativeTeacherSession,issueNativeTeacherCode,exchangeNativeTeacherSession,revokeNativeTeacherSession,issueWechatNativeAttempt,consumeWechatNativeAttempt,recordTeacherLoginConsent} from "@/lib/ai-teacher-native-code";
 import {backendAuthorized,decision} from "@/lib/ai-teacher-authorization";
 
+import {teacherEmailEnabled,normalizeTeacherEmail,beginTeacherEmail,consumeTeacherEmail,resolveVerifiedTeacherEmail} from "@/lib/ai-teacher-email-login";
 import {TEACHER_LOGIN_CONSENT_VERSION} from "@/lib/ai-teacher-login-policy";
 
 export const dynamic="force-dynamic";
@@ -46,10 +47,10 @@ export async function POST(req:NextRequest){
  if(req.headers.has("origin")||
     req.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json")
   return answer({code:"SERVER_ONLY"},403);
- const raw=await boundedBody(req,512);
+ const raw=await boundedBody(req,1024);
  if(raw===null)return answer({code:"BAD_REQUEST"},400);
- let product:unknown;let action:unknown;let nativeSession:unknown;let challenge:unknown;let state:unknown;let code:unknown;let verifier:unknown;let consentVersion:unknown;let consentAccepted:unknown;
- try{const body=JSON.parse(raw) as {product?:unknown;action?:unknown;native_session?:unknown;challenge?:unknown;state?:unknown;code?:unknown;verifier?:unknown;consent_version?:unknown;consent_accepted?:unknown};product=body.product;action=body.action;nativeSession=body.native_session;challenge=body.challenge;state=body.state;code=body.code;verifier=body.verifier;consentVersion=body.consent_version;consentAccepted=body.consent_accepted}
+ let product:unknown;let action:unknown;let nativeSession:unknown;let challenge:unknown;let state:unknown;let code:unknown;let verifier:unknown;let consentVersion:unknown;let consentAccepted:unknown;let email:unknown;
+ try{const body=JSON.parse(raw) as {product?:unknown;action?:unknown;native_session?:unknown;challenge?:unknown;state?:unknown;code?:unknown;verifier?:unknown;consent_version?:unknown;consent_accepted?:unknown;email?:unknown};product=body.product;action=body.action;nativeSession=body.native_session;challenge=body.challenge;state=body.state;code=body.code;verifier=body.verifier;consentVersion=body.consent_version;consentAccepted=body.consent_accepted;email=body.email}
  catch{return answer({code:"BAD_REQUEST"},400)}
  // Default verification remains read-only. Explicit opt-in enrollment is separate from verification.
  if(product==="ai-teacher"){
@@ -59,6 +60,31 @@ export async function POST(req:NextRequest){
   const supplied=req.headers.get("authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1]||"";
   if(!backendAuthorized(backend,supplied))return answer({code:"UNAUTHORIZED_BACKEND"},401);
   if(!key||key===backend)return answer({code:"AUTH_UNAVAILABLE"},503);
+  if(action==="native-email-issue"||action==="native-email-exchange"){
+   if(!teacherEmailEnabled())return answer({code:"EMAIL_AUTH_UNAVAILABLE"},503);
+   const normalized=normalizeTeacherEmail(email);
+   if(req.headers.has("cookie")||!normalized||typeof state!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(state))return answer({code:"BAD_REQUEST"},400);
+   try{
+    if(action==="native-email-issue"){
+     if(typeof challenge!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(challenge)||consentVersion!==TEACHER_LOGIN_CONSENT_VERSION||consentAccepted!==true)return answer({code:"TEACHER_CONSENT_REQUIRED"},400);
+     return await beginTeacherEmail(normalized,state,challenge,consentVersion)?answer({ok:true,expires_in:600,resend_after:60}):answer({code:"EMAIL_RATE_LIMIT"},429);
+    }
+    if(typeof code!=="string"||!/^\d{6}$/.test(code)||typeof verifier!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(verifier))return answer({code:"BAD_REQUEST"},400);
+    const attempt=await consumeTeacherEmail(normalized,state,verifier,code);
+    if(!attempt)return answer({code:"EMAIL_CODE_INVALID"},401);
+    const user=await resolveVerifiedTeacherEmail(normalized,process.env.SOCTHINK_AI_TEACHER_SELF_REGISTER==="1");
+    await recordTeacherLoginConsent(user.id,attempt);
+    if(!await teacherAccess(user.id,key,true))return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
+    const ticket=await issueNativeTeacherCode(createParentSessionToken(user.id),attempt.challenge,state);
+    const result=ticket?await exchangeNativeTeacherSession(ticket.code,verifier,state):null;
+    return result?answer(result):answer({code:"NATIVE_CODE_INVALID"},401);
+   }catch(error){
+    const reason=error instanceof Error?error.message:"";
+    if(reason==="EMAIL_REGISTRATION_DISABLED")return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
+    if(reason==="EMAIL_ACCOUNT_CONFLICT")return answer({code:"EMAIL_ACCOUNT_CONFLICT"},409);
+    return answer({code:"EMAIL_AUTH_UNAVAILABLE"},503);
+   }
+  }
   if(action==="native-wechat-issue"){
    if(process.env.SOCTHINK_AI_TEACHER_NATIVE_ENABLED!=="1"||!wechatAndroidConfigured())return answer({code:"WECHAT_ANDROID_NOT_CONFIGURED"},503);
    if(req.headers.has("cookie")||typeof state!=="string"||typeof challenge!=="string"||
@@ -119,7 +145,7 @@ export async function POST(req:NextRequest){
   }
   if(nativeSession!==undefined)return answer({code:"BAD_REQUEST"},400);
   const user=parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
-  if(!user?.active||!(user.wechatId||user.wechatOpenId))return answer({code:"WECHAT_SESSION_EXPIRED"},401);
+  if(!user?.active||!platformTeacherAccountById(user.id))return answer({code:"ACCOUNT_SESSION_EXPIRED"},401);
   if(action==="native-issue"){
    if(process.env.SOCTHINK_AI_TEACHER_NATIVE_ENABLED!=="1")return answer({code:"AUTH_UNAVAILABLE"},503);
    if(typeof challenge!=="string"||typeof state!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(challenge)||!/^[A-Za-z0-9_-]{43}$/.test(state))return answer({code:"BAD_REQUEST"},400);

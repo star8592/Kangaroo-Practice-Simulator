@@ -227,3 +227,29 @@ export function setWechatDisplayName(subject:string, raw:unknown):PublicParent{
  saveParents(people);
  return pub(user);
 }
+
+/** Only call after server-side proof of possession of the exact email address.
+ * Existing verified email maps to the same central identity. Unverified email
+ * and inactive/ambiguous records are never automatically claimed or merged.
+ */
+export function authenticateVerifiedTeacherEmail(email0:string,allowCreate:boolean){
+ const email=normalizeEmail(email0);
+ if(!validEmail(email))throw new Error("EMAIL_IDENTITY_INVALID");
+ const rows=loadParents(),matches=rows.filter(x=>x.email===email);
+ if(matches.length>1)throw new Error("EMAIL_ACCOUNT_CONFLICT");
+ let u=matches[0];
+ if(u&&(!u.active||!u.emailVerifiedAt))throw new Error("EMAIL_ACCOUNT_CONFLICT");
+ if(!u){
+  if(!allowCreate)throw new Error("EMAIL_REGISTRATION_DISABLED");
+  const now=Date.now();
+  u={id:"par_"+crypto.randomBytes(9).toString("hex"),email,name:"教师",emailVerifiedAt:now,
+   termsAcceptedAt:0,guardianConfirmedAt:0,createdAt:now,active:true,role:"parent",sessionVersion:1};
+  rows.push(u);
+ }
+ u.lastLoginAt=Date.now();saveParents(rows);return pub(u);
+}
+export function platformTeacherAccountById(subject:string):PublicParent|null{
+ if(!/^par_[a-f0-9]{18}$/.test(subject))return null;
+ const u=loadParents().find(p=>p.id===subject&&p.active&&(p.wechatId||p.wechatOpenId||(p.email&&p.emailVerifiedAt)));
+ return u?pub(u):null;
+}

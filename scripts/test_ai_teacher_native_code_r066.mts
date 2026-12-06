@@ -99,7 +99,7 @@ try{
  const androidVerifier=random(),androidState=random();
  const androidChallenge=crypto.createHash("sha256").update(androidVerifier).digest("base64url");
  const nativeBody={product:"ai-teacher",action:"native-wechat-exchange",code:"android-auth-code-fixture-0001",verifier:androidVerifier,state:androidState};
- const beginBody={product:"ai-teacher",action:"native-wechat-issue",state:androidState,challenge:androidChallenge,consent_version:"teacher-20261206-v1",consent_accepted:true};
+ const beginBody={product:"ai-teacher",action:"native-wechat-issue",state:androidState,challenge:androidChallenge,consent_version:"teacher-20261206-v2",consent_accepted:true};
  const nativeRequest=(body:unknown=nativeBody,contentType="application/json")=>new NextRequest("http://127.0.0.1/api/platform/authorization/verify",{
    method:"POST",
    headers:{authorization:"Bearer "+process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY,"content-type":contentType},
@@ -149,7 +149,7 @@ try{
    assert.equal(linked[0].id,user.id);
    assert.equal(linked[0].wechatAndroidOpenId,"fixture-r066-android");
    const consentRows=(await db.query("SELECT account_id,consent_version,accepted_at<=verified_at AS ordered FROM platform.ai_teacher_login_consent")).rows;
-   assert.deepEqual(consentRows,[{account_id:user.id,consent_version:"teacher-20261206-v1",ordered:true}]);
+   assert.deepEqual(consentRows,[{account_id:user.id,consent_version:"teacher-20261206-v2",ordered:true}]);
    console.log("PASS explicit teacher consent required, verified identity bound receipt, server timestamps, one receipt under concurrent redemption");
 
    const missingConfig=process.env.WECHAT_ANDROID_APPID;
@@ -189,6 +189,42 @@ try{
  assert.equal(authenticateOrCreateWechatParent(newIdentity,{allowCreate:false}).id,nativeOnly.id);
  assert.equal(JSON.parse(fs.readFileSync(file,"utf8")).find((x:{id:string})=>x.id===nativeOnly.id).guardianConfirmedAt,0);
  console.log("PASS native-only identity does not fabricate guardian consent, disabled registration is read-only, identity alone grants no product rights, personal teacher only");
+ // Synthetic outbox only, never deliver actual messages or use live accounts.
+ process.env.AUTH_EMAIL_PROVIDER="outbox";
+ process.env.SOCTHINK_AI_TEACHER_EMAIL_ENABLED="1";
+ process.env.SOCTHINK_AI_TEACHER_EMAIL_CODE_KEY="fixture-email-key-"+ "q".repeat(48);
+ process.env.SOCTHINK_AI_TEACHER_SELF_REGISTER="1";
+ delete process.env.WECHAT_ANDROID_APPID;
+ delete process.env.WECHAT_ANDROID_SECRET;
+ const email="teacher-fixture@example.test",es=random(),ev=random();
+ const ec=crypto.createHash("sha256").update(ev).digest("base64url");
+ const eb={product:"ai-teacher",action:"native-email-issue",email,state:es,challenge:ec,consent_version:"teacher-20261206-v2",consent_accepted:true};
+ const er=(body:unknown)=>new NextRequest("http://127.0.0.1/api/platform/authorization/verify",{method:"POST",headers:{authorization:"Bearer "+process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY,"content-type":"application/json"},body:JSON.stringify(body)});
+ assert.equal((await POST(er({...eb,consent_accepted:false}))).status,400);
+ assert.equal((await POST(er(eb))).status,200);
+ assert.equal((await POST(er(eb))).status,429);
+ const mail=JSON.parse(fs.readFileSync(path.join(data,"email-outbox.jsonl"),"utf8").trim().split("\n").at(-1)!);
+ assert.equal(mail.to,email);assert.equal(mail.kind,"teacher-login");assert.match(mail.code,/^\d{6}$/);
+ const exb={product:"ai-teacher",action:"native-email-exchange",email,state:es,verifier:ev,code:mail.code};
+ assert.equal((await POST(er({...exb,verifier:random()}))).status,401);
+ assert.equal((await POST(er({...exb,code:mail.code==="000000"?"111111":"000000"}))).status,401);
+ const emailReplies=await Promise.all(Array.from({length:12},()=>POST(er(exb))));
+ assert.equal(emailReplies.filter(r=>r.status===200).length,1);
+ assert.equal(emailReplies.filter(r=>r.status===401).length,11);
+ const emailSession=await emailReplies.find(r=>r.status===200)!.json();
+ assert.deepEqual(await verify(emailSession.session),emailSession.principal);
+ const emailRows=JSON.parse(fs.readFileSync(file,"utf8")).filter((x:{email?:string})=>x.email===email);
+ assert.equal(emailRows.length,1);assert.equal(emailRows[0].guardianConfirmedAt,0);assert(!emailRows[0].wechatId);
+ assert.equal((await db.query("SELECT count(*)::int AS n FROM platform.ai_teacher_login_consent WHERE account_id=$1",[emailRows[0].id])).rows[0].n,1);
+ await logout(emailSession.session);assert.equal(await verify(emailSession.session),null);
+ await db.query("UPDATE platform.ai_teacher_email_send_limits SET last_sent_at=now()-interval '61 seconds'");
+ const es2=random(),ev2=random(),ec2=crypto.createHash("sha256").update(ev2).digest("base64url");
+ assert.equal((await POST(er({...eb,state:es2,challenge:ec2}))).status,200);
+ const mail2=JSON.parse(fs.readFileSync(path.join(data,"email-outbox.jsonl"),"utf8").trim().split("\n").at(-1)!);
+ const ex2={...exb,state:es2,verifier:ev2,code:mail2.code};
+ for(let i=0;i<5;i++)assert.equal((await POST(er({...ex2,code:mail2.code==="000000"?"111111":"000000"}))).status,401);
+ assert.equal((await POST(er(ex2))).status,401);
+ console.log("PASS email-only login without WeChat config, consent, send cooldown, wrong verifier, wrong OTP, concurrent single use, same central identity, logout and five-attempt lockout");
  const revoked=await issue(freshSession,challenge,state);assert(revoked);
  await db.query("UPDATE platform.role_grants SET state='revoked',revoked_at=now() WHERE subject=$1",[user.id]);
  assert.equal(await redeem(revoked.code,verifier,state),null);

@@ -1,7 +1,7 @@
 /** Central-only native teacher code exchange; not an HTTP handler or session issuer. */
 import crypto from "node:crypto";
 import {platformPool,activePlatformGrants} from "./platform-grants";
-import {parentFromSessionToken,activeParentSessionVersion,platformWechatAccountById} from "./parent-auth";
+import {parentFromSessionToken,activeParentSessionVersion,platformTeacherAccountById} from "./parent-auth";
 import {decision} from "./ai-teacher-authorization";
 import {TEACHER_LOGIN_CONSENT_VERSION} from "./ai-teacher-login-policy";
 const token=/^[A-Za-z0-9_-]{43}$/;
@@ -18,7 +18,7 @@ export async function issueNativeTeacherCode(session:string,challenge:string,sta
  const key=configured();
  if(!token.test(challenge)||!token.test(state))return null;
  const u=parentFromSessionToken(session);
- if(!u?.active||!(u.wechatId||u.wechatOpenId))return null;
+ if(!u?.active||!platformTeacherAccountById(u.id))return null;
  if(!decision(u.id,await activePlatformGrants(u.id),key))return null;
  const code=crypto.randomBytes(32).toString("base64url");
  const db=platformPool();
@@ -32,7 +32,7 @@ export async function redeemNativeTeacherCode(code:string,verifier:string,state:
  if(!token.test(code)||!verifierPattern.test(verifier)||!token.test(state))return null;
  const q=await platformPool().query<{account_id:string;session_version:number}>("DELETE FROM platform.ai_teacher_native_codes WHERE code_digest=$1 AND challenge=$2 AND state=$3 AND expires_at>now() RETURNING account_id,session_version",[digest(code),pkce(verifier),state]);
  const row=q.rows[0];
- if(!row||activeParentSessionVersion(row.account_id)!==row.session_version||!platformWechatAccountById(row.account_id))return null;
+ if(!row||activeParentSessionVersion(row.account_id)!==row.session_version||!platformTeacherAccountById(row.account_id))return null;
  const principal=decision(row.account_id,await activePlatformGrants(row.account_id),key);
  if(!principal||activeParentSessionVersion(row.account_id)!==row.session_version)return null;
  // The session issuer must bind this version and revalidate on every use.
@@ -55,7 +55,7 @@ export async function verifyNativeTeacherSession(session:string){
  if(!token.test(session))return null;
  const q=await platformPool().query<{account_id:string;session_version:number}>("SELECT account_id,session_version FROM platform.ai_teacher_native_sessions WHERE token_digest=$1 AND expires_at>now()",[digest(session)]);
  const r=q.rows[0];
- if(!r||activeParentSessionVersion(r.account_id)!==r.session_version||!platformWechatAccountById(r.account_id))return null;
+ if(!r||activeParentSessionVersion(r.account_id)!==r.session_version||!platformTeacherAccountById(r.account_id))return null;
  const principal=decision(r.account_id,await activePlatformGrants(r.account_id),key);
  if(activeParentSessionVersion(r.account_id)!==r.session_version)return null;
  return principal;
