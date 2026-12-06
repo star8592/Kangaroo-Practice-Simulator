@@ -18,7 +18,11 @@ function mac(value:string){
 export function normalizeTeacherEmail(value:unknown):string|null{
  if(typeof value!=="string")return null;
  const email=value.trim().toLowerCase();
- return validEmail(email)&&/^[!-~]+$/.test(email)?email:null;
+ const parts=email.split("@");
+ if(parts.length!==2)return null;
+ const [local,domain]=parts;
+ if(!validEmail(email)||local.length>64||!local||local.startsWith(".")||local.endsWith(".")||local.includes("..")||! /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local)||!domain.includes(".")||!domain.split(".").every(x=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x)))return null;
+ return email;
 }
 export async function beginTeacherEmail(email:string,state:string,challenge:string,version:string){
  if(!teacherEmailEnabled()||!token.test(state)||!token.test(challenge)||version!==TEACHER_LOGIN_CONSENT_VERSION||normalizeTeacherEmail(email)!==email)throw new Error("EMAIL_AUTH_UNAVAILABLE");
@@ -30,6 +34,8 @@ export async function beginTeacherEmail(email:string,state:string,challenge:stri
   await c.query("SELECT pg_advisory_xact_lock(471662020)");
   await c.query("DELETE FROM platform.ai_teacher_email_challenges WHERE expires_at<=now()");
   await c.query("DELETE FROM platform.ai_teacher_email_send_limits WHERE window_started_at<=now()-interval '1 hour'");
+  const globalBudget=await c.query<{n:number}>("SELECT coalesce(sum(sends),0)::int AS n FROM platform.ai_teacher_email_send_limits");
+  if(globalBudget.rows[0].n>=300){await c.query("ROLLBACK");return false}
   const budget=await c.query("INSERT INTO platform.ai_teacher_email_send_limits(email_digest,window_started_at,last_sent_at,sends) SELECT $1,now(),now(),1 WHERE (SELECT count(*) FROM platform.ai_teacher_email_send_limits)<10000 ON CONFLICT(email_digest) DO UPDATE SET last_sent_at=now(),sends=platform.ai_teacher_email_send_limits.sends+1 WHERE platform.ai_teacher_email_send_limits.last_sent_at<=now()-interval '60 seconds' AND platform.ai_teacher_email_send_limits.sends<5 RETURNING email_digest",[e]);
   if(!budget.rowCount){await c.query("ROLLBACK");return false}
   await c.query("INSERT INTO platform.ai_teacher_email_challenges(email_digest,state_digest,challenge,code_mac,consent_version,issued_at,expires_at) VALUES($1,$2,$3,$4,$5,now(),now()+interval '10 minutes') ON CONFLICT(email_digest) DO UPDATE SET state_digest=EXCLUDED.state_digest,challenge=EXCLUDED.challenge,code_mac=EXCLUDED.code_mac,consent_version=EXCLUDED.consent_version,issued_at=EXCLUDED.issued_at,expires_at=EXCLUDED.expires_at,attempts=0,consumed=false",[e,s,challenge,hash,version]);
