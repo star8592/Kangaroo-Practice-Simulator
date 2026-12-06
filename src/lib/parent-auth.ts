@@ -81,7 +81,7 @@ export function authenticateParent(email0:string,password:string){
 export function authenticateOrCreateWechatParent(input:{
  wechatId:string;openId?:string;unionId?:string;
  oauthMode?:"website"|"official_account"|"android_app";name?:string;avatarUrl?:string;
-}){
+},options:{allowCreate?:boolean}={}){
  const rows=loadParents();
  const wechatId=input.wechatId.trim(),openId=input.openId?.trim(),unionId=input.unionId?.trim();
  const mode=input.oauthMode;
@@ -123,6 +123,7 @@ export function authenticateOrCreateWechatParent(input:{
  if(unionId&&matched.some(x=>x.wechatUnionId&&x.wechatUnionId!==unionId))
    throw new Error("WECHAT_UNIONID_MISMATCH");
  if(!u){
+   if(options.allowCreate===false)throw new Error("WECHAT_ACCOUNT_REGISTRATION_DISABLED");
    u={id:"par_"+crypto.randomBytes(9).toString("hex"),
      name:verifiedNickname||"微信用户",
      wechatId:unionId||wechatId,wechatOpenId:openId,
@@ -131,7 +132,9 @@ export function authenticateOrCreateWechatParent(input:{
      wechatOfficialOpenId:mode==="official_account"?openId:undefined,
      wechatAndroidOpenId:mode==="android_app"?openId:undefined,
      wechatAvatarUrl:input.avatarUrl?.trim()||undefined,
-     termsAcceptedAt:Date.now(),guardianConfirmedAt:Date.now(),
+     // A native teacher identity is not proof of guardian status or parent terms consent.
+     // Preserve the legacy website/official-account behavior for existing products.
+     termsAcceptedAt:mode==="android_app"?0:Date.now(),guardianConfirmedAt:mode==="android_app"?0:Date.now(),
      createdAt:Date.now(),lastLoginAt:Date.now(),
      active:true,role:"parent",sessionVersion:1};
    rows.push(u);

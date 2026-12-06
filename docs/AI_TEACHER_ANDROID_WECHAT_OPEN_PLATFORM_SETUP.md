@@ -53,3 +53,6 @@ The backend rejects native login if the Android AppID/secret are missing, if Uni
 
 ### Native attempt protocol
 Before starting OpenSDK, Android sends state and SHA-256 verifier challenge to the teacher backend. The central service registers a five-minute PostgreSQL attempt. Exchange supplies code, state and verifier; atomic deletion must succeed before contacting WeChat. Wrong verifier, unregistered/expired state, and replay fail without provider calls. A failed provider call requires a new attempt. This application-side binding is not provider-side PKCE. Public endpoints still require deployment-level rate limiting.
+
+### Teacher registration and consent
+Android-created identities have zero/unrecorded parent-terms and guardian-confirmation timestamps; linking an existing account preserves its existing consent fields. With self-registration disabled, unknown Android identities are rejected before an account row is written. Central identity alone confers no teacher access. Product self-enrollment is still gated by the existing explicit feature flag and grants only the personal teacher role. Keep that flag off in production until the actual teacher terms/privacy acceptance UI and receipt are verified; this change does not implement or infer consent.

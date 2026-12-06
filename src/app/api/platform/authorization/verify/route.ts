@@ -76,7 +76,7 @@ export async function POST(req:NextRequest){
     const registeredChallenge=await consumeWechatNativeAttempt(state,verifier);
     if(!registeredChallenge)return answer({code:"NATIVE_ATTEMPT_INVALID"},401);
     const identity=await wechatAndroidUserInfo(code);
-    const user=authenticateOrCreateWechatParent(identity);
+    const user=authenticateOrCreateWechatParent(identity,{allowCreate:process.env.SOCTHINK_AI_TEACHER_SELF_REGISTER==="1"});
     if(!user.active||!(user.wechatId||user.wechatOpenId))return answer({code:"WECHAT_SESSION_EXPIRED"},401);
     if(!await teacherAccess(user.id,key,true))return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
     const parentSession=createParentSessionToken(user.id);
@@ -86,6 +86,7 @@ export async function POST(req:NextRequest){
     return result?answer(result):answer({code:"NATIVE_CODE_INVALID"},401);
    }catch(error){
     const reason=error instanceof Error?error.message:"";
+    if(reason==="WECHAT_ACCOUNT_REGISTRATION_DISABLED")return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
     if(reason==="WECHAT_CODE_INVALID")return answer({code:"WECHAT_CODE_INVALID"},401);
     if(reason==="WECHAT_UNIONID_REQUIRED")return answer({code:"WECHAT_UNIONID_REQUIRED"},409);
     if(reason==="WECHAT_CROSS_APP_ACCOUNT_CONFLICT"||reason==="WECHAT_UNIONID_MISMATCH"||reason==="WECHAT_OPENID_MISMATCH")

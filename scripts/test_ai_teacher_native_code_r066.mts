@@ -167,6 +167,21 @@ try{
    globalThis.fetch=originalFetch;
  }
 
+ // Native-only teacher identity must not fabricate parent consent or guardian status.
+ const newIdentity={wechatId:"fixture-native-only",unionId:"fixture-native-only",openId:"fixture-native-only-app",oauthMode:"android_app" as const,name:"新教师"};
+ const beforeNativeOnly=fs.readFileSync(file,"utf8");
+ assert.throws(()=>authenticateOrCreateWechatParent(newIdentity,{allowCreate:false}),/WECHAT_ACCOUNT_REGISTRATION_DISABLED/);
+ assert.equal(fs.readFileSync(file,"utf8"),beforeNativeOnly);
+ const nativeOnly=authenticateOrCreateWechatParent(newIdentity,{allowCreate:true});
+ assert.equal(nativeOnly.termsAcceptedAt,0);
+ assert.equal(nativeOnly.guardianConfirmedAt,0);
+ assert.equal(await issue(createParentSessionToken(nativeOnly.id),challenge,state),null,"identity alone grants no teacher rights");
+ await enrollAiTeacherPersonalWorkspace(nativeOnly.id);
+ const roles=(await db.query("SELECT role,scope_kind,scope_id FROM platform.role_grants WHERE subject=$1 AND state='active'",[nativeOnly.id])).rows;
+ assert.deepEqual(roles,[{role:"teacher",scope_kind:"product",scope_id:""}]);
+ assert.equal(authenticateOrCreateWechatParent(newIdentity,{allowCreate:false}).id,nativeOnly.id);
+ assert.equal(JSON.parse(fs.readFileSync(file,"utf8")).find((x:{id:string})=>x.id===nativeOnly.id).guardianConfirmedAt,0);
+ console.log("PASS native-only identity does not fabricate guardian consent, disabled registration is read-only, identity alone grants no product rights, personal teacher only");
  const revoked=await issue(freshSession,challenge,state);assert(revoked);
  await db.query("UPDATE platform.role_grants SET state='revoked',revoked_at=now() WHERE subject=$1",[user.id]);
  assert.equal(await redeem(revoked.code,verifier,state),null);
