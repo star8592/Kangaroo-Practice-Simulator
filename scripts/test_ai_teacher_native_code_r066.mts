@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { NextRequest } from "next/server";
 const url=new URL(process.env.SOCTHINK_PLATFORM_DATABASE_URL||"invalid:");
 assert.equal(url.hostname,"127.0.0.1");assert.equal(url.pathname,"/teacher_native_fixture");
 const marker=process.env.SOCTHINK_NATIVE_FIXTURE;assert(marker&&/^[a-f0-9]{32}$/.test(marker));
@@ -64,10 +65,74 @@ try{
  const c5=await issue(freshSession,challenge,state);assert(c5);
  const active2=await exchange(c5.code,verifier,state);assert(active2);
  assert(await verify(active2.session));
+
+ // Exercise the complete server-side native WeChat exchange without contacting
+ // WeChat: the provider responses are synthetic and the real account secret
+ // never enters the test process.
+ process.env.SOCTHINK_AI_TEACHER_NATIVE_ENABLED="1";
+ process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY="synthetic-backend-"+"x".repeat(48);
+ process.env.WECHAT_ANDROID_APPID="wx"+"a".repeat(16);
+ process.env.WECHAT_ANDROID_SECRET="synthetic-wechat-app-secret";
+ const {POST}=await import("../src/app/api/platform/authorization/verify/route");
+ const originalFetch=globalThis.fetch;
+ let omitUnionId=false;
+ globalThis.fetch=(async(input:RequestInfo|URL)=>{
+   const u=new URL(input instanceof Request?input.url:String(input));
+   if(u.pathname==="/sns/oauth2/access_token"){
+     const token:Record<string,unknown>={access_token:"fixture-access-token",openid:"fixture-r066-android",scope:"snsapi_userinfo"};
+     if(!omitUnionId)token.unionid="fixture-r066";
+     return new Response(JSON.stringify(token),{status:200,headers:{"content-type":"application/json"}});
+   }
+   if(u.pathname==="/sns/userinfo"){
+     const profile:Record<string,unknown>={openid:"fixture-r066-android",nickname:"合成教师"};
+     if(!omitUnionId)profile.unionid="fixture-r066";
+     return new Response(JSON.stringify(profile),{status:200,headers:{"content-type":"application/json"}});
+   }
+   throw new Error("unexpected provider URL");
+ }) as typeof fetch;
+ const androidVerifier=random(),androidState=random();
+ const androidChallenge=crypto.createHash("sha256").update(androidVerifier).digest("base64url");
+ const nativeBody={product:"ai-teacher",action:"native-wechat-exchange",code:"android-auth-code-fixture-0001",verifier:androidVerifier,state:androidState,challenge:androidChallenge};
+ const nativeRequest=()=>new NextRequest("http://127.0.0.1/api/platform/authorization/verify",{
+   method:"POST",
+   headers:{authorization:"Bearer "+process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY,"content-type":"application/json"},
+   body:JSON.stringify(nativeBody),
+ });
+ try{
+   const nativeResponse=await POST(nativeRequest());
+   assert.equal(nativeResponse.status,200);
+   const nativePayload=await nativeResponse.json() as {session:string;principal:{subject:string;product:string}};
+   assert.equal(nativePayload.principal.product,"ai-teacher");
+   assert.deepEqual(await verify(nativePayload.session),nativePayload.principal);
+   const linked=JSON.parse(fs.readFileSync(file,"utf8"));
+   assert.equal(linked.length,1,"Android OpenID must link to the existing website UnionID account");
+   assert.equal(linked[0].id,user.id);
+   assert.equal(linked[0].wechatAndroidOpenId,"fixture-r066-android");
+
+   const missingConfig=process.env.WECHAT_ANDROID_APPID;
+   delete process.env.WECHAT_ANDROID_APPID;
+   assert.equal((await POST(nativeRequest())).status,503);
+   process.env.WECHAT_ANDROID_APPID=missingConfig;
+
+   omitUnionId=true;
+   const missingUnionResponse=await POST(nativeRequest());
+   assert.equal(missingUnionResponse.status,409);
+   assert.equal((await missingUnionResponse.json() as {code:string}).code,"WECHAT_UNIONID_REQUIRED");
+   const stillOne=JSON.parse(fs.readFileSync(file,"utf8"));
+   assert.equal(stillOne.length,1,"missing UnionID must not create a duplicate account");
+
+   const originRequest=new NextRequest("http://127.0.0.1/api/platform/authorization/verify",{
+     method:"POST",headers:{authorization:"Bearer "+process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY,"content-type":"application/json",origin:"https://socthink.cn"},body:JSON.stringify(nativeBody),
+   });
+   assert.equal((await POST(originRequest)).status,403);
+ }finally{
+   globalThis.fetch=originalFetch;
+ }
+
  const revoked=await issue(freshSession,challenge,state);assert(revoked);
  await db.query("UPDATE platform.role_grants SET state='revoked',revoked_at=now() WHERE subject=$1",[user.id]);
  assert.equal(await redeem(revoked.code,verifier,state),null);
  assert.equal(await verify(active2.session),null);
  assert.equal(await issue(session,challenge,state),null);
- console.log("PASS native PKCE, hash-only code, 12 concurrent exchanges exactly one, wrong state/verifier, expiry, replay, revoked grant, feature flag, no paid rights, opaque native session, logout, session expiry, central account version invalidation");
+ console.log("PASS native PKCE, hash-only code, 12 concurrent exchanges exactly one, WeChat Android token exchange, UnionID account linking, no duplicate account without UnionID, feature flags, origin rejection, expiry, replay, revoked grant, opaque native session, logout and central account version invalidation");
 }finally{await db.end();fs.rmSync(data,{recursive:true,force:true})}
