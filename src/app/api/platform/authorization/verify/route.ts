@@ -4,6 +4,7 @@
  * This endpoint is independent of public workspace discovery.
  */
 import {NextRequest} from "next/server";
+import crypto from "node:crypto";
 import {answer} from "@/lib/platform-api";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken,authenticateOrCreateWechatParent,createParentSessionToken} from "@/lib/parent-auth";
 import {wechatAndroidConfigured,wechatAndroidUserInfo} from "@/lib/wechat-parent-auth";
@@ -23,12 +24,29 @@ async function teacherAccess(accountId:string,key:string,allowEnrollment:boolean
  }
  return result;
 }
+// Read the stream with a byte limit, not an unbounded req.text() allocation.
+async function boundedBody(req:NextRequest,limit:number):Promise<string|null>{
+ const size=req.headers.get("content-length");
+ if(size!==null&&(!/^\d+$/.test(size)||Number(size)>limit))return null;
+ const reader=req.body?.getReader();
+ if(!reader)return null;
+ try{
+  const chunks:Uint8Array[]=[];let total=0;
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   total+=value.byteLength;
+   if(total>limit){await reader.cancel();return null}
+   chunks.push(value);
+  }
+  return new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks,total));
+ }catch{return null}finally{reader.releaseLock()}
+}
 export async function POST(req:NextRequest){
  if(req.headers.has("origin")||
-    !req.headers.get("content-type")?.startsWith("application/json"))
+    req.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json")
   return answer({code:"SERVER_ONLY"},403);
- const raw=await req.text();
- if(raw.length>512)return answer({code:"BAD_REQUEST"},400);
+ const raw=await boundedBody(req,512);
+ if(raw===null)return answer({code:"BAD_REQUEST"},400);
  let product:unknown;let action:unknown;let nativeSession:unknown;let challenge:unknown;let state:unknown;let code:unknown;let verifier:unknown;
  try{const body=JSON.parse(raw) as {product?:unknown;action?:unknown;native_session?:unknown;challenge?:unknown;state?:unknown;code?:unknown;verifier?:unknown};product=body.product;action=body.action;nativeSession=body.native_session;challenge=body.challenge;state=body.state;code=body.code;verifier=body.verifier}
  catch{return answer({code:"BAD_REQUEST"},400)}
@@ -48,6 +66,11 @@ export async function POST(req:NextRequest){
       !/^[A-Za-z0-9_-]{43}$/.test(verifier)||
       !/^[A-Za-z0-9_-]{43}$/.test(state)||
       !/^[A-Za-z0-9_-]{43}$/.test(challenge))return answer({code:"BAD_REQUEST"},400);
+   // Reject inconsistent challenge/verifier before consuming the provider code
+   // or creating/updating any central account. This is a consistency check,
+   // not provider-side PKCE binding; WeChat code redemption remains upstream.
+   const expected=crypto.createHash("sha256").update(verifier,"ascii").digest("base64url");
+   if(!crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(challenge)))return answer({code:"BAD_NATIVE_CHALLENGE"},400);
    if(!wechatAndroidConfigured())return answer({code:"WECHAT_ANDROID_NOT_CONFIGURED"},503);
    try{
     const identity=await wechatAndroidUserInfo(code);
