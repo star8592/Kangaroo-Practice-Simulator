@@ -11,6 +11,7 @@ on:
       - "ops/db/016_ai_teacher_native_codes.sql"
       - "ops/db/017_ai_teacher_native_sessions.sql"
       - "scripts/test_ai_teacher_native_code_r066.mts"
+      - "package.json"
       - ".github/workflows/ai-teacher-native-wechat.yml"
   workflow_dispatch:
 
@@ -37,6 +38,7 @@ jobs:
       SOCTHINK_AI_TEACHER_ENABLED: "1"
       SOCTHINK_AI_TEACHER_NATIVE_ENABLED: "1"
       SOCTHINK_AI_TEACHER_SELF_REGISTER: "0"
+      SOCTHINK_NATIVE_FIXTURE: 0123456789abcdef0123456789abcdef
       SOCTHINK_AI_TEACHER_BACKEND_KEY: synthetic-backend-key-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
       WECHAT_ANDROID_APPID: wxaaaaaaaaaaaaaaaa
       WECHAT_ANDROID_SECRET: synthetic-wechat-app-secret
@@ -53,8 +55,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Prepare isolated authorization schema
-        env:
-          SOCTHINK_NATIVE_FIXTURE: ${{ secrets.SOCTHINK_NATIVE_FIXTURE || '0123456789abcdef0123456789abcdef' }}
         run: |
           psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE socthink_platform_app NOLOGIN"
           psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -f ops/db/013_platform_capability_grants.sql
