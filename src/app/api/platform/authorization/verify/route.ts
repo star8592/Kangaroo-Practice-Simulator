@@ -5,7 +5,8 @@
  */
 import {NextRequest} from "next/server";
 import {answer} from "@/lib/platform-api";
-import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
+import {PARENT_SESSION_COOKIE,parentFromSessionToken,authenticateOrCreateWechatParent,createParentSessionToken} from "@/lib/parent-auth";
+import {wechatAndroidConfigured,wechatAndroidUserInfo} from "@/lib/wechat-parent-auth";
 import {backendKeyMatches,englishSsoSubject,isEnglishSsoProduct} from "@/lib/english-sso-ticket";
 import {activePlatformGrants,enrollAiTeacherPersonalWorkspace} from "@/lib/platform-grants";
 import {verifyNativeTeacherSession,issueNativeTeacherCode,exchangeNativeTeacherSession,revokeNativeTeacherSession} from "@/lib/ai-teacher-native-code";
@@ -39,6 +40,34 @@ export async function POST(req:NextRequest){
   const supplied=req.headers.get("authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1]||"";
   if(!backendAuthorized(backend,supplied))return answer({code:"UNAUTHORIZED_BACKEND"},401);
   if(!key||key===backend)return answer({code:"AUTH_UNAVAILABLE"},503);
+  if(action==="native-wechat-exchange"){
+   if(process.env.SOCTHINK_AI_TEACHER_NATIVE_ENABLED!=="1")return answer({code:"AUTH_UNAVAILABLE"},503);
+   if(req.headers.has("cookie")||typeof code!=="string"||
+      typeof verifier!=="string"||typeof state!=="string"||typeof challenge!=="string"||
+      !/^[A-Za-z0-9_-]{16,256}$/.test(code)||
+      !/^[A-Za-z0-9_-]{43}$/.test(verifier)||
+      !/^[A-Za-z0-9_-]{43}$/.test(state)||
+      !/^[A-Za-z0-9_-]{43}$/.test(challenge))return answer({code:"BAD_REQUEST"},400);
+   if(!wechatAndroidConfigured())return answer({code:"WECHAT_ANDROID_NOT_CONFIGURED"},503);
+   try{
+    const identity=await wechatAndroidUserInfo(code);
+    const user=authenticateOrCreateWechatParent(identity);
+    if(!user.active||!(user.wechatId||user.wechatOpenId))return answer({code:"WECHAT_SESSION_EXPIRED"},401);
+    if(!await teacherAccess(user.id,key,true))return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
+    const parentSession=createParentSessionToken(user.id);
+    const ticket=await issueNativeTeacherCode(parentSession,challenge,state);
+    if(!ticket)return answer({code:"NATIVE_ISSUE_DENIED"},403);
+    const result=await exchangeNativeTeacherSession(ticket.code,verifier,state);
+    return result?answer(result):answer({code:"NATIVE_CODE_INVALID"},401);
+   }catch(error){
+    const reason=error instanceof Error?error.message:"";
+    if(reason==="WECHAT_CODE_INVALID")return answer({code:"WECHAT_CODE_INVALID"},401);
+    if(reason==="WECHAT_UNIONID_REQUIRED")return answer({code:"WECHAT_UNIONID_REQUIRED"},409);
+    if(reason==="WECHAT_CROSS_APP_ACCOUNT_CONFLICT"||reason==="WECHAT_UNIONID_MISMATCH"||reason==="WECHAT_OPENID_MISMATCH")
+     return answer({code:"WECHAT_ACCOUNT_CONFLICT"},409);
+    return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503);
+   }
+  }
   if(action==="native-exchange"){
    if(req.headers.has("cookie")||typeof code!=="string"||typeof verifier!=="string"||typeof state!=="string")return answer({code:"BAD_REQUEST"},400);
    try{
