@@ -1,0 +1,66 @@
+name: AI Teacher Native WeChat Login
+
+on:
+  pull_request:
+    paths:
+      - "src/lib/wechat-parent-auth.ts"
+      - "src/lib/parent-auth.ts"
+      - "src/app/api/platform/authorization/verify/route.ts"
+      - "src/lib/ai-teacher-native-code.ts"
+      - "ops/db/013_platform_capability_grants.sql"
+      - "ops/db/016_ai_teacher_native_codes.sql"
+      - "ops/db/017_ai_teacher_native_sessions.sql"
+      - "scripts/test_ai_teacher_native_code_r066.mts"
+      - ".github/workflows/ai-teacher-native-wechat.yml"
+  workflow_dispatch:
+
+jobs:
+  native-wechat:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: teacher_native_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d teacher_native_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      SOCTHINK_PLATFORM_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/teacher_native_fixture?sslmode=disable
+      SOCTHINK_AI_TEACHER_SUBJECT_KEY: synthetic-subject-key-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      SOCTHINK_AI_TEACHER_ENABLED: "1"
+      SOCTHINK_AI_TEACHER_NATIVE_ENABLED: "1"
+      SOCTHINK_AI_TEACHER_SELF_REGISTER: "0"
+      SOCTHINK_AI_TEACHER_BACKEND_KEY: synthetic-backend-key-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      WECHAT_ANDROID_APPID: wxaaaaaaaaaaaaaaaa
+      WECHAT_ANDROID_SECRET: synthetic-wechat-app-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Install dependencies
+        run: npm ci
+      - name: Prepare isolated authorization schema
+        env:
+          SOCTHINK_NATIVE_FIXTURE: ${{ secrets.SOCTHINK_NATIVE_FIXTURE || '0123456789abcdef0123456789abcdef' }}
+        run: |
+          psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE socthink_platform_app NOLOGIN"
+          psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -f ops/db/013_platform_capability_grants.sql
+          psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -f ops/db/016_ai_teacher_native_codes.sql
+          psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -f ops/db/017_ai_teacher_native_sessions.sql
+          psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE TABLE public.teacher_native_fixture_marker(marker text PRIMARY KEY)"
+          psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO public.teacher_native_fixture_marker(marker) VALUES ('$SOCTHINK_NATIVE_FIXTURE')"
+      - name: Test native WeChat login and account linking
+        run: npm run test:ai-teacher-native-wechat
