@@ -13,6 +13,7 @@ export type ParentUser={
   wechatUnionId?:string;
   wechatWebsiteOpenId?:string;
   wechatOfficialOpenId?:string;
+  wechatAndroidOpenId?:string;
   wechatAvatarUrl?:string;
   termsAcceptedAt:number;
   guardianConfirmedAt:number;
@@ -23,7 +24,7 @@ export type ParentUser={
   lastLoginAt?:number;
 };
 export type PublicParent=Omit<ParentUser,
- "passwordHash"|"wechatUnionId"|"wechatWebsiteOpenId"|"wechatOfficialOpenId">;
+ "passwordHash"|"wechatUnionId"|"wechatWebsiteOpenId"|"wechatOfficialOpenId"|"wechatAndroidOpenId">;
 export const PARENT_SESSION_COOKIE="socthink_parent_session";
 export const PARENT_SESSION_TTL_SECONDS=30*24*60*60;
 
@@ -45,8 +46,8 @@ export function isWechatNicknamePlaceholder(name:string|undefined|null):boolean{
 }
 
 function pub(u:ParentUser):PublicParent{
- const {passwordHash,wechatUnionId,wechatWebsiteOpenId,wechatOfficialOpenId,...x}=u;
- void passwordHash;void wechatUnionId;void wechatWebsiteOpenId;void wechatOfficialOpenId;
+ const {passwordHash,wechatUnionId,wechatWebsiteOpenId,wechatOfficialOpenId,wechatAndroidOpenId,...x}=u;
+ void passwordHash;void wechatUnionId;void wechatWebsiteOpenId;void wechatOfficialOpenId;void wechatAndroidOpenId;
  return x;
 }
 
@@ -60,7 +61,7 @@ export function activeParentSessionVersion(parentId:string):number|null{
  const parent=loadParents().find(x=>x.id===parentId && x.active);
  return parent ? parent.sessionVersion||1 : null;
 }
-export function parentByWechatId(wechatId:string){const k=wechatId.trim();return k?loadParents().find(x=>x.wechatId===k||x.wechatOpenId===k):undefined}
+export function parentByWechatId(wechatId:string){const k=wechatId.trim();return k?loadParents().find(x=>x.wechatId===k||x.wechatOpenId===k||x.wechatAndroidOpenId===k):undefined}
 
 export function createParent(input:{email:string;name:string;passwordHash:string;termsAcceptedAt:number;guardianConfirmedAt:number}){
   const rows=loadParents(),email=normalizeEmail(input.email),name=input.name.trim().slice(0,60);
@@ -79,7 +80,7 @@ export function authenticateParent(email0:string,password:string){
 
 export function authenticateOrCreateWechatParent(input:{
  wechatId:string;openId?:string;unionId?:string;
- oauthMode?:"website"|"official_account";name?:string;avatarUrl?:string;
+ oauthMode?:"website"|"official_account"|"android_app";name?:string;avatarUrl?:string;
 }){
  const rows=loadParents();
  const wechatId=input.wechatId.trim(),openId=input.openId?.trim(),unionId=input.unionId?.trim();
@@ -94,6 +95,7 @@ export function authenticateOrCreateWechatParent(input:{
    Boolean(openId&&(
      (mode==="website"&&x.wechatWebsiteOpenId===openId)||
      (mode==="official_account"&&x.wechatOfficialOpenId===openId)||
+     (mode==="android_app"&&x.wechatAndroidOpenId===openId)||
      x.wechatOpenId===openId))||
    x.wechatId===wechatId);
  // Historic desktop and Official Account logins sometimes created two rows
@@ -105,10 +107,11 @@ export function authenticateOrCreateWechatParent(input:{
    if(unionId&&(x.wechatUnionId===unionId||x.wechatId===unionId))return 4;
    if(x.wechatUnionId&&openId&&(
      x.wechatWebsiteOpenId===openId||x.wechatOfficialOpenId===openId||
-     x.wechatOpenId===openId))return 3;
+     x.wechatAndroidOpenId===openId||x.wechatOpenId===openId))return 3;
    if(openId&&(
      (mode==="website"&&x.wechatWebsiteOpenId===openId)||
-     (mode==="official_account"&&x.wechatOfficialOpenId===openId)))return 2;
+     (mode==="official_account"&&x.wechatOfficialOpenId===openId)||
+     (mode==="android_app"&&x.wechatAndroidOpenId===openId)))return 2;
    return 1;
  }
  const ranked=matched.map(x=>({user:x,rank:identityRank(x)}))
@@ -126,6 +129,7 @@ export function authenticateOrCreateWechatParent(input:{
      wechatUnionId:unionId,
      wechatWebsiteOpenId:mode==="website"?openId:undefined,
      wechatOfficialOpenId:mode==="official_account"?openId:undefined,
+     wechatAndroidOpenId:mode==="android_app"?openId:undefined,
      wechatAvatarUrl:input.avatarUrl?.trim()||undefined,
      termsAcceptedAt:Date.now(),guardianConfirmedAt:Date.now(),
      createdAt:Date.now(),lastLoginAt:Date.now(),
@@ -140,6 +144,7 @@ export function authenticateOrCreateWechatParent(input:{
      if(!u.wechatOpenId)u.wechatOpenId=openId;
      if(mode==="website")u.wechatWebsiteOpenId=openId;
      if(mode==="official_account")u.wechatOfficialOpenId=openId;
+     if(mode==="android_app")u.wechatAndroidOpenId=openId;
    }
    if(verifiedNickname&&isWechatNicknamePlaceholder(u.name))u.name=verifiedNickname;
    if(input.avatarUrl)u.wechatAvatarUrl=input.avatarUrl.trim();
