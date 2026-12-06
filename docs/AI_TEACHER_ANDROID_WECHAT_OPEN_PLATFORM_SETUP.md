@@ -59,3 +59,29 @@ Android-created identities have zero/unrecorded parent-terms and guardian-confir
 
 ### Versioned teacher login consent
 Migration 019 adds attempt consent version and server timestamp plus a separate immutable account/version receipt. Native issue requires explicit true and the current version; an expired or pre-migration attempt cannot mint a receipt. Only verified active WeChat identities get receipts, before any teacher self-enrollment. The Android and central disclosure text must match the version. This is a teacher login disclosure, not permission to record students. Candidate legal text is not a complete production privacy policy; finalize retention, deletion/export, processor list and contact channel before pilot activation. Existing browser login flows retain their prior behavior; production self-enrollment stays disabled.
+
+## Independent teacher email login (R135)
+The teacher native authentication feature no longer depends on WeChat configuration.
+Use migration 020 in the central platform database; do not apply it to the
+teacher business database. The mailer uses the existing central SMTP/Resend
+adapter. Teacher email challenges are HMAC protected, ten-minute, one-use
+and device-verifier-bound. Consent version is teacher-20261206-v2.
+
+Production SMTP onboarding:
+1. Owner selects a dedicated, existing sender at socthink.cn. In Tencent enterprise
+   mail, permit client SMTP access and obtain a revocable client authorization code.
+2. An authorized operator runs:
+   python3 ops/release/prepare_teacher_email_env.py --output /path/to/new/private-staging.env --test-recipient authorized-test-mailbox@example.test
+   Replace the example recipient with a real authorized test mailbox. The script
+   prompts for sender and credential in the local terminal, verifies TLS and SMTP
+   authentication, and writes a new mode-0600 staging file only after success.
+   Never paste credentials into chat, Git, or command arguments. Omit the optional
+   test recipient for authentication-only verification.
+3. Verify receipt in the target mailbox. SMTP acceptance is not proof of delivery.
+4. Approved production deployment integrates the protected file into the existing
+   central service; retain the previous environment, release and rollback records.
+   Do not activate teacher native or self-registration flags until the actual
+   service account, central/teacher runtime, policy and endpoint tests are ready.
+   Never enable development outbox in production.
+5. Do not rotate the email-code key during active OTP requests unless invalidation
+   is intentional. Do not change existing MX/SPF records merely to enable SMTP.
