@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import {platformPool,activePlatformGrants} from "./platform-grants";
 import {parentFromSessionToken,activeParentSessionVersion,platformWechatAccountById} from "./parent-auth";
 import {decision} from "./ai-teacher-authorization";
+import {TEACHER_LOGIN_CONSENT_VERSION} from "./ai-teacher-login-policy";
 const token=/^[A-Za-z0-9_-]{43}$/;
 const verifierPattern=/^[A-Za-z0-9._~-]{43,128}$/;
 const digest=(s:string)=>crypto.createHash("sha256").update(s).digest("hex");
@@ -67,9 +68,9 @@ export async function revokeNativeTeacherSession(session:string){
 
 // Application-side state/verifier binding before invoking WeChat. This is not
 // a claim that WeChat itself supports OAuth PKCE.
-export async function issueWechatNativeAttempt(state:string,challenge:string){
+export async function issueWechatNativeAttempt(state:string,challenge:string,consentVersion:string){
  configured();
- if(!token.test(state)||!token.test(challenge))return false;
+ if(!token.test(state)||!token.test(challenge)||consentVersion!==TEACHER_LOGIN_CONSENT_VERSION)return false;
  const c=await platformPool().connect();
  try{
   await c.query("BEGIN");
@@ -77,7 +78,7 @@ export async function issueWechatNativeAttempt(state:string,challenge:string){
   // table when anonymous callers repeatedly start but never finish login.
   await c.query("SELECT pg_advisory_xact_lock(471662018)");
   await c.query("DELETE FROM platform.ai_teacher_wechat_attempts WHERE expires_at<=now()");
-  const q=await c.query("INSERT INTO platform.ai_teacher_wechat_attempts(state_digest,challenge,expires_at) SELECT $1,$2,now()+interval '5 minutes' WHERE (SELECT count(*) FROM platform.ai_teacher_wechat_attempts)<10000 ON CONFLICT DO NOTHING RETURNING state_digest",[digest(state),challenge]);
+  const q=await c.query("INSERT INTO platform.ai_teacher_wechat_attempts(state_digest,challenge,expires_at,consent_version,consent_accepted_at) SELECT $1,$2,now()+interval '5 minutes',$3,now() WHERE (SELECT count(*) FROM platform.ai_teacher_wechat_attempts)<10000 ON CONFLICT DO NOTHING RETURNING state_digest",[digest(state),challenge,consentVersion]);
   await c.query("COMMIT");
   return q.rowCount===1;
  }catch(e){await c.query("ROLLBACK");throw e}finally{c.release()}
@@ -86,6 +87,12 @@ export async function consumeWechatNativeAttempt(state:string,verifier:string){
  configured();
  if(!token.test(state)||!token.test(verifier))return null;
  const challenge=pkce(verifier);
- const q=await platformPool().query("DELETE FROM platform.ai_teacher_wechat_attempts WHERE state_digest=$1 AND challenge=$2 AND expires_at>now() RETURNING challenge",[digest(state),challenge]);
- return q.rowCount===1?challenge:null;
+ const q=await platformPool().query<{challenge:string;consent_version:string;accepted_at:string}>("DELETE FROM platform.ai_teacher_wechat_attempts WHERE state_digest=$1 AND challenge=$2 AND expires_at>now() AND consent_version=$3 AND consent_accepted_at IS NOT NULL RETURNING challenge,consent_version,consent_accepted_at::text AS accepted_at",[digest(state),challenge,TEACHER_LOGIN_CONSENT_VERSION]);
+ return q.rows[0]??null;
+}
+
+export async function recordTeacherLoginConsent(accountId:string,attempt:{consent_version:string;accepted_at:string}){
+ configured();
+ if(!/^par_[a-f0-9]{18}$/.test(accountId)||attempt.consent_version!==TEACHER_LOGIN_CONSENT_VERSION)throw new Error("invalid verified consent");
+ await platformPool().query("INSERT INTO platform.ai_teacher_login_consent(account_id,consent_version,accepted_at) VALUES($1,$2,$3::timestamptz) ON CONFLICT(account_id,consent_version) DO NOTHING",[accountId,attempt.consent_version,attempt.accepted_at]);
 }

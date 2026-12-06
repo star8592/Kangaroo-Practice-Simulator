@@ -11,6 +11,8 @@ on:
       - "ops/db/016_ai_teacher_native_codes.sql"
       - "ops/db/017_ai_teacher_native_sessions.sql"
       - "ops/db/018_ai_teacher_wechat_attempts.sql"
+      - "ops/db/019_ai_teacher_login_consent.sql"
+      - "src/lib/ai-teacher-login-policy.ts"
       - "scripts/test_ai_teacher_native_code_r066.mts"
       - "package.json"
       - ".github/workflows/ai-teacher-native-wechat.yml"
@@ -62,6 +64,7 @@ jobs:
           psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -f ops/db/016_ai_teacher_native_codes.sql
           psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -f ops/db/017_ai_teacher_native_sessions.sql
           psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -f ops/db/018_ai_teacher_wechat_attempts.sql
+          psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -f ops/db/019_ai_teacher_login_consent.sql
           psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE TABLE public.teacher_native_fixture_marker(marker text PRIMARY KEY)"
           psql "$SOCTHINK_PLATFORM_DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO public.teacher_native_fixture_marker(marker) VALUES ('$SOCTHINK_NATIVE_FIXTURE')"
       - name: Test native WeChat login and account linking

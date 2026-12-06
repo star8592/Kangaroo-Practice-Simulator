@@ -99,7 +99,7 @@ try{
  const androidVerifier=random(),androidState=random();
  const androidChallenge=crypto.createHash("sha256").update(androidVerifier).digest("base64url");
  const nativeBody={product:"ai-teacher",action:"native-wechat-exchange",code:"android-auth-code-fixture-0001",verifier:androidVerifier,state:androidState};
- const beginBody={product:"ai-teacher",action:"native-wechat-issue",state:androidState,challenge:androidChallenge};
+ const beginBody={product:"ai-teacher",action:"native-wechat-issue",state:androidState,challenge:androidChallenge,consent_version:"teacher-20261206-v1",consent_accepted:true};
  const nativeRequest=(body:unknown=nativeBody,contentType="application/json")=>new NextRequest("http://127.0.0.1/api/platform/authorization/verify",{
    method:"POST",
    headers:{authorization:"Bearer "+process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY,"content-type":contentType},
@@ -109,6 +109,10 @@ try{
    const originalParents=fs.readFileSync(file,"utf8");
    const originalTickets=(await db.query("SELECT count(*)::int AS n FROM platform.ai_teacher_native_codes")).rows[0].n;
    assert.equal((await POST(nativeRequest())).status,401);
+   assert.equal((await POST(nativeRequest({...beginBody,consent_accepted:false}))).status,400);
+   assert.equal((await POST(nativeRequest({...beginBody,consent_version:"outdated"}))).status,400);
+   assert.equal((await POST(nativeRequest({...beginBody,consent_accepted:undefined}))).status,400);
+   assert.equal((await db.query("SELECT count(*)::int AS n FROM platform.ai_teacher_login_consent")).rows[0].n,0);
    assert.equal((await POST(nativeRequest(beginBody))).status,200);
    assert.equal((await POST(nativeRequest(beginBody))).status,409);
    assert.equal((await POST(nativeRequest({...nativeBody,verifier:random()}))).status,401);
@@ -144,6 +148,9 @@ try{
    assert.equal(linked.length,1,"Android OpenID must link to the existing website UnionID account");
    assert.equal(linked[0].id,user.id);
    assert.equal(linked[0].wechatAndroidOpenId,"fixture-r066-android");
+   const consentRows=(await db.query("SELECT account_id,consent_version,accepted_at<=verified_at AS ordered FROM platform.ai_teacher_login_consent")).rows;
+   assert.deepEqual(consentRows,[{account_id:user.id,consent_version:"teacher-20261206-v1",ordered:true}]);
+   console.log("PASS explicit teacher consent required, verified identity bound receipt, server timestamps, one receipt under concurrent redemption");
 
    const missingConfig=process.env.WECHAT_ANDROID_APPID;
    delete process.env.WECHAT_ANDROID_APPID;

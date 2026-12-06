@@ -9,8 +9,10 @@ import {PARENT_SESSION_COOKIE,parentFromSessionToken,authenticateOrCreateWechatP
 import {wechatAndroidConfigured,wechatAndroidUserInfo} from "@/lib/wechat-parent-auth";
 import {backendKeyMatches,englishSsoSubject,isEnglishSsoProduct} from "@/lib/english-sso-ticket";
 import {activePlatformGrants,enrollAiTeacherPersonalWorkspace} from "@/lib/platform-grants";
-import {verifyNativeTeacherSession,issueNativeTeacherCode,exchangeNativeTeacherSession,revokeNativeTeacherSession,issueWechatNativeAttempt,consumeWechatNativeAttempt} from "@/lib/ai-teacher-native-code";
+import {verifyNativeTeacherSession,issueNativeTeacherCode,exchangeNativeTeacherSession,revokeNativeTeacherSession,issueWechatNativeAttempt,consumeWechatNativeAttempt,recordTeacherLoginConsent} from "@/lib/ai-teacher-native-code";
 import {backendAuthorized,decision} from "@/lib/ai-teacher-authorization";
+
+import {TEACHER_LOGIN_CONSENT_VERSION} from "@/lib/ai-teacher-login-policy";
 
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
@@ -46,8 +48,8 @@ export async function POST(req:NextRequest){
   return answer({code:"SERVER_ONLY"},403);
  const raw=await boundedBody(req,512);
  if(raw===null)return answer({code:"BAD_REQUEST"},400);
- let product:unknown;let action:unknown;let nativeSession:unknown;let challenge:unknown;let state:unknown;let code:unknown;let verifier:unknown;
- try{const body=JSON.parse(raw) as {product?:unknown;action?:unknown;native_session?:unknown;challenge?:unknown;state?:unknown;code?:unknown;verifier?:unknown};product=body.product;action=body.action;nativeSession=body.native_session;challenge=body.challenge;state=body.state;code=body.code;verifier=body.verifier}
+ let product:unknown;let action:unknown;let nativeSession:unknown;let challenge:unknown;let state:unknown;let code:unknown;let verifier:unknown;let consentVersion:unknown;let consentAccepted:unknown;
+ try{const body=JSON.parse(raw) as {product?:unknown;action?:unknown;native_session?:unknown;challenge?:unknown;state?:unknown;code?:unknown;verifier?:unknown;consent_version?:unknown;consent_accepted?:unknown};product=body.product;action=body.action;nativeSession=body.native_session;challenge=body.challenge;state=body.state;code=body.code;verifier=body.verifier;consentVersion=body.consent_version;consentAccepted=body.consent_accepted}
  catch{return answer({code:"BAD_REQUEST"},400)}
  // Default verification remains read-only. Explicit opt-in enrollment is separate from verification.
  if(product==="ai-teacher"){
@@ -61,7 +63,8 @@ export async function POST(req:NextRequest){
    if(process.env.SOCTHINK_AI_TEACHER_NATIVE_ENABLED!=="1"||!wechatAndroidConfigured())return answer({code:"WECHAT_ANDROID_NOT_CONFIGURED"},503);
    if(req.headers.has("cookie")||typeof state!=="string"||typeof challenge!=="string"||
       !/^[A-Za-z0-9_-]{43}$/.test(state)||!/^[A-Za-z0-9_-]{43}$/.test(challenge))return answer({code:"BAD_REQUEST"},400);
-   try{return await issueWechatNativeAttempt(state,challenge)?answer({ok:true}):answer({code:"NATIVE_ATTEMPT_UNAVAILABLE"},409)}
+   if(consentVersion!==TEACHER_LOGIN_CONSENT_VERSION||consentAccepted!==true)return answer({code:"TEACHER_CONSENT_REQUIRED"},400);
+   try{return await issueWechatNativeAttempt(state,challenge,consentVersion)?answer({ok:true}):answer({code:"NATIVE_ATTEMPT_UNAVAILABLE"},409)}
    catch{return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503)}
   }
   if(action==="native-wechat-exchange"){
@@ -73,14 +76,15 @@ export async function POST(req:NextRequest){
       !/^[A-Za-z0-9_-]{43}$/.test(state))return answer({code:"BAD_REQUEST"},400);
    if(!wechatAndroidConfigured())return answer({code:"WECHAT_ANDROID_NOT_CONFIGURED"},503);
    try{
-    const registeredChallenge=await consumeWechatNativeAttempt(state,verifier);
-    if(!registeredChallenge)return answer({code:"NATIVE_ATTEMPT_INVALID"},401);
+    const registeredAttempt=await consumeWechatNativeAttempt(state,verifier);
+    if(!registeredAttempt)return answer({code:"NATIVE_ATTEMPT_INVALID"},401);
     const identity=await wechatAndroidUserInfo(code);
     const user=authenticateOrCreateWechatParent(identity,{allowCreate:process.env.SOCTHINK_AI_TEACHER_SELF_REGISTER==="1"});
     if(!user.active||!(user.wechatId||user.wechatOpenId))return answer({code:"WECHAT_SESSION_EXPIRED"},401);
+    await recordTeacherLoginConsent(user.id,registeredAttempt);
     if(!await teacherAccess(user.id,key,true))return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
     const parentSession=createParentSessionToken(user.id);
-    const ticket=await issueNativeTeacherCode(parentSession,registeredChallenge,state);
+    const ticket=await issueNativeTeacherCode(parentSession,registeredAttempt.challenge,state);
     if(!ticket)return answer({code:"NATIVE_ISSUE_DENIED"},403);
     const result=await exchangeNativeTeacherSession(ticket.code,verifier,state);
     return result?answer(result):answer({code:"NATIVE_CODE_INVALID"},401);
