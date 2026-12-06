@@ -98,7 +98,8 @@ try{
  }) as typeof fetch;
  const androidVerifier=random(),androidState=random();
  const androidChallenge=crypto.createHash("sha256").update(androidVerifier).digest("base64url");
- const nativeBody={product:"ai-teacher",action:"native-wechat-exchange",code:"android-auth-code-fixture-0001",verifier:androidVerifier,state:androidState,challenge:androidChallenge};
+ const nativeBody={product:"ai-teacher",action:"native-wechat-exchange",code:"android-auth-code-fixture-0001",verifier:androidVerifier,state:androidState};
+ const beginBody={product:"ai-teacher",action:"native-wechat-issue",state:androidState,challenge:androidChallenge};
  const nativeRequest=(body:unknown=nativeBody,contentType="application/json")=>new NextRequest("http://127.0.0.1/api/platform/authorization/verify",{
    method:"POST",
    headers:{authorization:"Bearer "+process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY,"content-type":contentType},
@@ -107,6 +108,10 @@ try{
  try{
    const originalParents=fs.readFileSync(file,"utf8");
    const originalTickets=(await db.query("SELECT count(*)::int AS n FROM platform.ai_teacher_native_codes")).rows[0].n;
+   assert.equal((await POST(nativeRequest())).status,401);
+   assert.equal((await POST(nativeRequest(beginBody))).status,200);
+   assert.equal((await POST(nativeRequest(beginBody))).status,409);
+   assert.equal((await POST(nativeRequest({...nativeBody,verifier:random()}))).status,401);
    assert.equal((await POST(nativeRequest({...nativeBody,challenge:random()}))).status,400);
    assert.equal((await POST(nativeRequest({...nativeBody,oversize:"x".repeat(1024)}))).status,400);
    assert.equal((await POST(nativeRequest(nativeBody,"application/json-invalid"))).status,403);
@@ -121,7 +126,16 @@ try{
    assert.equal((await POST(nativeRequest())).status,503);
    assert.equal(fs.readFileSync(file,"utf8"),originalParents,"provider outage must not mutate account");
    upstreamUnavailable=false;
-   const nativeResponse=await POST(nativeRequest());
+   assert.equal((await POST(nativeRequest())).status,401,"failed upstream exchange cannot be replayed");
+   const expiredState=random();
+   assert.equal((await POST(nativeRequest({...beginBody,state:expiredState}))).status,200);
+   await db.query("UPDATE platform.ai_teacher_wechat_attempts SET expires_at=now()-interval '1 second'");
+   assert.equal((await POST(nativeRequest({...nativeBody,state:expiredState}))).status,401);
+   assert.equal((await POST(nativeRequest(beginBody))).status,200);
+   const replies=await Promise.all(Array.from({length:12},()=>POST(nativeRequest())));
+   assert.equal(replies.filter(r=>r.status===200).length,1);
+   assert.equal(replies.filter(r=>r.status===401).length,11);
+   const nativeResponse=replies.find(r=>r.status===200)!;
    assert.equal(nativeResponse.status,200);
    const nativePayload=await nativeResponse.json() as {session:string;principal:{subject:string;product:string}};
    assert.equal(nativePayload.principal.product,"ai-teacher");
@@ -137,7 +151,9 @@ try{
    process.env.WECHAT_ANDROID_APPID=missingConfig;
 
    omitUnionId=true;
-   const missingUnionResponse=await POST(nativeRequest());
+   const missingState=random();
+   assert.equal((await POST(nativeRequest({...beginBody,state:missingState}))).status,200);
+   const missingUnionResponse=await POST(nativeRequest({...nativeBody,state:missingState,code:"android-auth-code-fixture-0002"}));
    assert.equal(missingUnionResponse.status,409);
    assert.equal((await missingUnionResponse.json() as {code:string}).code,"WECHAT_UNIONID_REQUIRED");
    const stillOne=JSON.parse(fs.readFileSync(file,"utf8"));
@@ -156,5 +172,5 @@ try{
  assert.equal(await redeem(revoked.code,verifier,state),null);
  assert.equal(await verify(active2.session),null);
  assert.equal(await issue(session,challenge,state),null);
- console.log("PASS bounded request body, pre-exchange challenge validation, separate AppID, provider outage, native PKCE, hash-only code, 12 concurrent exchanges exactly one, WeChat Android token exchange, UnionID account linking, no duplicate account without UnionID, feature flags, origin rejection, expiry, replay, revoked grant, opaque native session, logout and central account version invalidation");
+ console.log("PASS registered WeChat state, expiry and 12 concurrent exchanges exactly one, bounded request body, pre-exchange challenge validation, separate AppID, provider outage, native PKCE, hash-only code, 12 concurrent exchanges exactly one, WeChat Android token exchange, UnionID account linking, no duplicate account without UnionID, feature flags, origin rejection, expiry, replay, revoked grant, opaque native session, logout and central account version invalidation");
 }finally{await db.end();fs.rmSync(data,{recursive:true,force:true})}

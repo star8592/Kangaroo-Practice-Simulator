@@ -64,3 +64,28 @@ export async function revokeNativeTeacherSession(session:string){
  if(!token.test(session))return;
  await platformPool().query("DELETE FROM platform.ai_teacher_native_sessions WHERE token_digest=$1",[digest(session)]);
 }
+
+// Application-side state/verifier binding before invoking WeChat. This is not
+// a claim that WeChat itself supports OAuth PKCE.
+export async function issueWechatNativeAttempt(state:string,challenge:string){
+ configured();
+ if(!token.test(state)||!token.test(challenge))return false;
+ const c=await platformPool().connect();
+ try{
+  await c.query("BEGIN");
+  // Serialize the bounded allocation across processes; prevent an unbounded
+  // table when anonymous callers repeatedly start but never finish login.
+  await c.query("SELECT pg_advisory_xact_lock(471662018)");
+  await c.query("DELETE FROM platform.ai_teacher_wechat_attempts WHERE expires_at<=now()");
+  const q=await c.query("INSERT INTO platform.ai_teacher_wechat_attempts(state_digest,challenge,expires_at) SELECT $1,$2,now()+interval '5 minutes' WHERE (SELECT count(*) FROM platform.ai_teacher_wechat_attempts)<10000 ON CONFLICT DO NOTHING RETURNING state_digest",[digest(state),challenge]);
+  await c.query("COMMIT");
+  return q.rowCount===1;
+ }catch(e){await c.query("ROLLBACK");throw e}finally{c.release()}
+}
+export async function consumeWechatNativeAttempt(state:string,verifier:string){
+ configured();
+ if(!token.test(state)||!token.test(verifier))return null;
+ const challenge=pkce(verifier);
+ const q=await platformPool().query("DELETE FROM platform.ai_teacher_wechat_attempts WHERE state_digest=$1 AND challenge=$2 AND expires_at>now() RETURNING challenge",[digest(state),challenge]);
+ return q.rowCount===1?challenge:null;
+}

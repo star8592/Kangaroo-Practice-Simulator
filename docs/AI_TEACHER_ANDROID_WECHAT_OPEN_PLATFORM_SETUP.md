@@ -40,7 +40,7 @@ Keep the existing website and Official Account credentials unchanged.
 
 Before enabling the native login endpoint:
 
-1. Apply platform migrations `016_ai_teacher_native_codes.sql` and `017_ai_teacher_native_sessions.sql` using the authorized database migration owner.
+1. Apply platform migrations `016_ai_teacher_native_codes.sql` `017_ai_teacher_native_sessions.sql` and `018_ai_teacher_wechat_attempts.sql` using the authorized database migration owner.
 2. Configure the shared central-to-teacher backend key on both services.
 3. Configure the central subject-signing key.
 4. Enable `SOCTHINK_AI_TEACHER_ENABLED=1` and `SOCTHINK_AI_TEACHER_NATIVE_ENABLED=1`.
@@ -49,3 +49,7 @@ Before enabling the native login endpoint:
 7. Verify a real WeChat Android authorization, UnionID account match, native session exchange, restart recovery, logout and revocation.
 
 The backend rejects native login if the Android AppID/secret are missing, if UnionID is absent, if account identity conflicts, or if native-session migrations/configuration are unavailable.
+
+
+### Native attempt protocol
+Before starting OpenSDK, Android sends state and SHA-256 verifier challenge to the teacher backend. The central service registers a five-minute PostgreSQL attempt. Exchange supplies code, state and verifier; atomic deletion must succeed before contacting WeChat. Wrong verifier, unregistered/expired state, and replay fail without provider calls. A failed provider call requires a new attempt. This application-side binding is not provider-side PKCE. Public endpoints still require deployment-level rate limiting.

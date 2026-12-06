@@ -4,13 +4,12 @@
  * This endpoint is independent of public workspace discovery.
  */
 import {NextRequest} from "next/server";
-import crypto from "node:crypto";
 import {answer} from "@/lib/platform-api";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken,authenticateOrCreateWechatParent,createParentSessionToken} from "@/lib/parent-auth";
 import {wechatAndroidConfigured,wechatAndroidUserInfo} from "@/lib/wechat-parent-auth";
 import {backendKeyMatches,englishSsoSubject,isEnglishSsoProduct} from "@/lib/english-sso-ticket";
 import {activePlatformGrants,enrollAiTeacherPersonalWorkspace} from "@/lib/platform-grants";
-import {verifyNativeTeacherSession,issueNativeTeacherCode,exchangeNativeTeacherSession,revokeNativeTeacherSession} from "@/lib/ai-teacher-native-code";
+import {verifyNativeTeacherSession,issueNativeTeacherCode,exchangeNativeTeacherSession,revokeNativeTeacherSession,issueWechatNativeAttempt,consumeWechatNativeAttempt} from "@/lib/ai-teacher-native-code";
 import {backendAuthorized,decision} from "@/lib/ai-teacher-authorization";
 
 export const dynamic="force-dynamic";
@@ -58,27 +57,30 @@ export async function POST(req:NextRequest){
   const supplied=req.headers.get("authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1]||"";
   if(!backendAuthorized(backend,supplied))return answer({code:"UNAUTHORIZED_BACKEND"},401);
   if(!key||key===backend)return answer({code:"AUTH_UNAVAILABLE"},503);
+  if(action==="native-wechat-issue"){
+   if(process.env.SOCTHINK_AI_TEACHER_NATIVE_ENABLED!=="1"||!wechatAndroidConfigured())return answer({code:"WECHAT_ANDROID_NOT_CONFIGURED"},503);
+   if(req.headers.has("cookie")||typeof state!=="string"||typeof challenge!=="string"||
+      !/^[A-Za-z0-9_-]{43}$/.test(state)||!/^[A-Za-z0-9_-]{43}$/.test(challenge))return answer({code:"BAD_REQUEST"},400);
+   try{return await issueWechatNativeAttempt(state,challenge)?answer({ok:true}):answer({code:"NATIVE_ATTEMPT_UNAVAILABLE"},409)}
+   catch{return answer({code:"PLATFORM_AUTH_UNAVAILABLE"},503)}
+  }
   if(action==="native-wechat-exchange"){
    if(process.env.SOCTHINK_AI_TEACHER_NATIVE_ENABLED!=="1")return answer({code:"AUTH_UNAVAILABLE"},503);
    if(req.headers.has("cookie")||typeof code!=="string"||
-      typeof verifier!=="string"||typeof state!=="string"||typeof challenge!=="string"||
+      typeof verifier!=="string"||typeof state!=="string"||challenge!==undefined||
       !/^[A-Za-z0-9_-]{16,256}$/.test(code)||
       !/^[A-Za-z0-9_-]{43}$/.test(verifier)||
-      !/^[A-Za-z0-9_-]{43}$/.test(state)||
-      !/^[A-Za-z0-9_-]{43}$/.test(challenge))return answer({code:"BAD_REQUEST"},400);
-   // Reject inconsistent challenge/verifier before consuming the provider code
-   // or creating/updating any central account. This is a consistency check,
-   // not provider-side PKCE binding; WeChat code redemption remains upstream.
-   const expected=crypto.createHash("sha256").update(verifier,"ascii").digest("base64url");
-   if(!crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(challenge)))return answer({code:"BAD_NATIVE_CHALLENGE"},400);
+      !/^[A-Za-z0-9_-]{43}$/.test(state))return answer({code:"BAD_REQUEST"},400);
    if(!wechatAndroidConfigured())return answer({code:"WECHAT_ANDROID_NOT_CONFIGURED"},503);
    try{
+    const registeredChallenge=await consumeWechatNativeAttempt(state,verifier);
+    if(!registeredChallenge)return answer({code:"NATIVE_ATTEMPT_INVALID"},401);
     const identity=await wechatAndroidUserInfo(code);
     const user=authenticateOrCreateWechatParent(identity);
     if(!user.active||!(user.wechatId||user.wechatOpenId))return answer({code:"WECHAT_SESSION_EXPIRED"},401);
     if(!await teacherAccess(user.id,key,true))return answer({code:"PRODUCT_GRANT_REQUIRED"},403);
     const parentSession=createParentSessionToken(user.id);
-    const ticket=await issueNativeTeacherCode(parentSession,challenge,state);
+    const ticket=await issueNativeTeacherCode(parentSession,registeredChallenge,state);
     if(!ticket)return answer({code:"NATIVE_ISSUE_DENIED"},403);
     const result=await exchangeNativeTeacherSession(ticket.code,verifier,state);
     return result?answer(result):answer({code:"NATIVE_CODE_INVALID"},401);
