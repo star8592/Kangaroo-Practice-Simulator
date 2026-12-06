@@ -76,7 +76,13 @@ try{
  const {POST}=await import("../src/app/api/platform/authorization/verify/route");
  const originalFetch=globalThis.fetch;
  let omitUnionId=false;
- globalThis.fetch=(async(input:RequestInfo|URL)=>{
+ let upstreamUnavailable=false;
+ let providerCalls=0;
+ globalThis.fetch=(async(input:RequestInfo|URL,init?:RequestInit)=>{
+   providerCalls++;
+   assert.equal(init?.redirect,"error");
+   assert(init?.signal instanceof AbortSignal);
+   if(upstreamUnavailable)return new Response("{}",{status:503});
    const u=new URL(input instanceof Request?input.url:String(input));
    if(u.pathname==="/sns/oauth2/access_token"){
      const token:Record<string,unknown>={access_token:"fixture-access-token",openid:"fixture-r066-android",scope:"snsapi_userinfo"};
@@ -93,12 +99,28 @@ try{
  const androidVerifier=random(),androidState=random();
  const androidChallenge=crypto.createHash("sha256").update(androidVerifier).digest("base64url");
  const nativeBody={product:"ai-teacher",action:"native-wechat-exchange",code:"android-auth-code-fixture-0001",verifier:androidVerifier,state:androidState,challenge:androidChallenge};
- const nativeRequest=()=>new NextRequest("http://127.0.0.1/api/platform/authorization/verify",{
+ const nativeRequest=(body:unknown=nativeBody,contentType="application/json")=>new NextRequest("http://127.0.0.1/api/platform/authorization/verify",{
    method:"POST",
-   headers:{authorization:"Bearer "+process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY,"content-type":"application/json"},
-   body:JSON.stringify(nativeBody),
+   headers:{authorization:"Bearer "+process.env.SOCTHINK_AI_TEACHER_BACKEND_KEY,"content-type":contentType},
+   body:JSON.stringify(body),
  });
  try{
+   const originalParents=fs.readFileSync(file,"utf8");
+   const originalTickets=(await db.query("SELECT count(*)::int AS n FROM platform.ai_teacher_native_codes")).rows[0].n;
+   assert.equal((await POST(nativeRequest({...nativeBody,challenge:random()}))).status,400);
+   assert.equal((await POST(nativeRequest({...nativeBody,oversize:"x".repeat(1024)}))).status,400);
+   assert.equal((await POST(nativeRequest(nativeBody,"application/json-invalid"))).status,403);
+   const oldWebsiteAppId=process.env.WECHAT_WEBSITE_APPID;
+   process.env.WECHAT_WEBSITE_APPID=process.env.WECHAT_ANDROID_APPID;
+   assert.equal((await POST(nativeRequest())).status,503);
+   if(oldWebsiteAppId===undefined)delete process.env.WECHAT_WEBSITE_APPID;else process.env.WECHAT_WEBSITE_APPID=oldWebsiteAppId;
+   assert.equal(providerCalls,0,"invalid request must not consume provider code");
+   assert.equal(fs.readFileSync(file,"utf8"),originalParents,"invalid request must not mutate account");
+   assert.equal((await db.query("SELECT count(*)::int AS n FROM platform.ai_teacher_native_codes")).rows[0].n,originalTickets);
+   upstreamUnavailable=true;
+   assert.equal((await POST(nativeRequest())).status,503);
+   assert.equal(fs.readFileSync(file,"utf8"),originalParents,"provider outage must not mutate account");
+   upstreamUnavailable=false;
    const nativeResponse=await POST(nativeRequest());
    assert.equal(nativeResponse.status,200);
    const nativePayload=await nativeResponse.json() as {session:string;principal:{subject:string;product:string}};
@@ -134,5 +156,5 @@ try{
  assert.equal(await redeem(revoked.code,verifier,state),null);
  assert.equal(await verify(active2.session),null);
  assert.equal(await issue(session,challenge,state),null);
- console.log("PASS native PKCE, hash-only code, 12 concurrent exchanges exactly one, WeChat Android token exchange, UnionID account linking, no duplicate account without UnionID, feature flags, origin rejection, expiry, replay, revoked grant, opaque native session, logout and central account version invalidation");
+ console.log("PASS bounded request body, pre-exchange challenge validation, separate AppID, provider outage, native PKCE, hash-only code, 12 concurrent exchanges exactly one, WeChat Android token exchange, UnionID account linking, no duplicate account without UnionID, feature flags, origin rejection, expiry, replay, revoked grant, opaque native session, logout and central account version invalidation");
 }finally{await db.end();fs.rmSync(data,{recursive:true,force:true})}
