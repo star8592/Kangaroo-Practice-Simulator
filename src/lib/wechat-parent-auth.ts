@@ -115,7 +115,8 @@ export async function wechatUserInfo(code: string, forcedMode?: WechatLoginMode)
 export function wechatAndroidConfigured(): boolean {
   const appid=(process.env.WECHAT_ANDROID_APPID||"").trim();
   const secret=(process.env.WECHAT_ANDROID_SECRET||"").trim();
-  return /^wx[A-Za-z0-9]{16}$/.test(appid) && secret.length>=16 && secret.length<=128;
+  const otherAppIds=[process.env.WECHAT_WEBSITE_APPID,process.env.WECHAT_OPEN_APPID].map(v=>(v||"").trim());
+  return /^wx[A-Za-z0-9]{16}$/.test(appid) && secret.length>=16 && secret.length<=128 && !otherAppIds.includes(appid);
 }
 
 export async function wechatAndroidUserInfo(code: string) {
@@ -126,9 +127,12 @@ export async function wechatAndroidUserInfo(code: string) {
     throw new Error("WECHAT_CODE_INVALID");
   }
 
+  // One deadline for both upstream calls; do not follow redirects carrying credentials.
+  const signal=AbortSignal.timeout(4000);
   const tokenUrl=new URL("https://api.weixin.qq.com/sns/oauth2/access_token");
   tokenUrl.search=new URLSearchParams({appid,secret,code,grant_type:"authorization_code"}).toString();
-  const tokenResponse=await fetch(tokenUrl,{cache:"no-store"});
+  const tokenResponse=await fetch(tokenUrl,{cache:"no-store",redirect:"error",signal});
+  if(tokenResponse.status===429||tokenResponse.status>=500)throw new Error("WECHAT_UPSTREAM_UNAVAILABLE");
   const token=await tokenResponse.json() as Record<string,unknown>;
   if (!tokenResponse.ok || token.errcode || typeof token.access_token!=="string" ||
       typeof token.openid!=="string" || !token.openid) {
@@ -147,7 +151,7 @@ export async function wechatAndroidUserInfo(code: string) {
   if (scope.split(/[,\s]+/).includes("snsapi_userinfo")) {
     const infoUrl=new URL("https://api.weixin.qq.com/sns/userinfo");
     infoUrl.search=new URLSearchParams({access_token:accessToken,openid:tokenOpenId,lang:"zh_CN"}).toString();
-    const infoResponse=await fetch(infoUrl,{cache:"no-store"});
+    const infoResponse=await fetch(infoUrl,{cache:"no-store",redirect:"error",signal});
     const info=await infoResponse.json() as Record<string,unknown>;
     if (infoResponse.ok && !info.errcode && typeof info.openid==="string" && info.openid) {
       if (info.openid!==tokenOpenId) throw new Error("WECHAT_OPENID_MISMATCH");
