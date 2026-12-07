@@ -1,8 +1,9 @@
 /** Central-only native teacher code exchange; not an HTTP handler or session issuer. */
 import crypto from "node:crypto";
 import {platformPool,activePlatformGrants} from "./platform-grants";
-import {parentFromSessionToken,activeParentSessionVersion,platformWechatAccountById} from "./parent-auth";
+import {parentFromSessionToken,activeParentSessionVersion,platformTeacherAccountById} from "./parent-auth";
 import {decision} from "./ai-teacher-authorization";
+import {TEACHER_LOGIN_CONSENT_VERSION} from "./ai-teacher-login-policy";
 const token=/^[A-Za-z0-9_-]{43}$/;
 const verifierPattern=/^[A-Za-z0-9._~-]{43,128}$/;
 const digest=(s:string)=>crypto.createHash("sha256").update(s).digest("hex");
@@ -17,7 +18,7 @@ export async function issueNativeTeacherCode(session:string,challenge:string,sta
  const key=configured();
  if(!token.test(challenge)||!token.test(state))return null;
  const u=parentFromSessionToken(session);
- if(!u?.active||!(u.wechatId||u.wechatOpenId))return null;
+ if(!u?.active||!platformTeacherAccountById(u.id))return null;
  if(!decision(u.id,await activePlatformGrants(u.id),key))return null;
  const code=crypto.randomBytes(32).toString("base64url");
  const db=platformPool();
@@ -31,7 +32,7 @@ export async function redeemNativeTeacherCode(code:string,verifier:string,state:
  if(!token.test(code)||!verifierPattern.test(verifier)||!token.test(state))return null;
  const q=await platformPool().query<{account_id:string;session_version:number}>("DELETE FROM platform.ai_teacher_native_codes WHERE code_digest=$1 AND challenge=$2 AND state=$3 AND expires_at>now() RETURNING account_id,session_version",[digest(code),pkce(verifier),state]);
  const row=q.rows[0];
- if(!row||activeParentSessionVersion(row.account_id)!==row.session_version||!platformWechatAccountById(row.account_id))return null;
+ if(!row||activeParentSessionVersion(row.account_id)!==row.session_version||!platformTeacherAccountById(row.account_id))return null;
  const principal=decision(row.account_id,await activePlatformGrants(row.account_id),key);
  if(!principal||activeParentSessionVersion(row.account_id)!==row.session_version)return null;
  // The session issuer must bind this version and revalidate on every use.
@@ -54,7 +55,7 @@ export async function verifyNativeTeacherSession(session:string){
  if(!token.test(session))return null;
  const q=await platformPool().query<{account_id:string;session_version:number}>("SELECT account_id,session_version FROM platform.ai_teacher_native_sessions WHERE token_digest=$1 AND expires_at>now()",[digest(session)]);
  const r=q.rows[0];
- if(!r||activeParentSessionVersion(r.account_id)!==r.session_version||!platformWechatAccountById(r.account_id))return null;
+ if(!r||activeParentSessionVersion(r.account_id)!==r.session_version||!platformTeacherAccountById(r.account_id))return null;
  const principal=decision(r.account_id,await activePlatformGrants(r.account_id),key);
  if(activeParentSessionVersion(r.account_id)!==r.session_version)return null;
  return principal;
@@ -63,4 +64,35 @@ export async function verifyNativeTeacherSession(session:string){
 export async function revokeNativeTeacherSession(session:string){
  if(!token.test(session))return;
  await platformPool().query("DELETE FROM platform.ai_teacher_native_sessions WHERE token_digest=$1",[digest(session)]);
+}
+
+// Application-side state/verifier binding before invoking WeChat. This is not
+// a claim that WeChat itself supports OAuth PKCE.
+export async function issueWechatNativeAttempt(state:string,challenge:string,consentVersion:string){
+ configured();
+ if(!token.test(state)||!token.test(challenge)||consentVersion!==TEACHER_LOGIN_CONSENT_VERSION)return false;
+ const c=await platformPool().connect();
+ try{
+  await c.query("BEGIN");
+  // Serialize the bounded allocation across processes; prevent an unbounded
+  // table when anonymous callers repeatedly start but never finish login.
+  await c.query("SELECT pg_advisory_xact_lock(471662018)");
+  await c.query("DELETE FROM platform.ai_teacher_wechat_attempts WHERE expires_at<=now()");
+  const q=await c.query("INSERT INTO platform.ai_teacher_wechat_attempts(state_digest,challenge,expires_at,consent_version,consent_accepted_at) SELECT $1,$2,now()+interval '5 minutes',$3,now() WHERE (SELECT count(*) FROM platform.ai_teacher_wechat_attempts)<10000 ON CONFLICT DO NOTHING RETURNING state_digest",[digest(state),challenge,consentVersion]);
+  await c.query("COMMIT");
+  return q.rowCount===1;
+ }catch(e){await c.query("ROLLBACK");throw e}finally{c.release()}
+}
+export async function consumeWechatNativeAttempt(state:string,verifier:string){
+ configured();
+ if(!token.test(state)||!token.test(verifier))return null;
+ const challenge=pkce(verifier);
+ const q=await platformPool().query<{challenge:string;consent_version:string;accepted_at:string}>("DELETE FROM platform.ai_teacher_wechat_attempts WHERE state_digest=$1 AND challenge=$2 AND expires_at>now() AND consent_version=$3 AND consent_accepted_at IS NOT NULL RETURNING challenge,consent_version,consent_accepted_at::text AS accepted_at",[digest(state),challenge,TEACHER_LOGIN_CONSENT_VERSION]);
+ return q.rows[0]??null;
+}
+
+export async function recordTeacherLoginConsent(accountId:string,attempt:{consent_version:string;accepted_at:string}){
+ configured();
+ if(!/^par_[a-f0-9]{18}$/.test(accountId)||attempt.consent_version!==TEACHER_LOGIN_CONSENT_VERSION)throw new Error("invalid verified consent");
+ await platformPool().query("INSERT INTO platform.ai_teacher_login_consent(account_id,consent_version,accepted_at) VALUES($1,$2,$3::timestamptz) ON CONFLICT(account_id,consent_version) DO NOTHING",[accountId,attempt.consent_version,attempt.accepted_at]);
 }

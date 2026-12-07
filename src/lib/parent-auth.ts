@@ -13,6 +13,7 @@ export type ParentUser={
   wechatUnionId?:string;
   wechatWebsiteOpenId?:string;
   wechatOfficialOpenId?:string;
+  wechatAndroidOpenId?:string;
   wechatAvatarUrl?:string;
   termsAcceptedAt:number;
   guardianConfirmedAt:number;
@@ -23,7 +24,7 @@ export type ParentUser={
   lastLoginAt?:number;
 };
 export type PublicParent=Omit<ParentUser,
- "passwordHash"|"wechatUnionId"|"wechatWebsiteOpenId"|"wechatOfficialOpenId">;
+ "passwordHash"|"wechatUnionId"|"wechatWebsiteOpenId"|"wechatOfficialOpenId"|"wechatAndroidOpenId">;
 export const PARENT_SESSION_COOKIE="socthink_parent_session";
 export const PARENT_SESSION_TTL_SECONDS=30*24*60*60;
 
@@ -45,8 +46,8 @@ export function isWechatNicknamePlaceholder(name:string|undefined|null):boolean{
 }
 
 function pub(u:ParentUser):PublicParent{
- const {passwordHash,wechatUnionId,wechatWebsiteOpenId,wechatOfficialOpenId,...x}=u;
- void passwordHash;void wechatUnionId;void wechatWebsiteOpenId;void wechatOfficialOpenId;
+ const {passwordHash,wechatUnionId,wechatWebsiteOpenId,wechatOfficialOpenId,wechatAndroidOpenId,...x}=u;
+ void passwordHash;void wechatUnionId;void wechatWebsiteOpenId;void wechatOfficialOpenId;void wechatAndroidOpenId;
  return x;
 }
 
@@ -60,7 +61,7 @@ export function activeParentSessionVersion(parentId:string):number|null{
  const parent=loadParents().find(x=>x.id===parentId && x.active);
  return parent ? parent.sessionVersion||1 : null;
 }
-export function parentByWechatId(wechatId:string){const k=wechatId.trim();return k?loadParents().find(x=>x.wechatId===k||x.wechatOpenId===k):undefined}
+export function parentByWechatId(wechatId:string){const k=wechatId.trim();return k?loadParents().find(x=>x.wechatId===k||x.wechatOpenId===k||x.wechatAndroidOpenId===k):undefined}
 
 export function createParent(input:{email:string;name:string;passwordHash:string;termsAcceptedAt:number;guardianConfirmedAt:number}){
   const rows=loadParents(),email=normalizeEmail(input.email),name=input.name.trim().slice(0,60);
@@ -79,8 +80,8 @@ export function authenticateParent(email0:string,password:string){
 
 export function authenticateOrCreateWechatParent(input:{
  wechatId:string;openId?:string;unionId?:string;
- oauthMode?:"website"|"official_account";name?:string;avatarUrl?:string;
-}){
+ oauthMode?:"website"|"official_account"|"android_app";name?:string;avatarUrl?:string;
+},options:{allowCreate?:boolean}={}){
  const rows=loadParents();
  const wechatId=input.wechatId.trim(),openId=input.openId?.trim(),unionId=input.unionId?.trim();
  const mode=input.oauthMode;
@@ -94,6 +95,7 @@ export function authenticateOrCreateWechatParent(input:{
    Boolean(openId&&(
      (mode==="website"&&x.wechatWebsiteOpenId===openId)||
      (mode==="official_account"&&x.wechatOfficialOpenId===openId)||
+     (mode==="android_app"&&x.wechatAndroidOpenId===openId)||
      x.wechatOpenId===openId))||
    x.wechatId===wechatId);
  // Historic desktop and Official Account logins sometimes created two rows
@@ -105,10 +107,11 @@ export function authenticateOrCreateWechatParent(input:{
    if(unionId&&(x.wechatUnionId===unionId||x.wechatId===unionId))return 4;
    if(x.wechatUnionId&&openId&&(
      x.wechatWebsiteOpenId===openId||x.wechatOfficialOpenId===openId||
-     x.wechatOpenId===openId))return 3;
+     x.wechatAndroidOpenId===openId||x.wechatOpenId===openId))return 3;
    if(openId&&(
      (mode==="website"&&x.wechatWebsiteOpenId===openId)||
-     (mode==="official_account"&&x.wechatOfficialOpenId===openId)))return 2;
+     (mode==="official_account"&&x.wechatOfficialOpenId===openId)||
+     (mode==="android_app"&&x.wechatAndroidOpenId===openId)))return 2;
    return 1;
  }
  const ranked=matched.map(x=>({user:x,rank:identityRank(x)}))
@@ -120,14 +123,18 @@ export function authenticateOrCreateWechatParent(input:{
  if(unionId&&matched.some(x=>x.wechatUnionId&&x.wechatUnionId!==unionId))
    throw new Error("WECHAT_UNIONID_MISMATCH");
  if(!u){
+   if(options.allowCreate===false)throw new Error("WECHAT_ACCOUNT_REGISTRATION_DISABLED");
    u={id:"par_"+crypto.randomBytes(9).toString("hex"),
      name:verifiedNickname||"微信用户",
      wechatId:unionId||wechatId,wechatOpenId:openId,
      wechatUnionId:unionId,
      wechatWebsiteOpenId:mode==="website"?openId:undefined,
      wechatOfficialOpenId:mode==="official_account"?openId:undefined,
+     wechatAndroidOpenId:mode==="android_app"?openId:undefined,
      wechatAvatarUrl:input.avatarUrl?.trim()||undefined,
-     termsAcceptedAt:Date.now(),guardianConfirmedAt:Date.now(),
+     // A native teacher identity is not proof of guardian status or parent terms consent.
+     // Preserve the legacy website/official-account behavior for existing products.
+     termsAcceptedAt:mode==="android_app"?0:Date.now(),guardianConfirmedAt:mode==="android_app"?0:Date.now(),
      createdAt:Date.now(),lastLoginAt:Date.now(),
      active:true,role:"parent",sessionVersion:1};
    rows.push(u);
@@ -140,6 +147,7 @@ export function authenticateOrCreateWechatParent(input:{
      if(!u.wechatOpenId)u.wechatOpenId=openId;
      if(mode==="website")u.wechatWebsiteOpenId=openId;
      if(mode==="official_account")u.wechatOfficialOpenId=openId;
+     if(mode==="android_app")u.wechatAndroidOpenId=openId;
    }
    if(verifiedNickname&&isWechatNicknamePlaceholder(u.name))u.name=verifiedNickname;
    if(input.avatarUrl)u.wechatAvatarUrl=input.avatarUrl.trim();
@@ -218,4 +226,30 @@ export function setWechatDisplayName(subject:string, raw:unknown):PublicParent{
  user.name=name;
  saveParents(people);
  return pub(user);
+}
+
+/** Only call after server-side proof of possession of the exact email address.
+ * Existing verified email maps to the same central identity. Unverified email
+ * and inactive/ambiguous records are never automatically claimed or merged.
+ */
+export function authenticateVerifiedTeacherEmail(email0:string,allowCreate:boolean){
+ const email=normalizeEmail(email0);
+ if(!validEmail(email))throw new Error("EMAIL_IDENTITY_INVALID");
+ const rows=loadParents(),matches=rows.filter(x=>x.email===email);
+ if(matches.length>1)throw new Error("EMAIL_ACCOUNT_CONFLICT");
+ let u=matches[0];
+ if(u&&(!u.active||!u.emailVerifiedAt))throw new Error("EMAIL_ACCOUNT_CONFLICT");
+ if(!u){
+  if(!allowCreate)throw new Error("EMAIL_REGISTRATION_DISABLED");
+  const now=Date.now();
+  u={id:"par_"+crypto.randomBytes(9).toString("hex"),email,name:"教师",emailVerifiedAt:now,
+   termsAcceptedAt:0,guardianConfirmedAt:0,createdAt:now,active:true,role:"parent",sessionVersion:1};
+  rows.push(u);
+ }
+ u.lastLoginAt=Date.now();saveParents(rows);return pub(u);
+}
+export function platformTeacherAccountById(subject:string):PublicParent|null{
+ if(!/^par_[a-f0-9]{18}$/.test(subject))return null;
+ const u=loadParents().find(p=>p.id===subject&&p.active&&(p.wechatId||p.wechatOpenId||(p.email&&p.emailVerifiedAt)));
+ return u?pub(u):null;
 }

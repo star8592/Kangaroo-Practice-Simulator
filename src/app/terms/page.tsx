@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import {TEACHER_LOGIN_TERMS,TEACHER_LOGIN_CONSENT_VERSION} from "@/lib/ai-teacher-login-policy";
 
 export const metadata: Metadata = {
   title: "用户协议 | SOC THINK",
@@ -18,5 +19,5 @@ export default function TermsPage(){
     <p>商品不能正常交付、与说明严重不符或存在依法应承担责任的问题，用户仍可依法主张相应权利；不得用格式条款排除法律规定的消费者权益。</p>
     <h2>合理使用</h2>
     <p>不得破坏服务、绕过授权、批量抓取受保护题库或传播无权分发的受版权保护资料。</p>
-  </div>;
+  <h2>学情助手教师使用补充条款</h2><p>{TEACHER_LOGIN_TERMS}</p><p>版本：{TEACHER_LOGIN_CONSENT_VERSION}（试点候选说明）</p></div>;
 }

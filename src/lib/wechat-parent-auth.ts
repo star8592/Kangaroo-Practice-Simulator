@@ -105,3 +105,80 @@ export async function wechatUserInfo(code: string, forcedMode?: WechatLoginMode)
     avatarUrl: typeof info.headimgurl === "string" ? info.headimgurl : undefined,
   };
 }
+
+
+/**
+ * Native Android OpenSDK login is a distinct WeChat application type.
+ * Its AppID/secret must belong to the same WeChat Open Platform account as
+ * the existing website/Official Account apps so UnionID can link identities.
+ */
+export function wechatAndroidConfigured(): boolean {
+  const appid=(process.env.WECHAT_ANDROID_APPID||"").trim();
+  const secret=(process.env.WECHAT_ANDROID_SECRET||"").trim();
+  const otherAppIds=[process.env.WECHAT_WEBSITE_APPID,process.env.WECHAT_OPEN_APPID].map(v=>(v||"").trim());
+  return /^wx[A-Za-z0-9]{16}$/.test(appid) && secret.length>=16 && secret.length<=128 && !otherAppIds.includes(appid);
+}
+
+export async function wechatAndroidUserInfo(code: string) {
+  const appid=(process.env.WECHAT_ANDROID_APPID||"").trim();
+  const secret=(process.env.WECHAT_ANDROID_SECRET||"").trim();
+  if (!wechatAndroidConfigured()) throw new Error("WECHAT_ANDROID_NOT_CONFIGURED");
+  if (typeof code!=="string" || !/^[A-Za-z0-9_-]{16,256}$/.test(code)) {
+    throw new Error("WECHAT_CODE_INVALID");
+  }
+
+  // One deadline for both upstream calls; do not follow redirects carrying credentials.
+  const signal=AbortSignal.timeout(4000);
+  const tokenUrl=new URL("https://api.weixin.qq.com/sns/oauth2/access_token");
+  tokenUrl.search=new URLSearchParams({appid,secret,code,grant_type:"authorization_code"}).toString();
+  const tokenResponse=await fetch(tokenUrl,{cache:"no-store",redirect:"error",signal});
+  if(tokenResponse.status===429||tokenResponse.status>=500)throw new Error("WECHAT_UPSTREAM_UNAVAILABLE");
+  const token=await tokenResponse.json() as Record<string,unknown>;
+  if (!tokenResponse.ok || token.errcode || typeof token.access_token!=="string" ||
+      typeof token.openid!=="string" || !token.openid) {
+    const errcode=Number.isSafeInteger(token.errcode)?token.errcode:null;
+    console.warn("[wechat-auth] android_token_exchange_failed",{
+      mode:"android_app",upstreamStatus:tokenResponse.status,upstreamErrcode:errcode,
+    });
+    throw new Error("WECHAT_CODE_INVALID");
+  }
+
+  const accessToken=String(token.access_token);
+  const tokenOpenId=String(token.openid);
+  const tokenUnionId=typeof token.unionid==="string"&&token.unionid?token.unionid:undefined;
+  const scope=String(token.scope||"");
+  let profile:Record<string,unknown>={};
+  if (scope.split(/[,\s]+/).includes("snsapi_userinfo")) {
+    const infoUrl=new URL("https://api.weixin.qq.com/sns/userinfo");
+    infoUrl.search=new URLSearchParams({access_token:accessToken,openid:tokenOpenId,lang:"zh_CN"}).toString();
+    const infoResponse=await fetch(infoUrl,{cache:"no-store",redirect:"error",signal});
+    const info=await infoResponse.json() as Record<string,unknown>;
+    if (infoResponse.ok && !info.errcode && typeof info.openid==="string" && info.openid) {
+      if (info.openid!==tokenOpenId) throw new Error("WECHAT_OPENID_MISMATCH");
+      profile=info;
+    } else {
+      const errcode=Number.isSafeInteger(info.errcode)?info.errcode:null;
+      console.warn("[wechat-auth] android_userinfo_unavailable",{
+        mode:"android_app",upstreamStatus:infoResponse.status,upstreamErrcode:errcode,
+      });
+    }
+  }
+
+  const infoUnionId=typeof profile.unionid==="string"&&profile.unionid?profile.unionid:undefined;
+  if (tokenUnionId && infoUnionId && tokenUnionId!==infoUnionId) {
+    throw new Error("WECHAT_UNIONID_MISMATCH");
+  }
+  const unionId=infoUnionId||tokenUnionId;
+  // Do not silently create a second central account from an AppID-scoped OpenID.
+  if (!unionId) throw new Error("WECHAT_UNIONID_REQUIRED");
+
+  return {
+    wechatId:unionId,
+    unionId,
+    openId:tokenOpenId,
+    oauthMode:"android_app" as const,
+    name:typeof profile.nickname==="string"&&profile.nickname.trim()
+      ? profile.nickname.trim().slice(0,60) : "微信用户",
+    avatarUrl:typeof profile.headimgurl==="string"?profile.headimgurl:undefined,
+  };
+}
