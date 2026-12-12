@@ -1,0 +1,58 @@
+[Unit]
+Description=SOC THINK Wuhan bounded asynchronous scoring worker
+After=network-online.target socthink-wuhan-scoring-archive.service
+Wants=network-online.target
+Requires=socthink-wuhan-scoring-archive.service
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/opt/socthink-wuhan-scoring/current
+EnvironmentFile=/etc/socthink/wuhan-scoring/worker.env
+Environment=NODE_OPTIONS=--max-old-space-size=384
+ExecStartPre=/usr/bin/curl -fsS --max-time 4 http://127.0.0.1:18798/healthz
+ExecStartPre=/usr/bin/curl -fsS --max-time 4 http://127.0.0.1:37873/healthz
+ExecStartPre=/usr/bin/test -r /etc/socthink/wuhan-scoring/worker-db-url
+ExecStartPre=/usr/bin/test -r /etc/socthink/wuhan-scoring/stage.key
+ExecStartPre=/usr/bin/test -r /etc/socthink/wuhan-scoring/archive.key
+ExecStartPre=/usr/bin/test -r /etc/socthink/wuhan-r92-private/rpc.key
+ExecStart=/usr/bin/node /opt/socthink-wuhan-scoring/current/worker.cjs
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=30s
+TimeoutStopSec=20s
+KillMode=control-group
+UMask=0077
+LimitNOFILE=256
+TasksMax=32
+MemoryMax=768M
+MemorySwapMax=0
+CPUQuota=100%
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+InaccessiblePaths=/etc/shadow /etc/gshadow /etc/ssh /var/lib/postgresql
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/8
+IPAddressAllow=::1/128
+
+[Install]
+WantedBy=multi-user.target
