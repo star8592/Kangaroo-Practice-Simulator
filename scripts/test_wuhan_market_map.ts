@@ -12,8 +12,8 @@ const client = fs.readFileSync("src/components/WuhanMarketMapClient.tsx", "utf8"
 const css = fs.readFileSync("src/components/WuhanMarketMap.module.css", "utf8");
 
 assert.equal(WUHAN_DISTRICT_SHAPES.length, 13, "Wuhan district map must contain 13 administrative districts");
-assert.equal(OFFICIAL_LIST_SOURCES.length, 8, "Register eight official snapshots: seven districts and one development zone");
-assert.equal(INSTITUTION_RECORDS.length, 296, "Structured sample count changed; update the project documentation with the data");
+assert.equal(OFFICIAL_LIST_SOURCES.length, 9, "Register nine official snapshots: eight districts and one development zone");
+assert.equal(INSTITUTION_RECORDS.length, 354, "Structured sample count changed; update the project documentation with the data");
 assert.equal(new Set(INSTITUTION_RECORDS.map((record) => record.id)).size, INSTITUTION_RECORDS.length, "Institution IDs must be unique");
 
 const districtCodes = new Set(WUHAN_DISTRICT_SHAPES.map((district) => district.code));
@@ -38,12 +38,13 @@ const expectedCounts = new Map([
   ["420103", 72],
   ["420102", 33],
   ["420111", 104],
-  ["420115", 46]
+  ["420115", 46],
+  ["420114", 58]
 ]);
 for (const [districtCode, expected] of expectedCounts) {
   assert.equal(INSTITUTION_RECORDS.filter((record) => record.districtCode === districtCode).length, expected);
 }
-assert.equal(new Set(INSTITUTION_RECORDS.filter((record) => record.scopeType !== "development_zone").map((record) => record.districtCode)).size, 7);
+assert.equal(new Set(INSTITUTION_RECORDS.filter((record) => record.scopeType !== "development_zone").map((record) => record.districtCode)).size, 8);
 assert.equal(INSTITUTION_RECORDS.filter((record) => record.scopeType === "development_zone").length, 8);
 
 const statusTotals = INSTITUTION_RECORDS.reduce(
@@ -53,12 +54,13 @@ const statusTotals = INSTITUTION_RECORDS.reduce(
   },
   { white: 0, gray: 0, black: 0 } satisfies Record<OfficialStatus, number>
 );
-assert.deepEqual(statusTotals, { white: 193, gray: 38, black: 65 });
+assert.deepEqual(statusTotals, { white: 238, gray: 44, black: 72 });
 
 const economicSource = OFFICIAL_LIST_SOURCES.find((source) => source.id === "whkfq-2026-q3");
 assert.deepEqual(economicSource?.totals, { white: 72, gray: 10, black: 2 });
 assert.deepEqual(OFFICIAL_LIST_SOURCES.find((source) => source.id === "hongshan-2026-09-23")?.totals, { white: 169, gray: 25, black: 38 });
 assert.deepEqual(OFFICIAL_LIST_SOURCES.find((source) => source.id === "jiangxia-2026-09-30")?.totals, { white: 112, gray: 100, black: 23 });
+assert.deepEqual(OFFICIAL_LIST_SOURCES.find((source) => source.id === "caidian-2026-07-07")?.totals, { white: 45, gray: 6, black: 7, anomaly: 12 });
 assert.ok(OFFICIAL_LIST_SOURCES.every((source) => source.url.startsWith("https://")));
 assert.ok(WUHAN_MAP_SOURCE.coordinateSystem === "GCJ-02");
 
@@ -111,7 +113,7 @@ for (const phrase of [
 ]) assert.ok(client.includes(phrase), "Missing required map UI contract: " + phrase);
 assert.ok(css.includes("grid-template-columns:250px minmax(420px,1fr) 350px"), "Desktop map workspace must use full-width three-panel layout");
 
-console.log("WUHAN_MARKET_MAP_CONTRACT=PASS districts=13 sources=8 records=296 preciseCampusCoordinates=0");
+console.log("WUHAN_MARKET_MAP_CONTRACT=PASS districts=13 sources=9 records=354 preciseCampusCoordinates=0");
 
 const mapPage = fs.readFileSync("src/app/wuhan-map/page.tsx", "utf8");
 const sitemap = fs.readFileSync("src/app/sitemap.ts", "utf8");
@@ -171,3 +173,14 @@ for (const id of ["hongshan-2026-09-23", "jiangxia-2026-09-30"]) {
     assert.equal(entry.rawCategory, row.rawCategory);
   }
 }
+
+const caidianSnapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/caidian-2026-07-07.json", "utf8"));
+const caidianMapped = INSTITUTION_RECORDS.filter((record) => record.sourceId === "caidian-2026-07-07");
+assert.equal(caidianMapped.length, 58);
+for (const row of caidianSnapshot.records) {
+  const entry = caidianMapped.find((record) => record.originalSerial === row.serial && record.officialStatus === row.officialStatus);
+  assert.ok(entry, "Missing Caidian source row " + row.serial);
+  assert.equal(entry.entityName, row.entityName);
+  assert.equal(entry.address, row.address);
+}
+assert.equal(caidianSnapshot.anomalyRecords.length, 12, "Caidian anomaly register must remain separate from black-list rows");
