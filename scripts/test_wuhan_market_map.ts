@@ -12,7 +12,7 @@ const client = fs.readFileSync("src/components/WuhanMarketMapClient.tsx", "utf8"
 const css = fs.readFileSync("src/components/WuhanMarketMap.module.css", "utf8");
 
 assert.equal(WUHAN_DISTRICT_SHAPES.length, 13, "Wuhan district map must contain 13 administrative districts");
-assert.equal(OFFICIAL_LIST_SOURCES.length, 8, "Register six official snapshots: seven districts and one development zone");
+assert.equal(OFFICIAL_LIST_SOURCES.length, 8, "Register eight official snapshots: seven districts and one development zone");
 assert.equal(INSTITUTION_RECORDS.length, 296, "Structured sample count changed; update the project documentation with the data");
 assert.equal(new Set(INSTITUTION_RECORDS.map((record) => record.id)).size, INSTITUTION_RECORDS.length, "Institution IDs must be unique");
 
@@ -57,6 +57,8 @@ assert.deepEqual(statusTotals, { white: 193, gray: 38, black: 65 });
 
 const economicSource = OFFICIAL_LIST_SOURCES.find((source) => source.id === "whkfq-2026-q3");
 assert.deepEqual(economicSource?.totals, { white: 72, gray: 10, black: 2 });
+assert.deepEqual(OFFICIAL_LIST_SOURCES.find((source) => source.id === "hongshan-2026-09-23")?.totals, { white: 169, gray: 25, black: 38 });
+assert.deepEqual(OFFICIAL_LIST_SOURCES.find((source) => source.id === "jiangxia-2026-09-30")?.totals, { white: 112, gray: 100, black: 23 });
 assert.ok(OFFICIAL_LIST_SOURCES.every((source) => source.url.startsWith("https://")));
 assert.ok(WUHAN_MAP_SOURCE.coordinateSystem === "GCJ-02");
 
