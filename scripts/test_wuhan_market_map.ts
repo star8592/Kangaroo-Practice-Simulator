@@ -70,6 +70,15 @@ assert.equal(WUHAN_MAP_SOURCE.coordinateSystem, "GCJ-02");
 assert.ok(WUHAN_MAP_SOURCE.projection.includes("aspect-preserving"));
 assert.equal(WUHAN_MAP_SOURCE.sourceRevision, "12d55f565d011fe55f422bb1e20225b744730b27");
 
+assert.equal(WUHAN_DISTRICT_SHAPES.find((district) => district.code === "420113")?.label, "汉南",
+  "GeoJSON district 420113 is Hannan, not Wuhan Economic Development Zone");
+const zoneRecords = INSTITUTION_RECORDS.filter((record) => record.scopeType === "development_zone");
+assert.ok(zoneRecords.length > 0, "Development-zone records must remain available as a separate scope");
+assert.ok(zoneRecords.every((record) => record.districtCode === "zone-whkfq"),
+  "Development-zone records must not be assigned to an administrative district without verified geocoding");
+assert.ok(client.includes('if (record.scopeType === "development_zone") continue;'),
+  "Development-zone records must be excluded from 13-district map aggregation");
+
 const sourceGeoJson = JSON.parse(fs.readFileSync("data/wuhan-market-map/source/wuhan-420100.geojson", "utf8"));
 assert.equal(sourceGeoJson.features.length, 13, "Pinned source GeoJSON must contain all 13 districts");
 assert.ok(fs.existsSync("scripts/generate_wuhan_district_geometry.mjs"),
