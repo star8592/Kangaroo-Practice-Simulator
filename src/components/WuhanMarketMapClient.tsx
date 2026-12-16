@@ -73,6 +73,7 @@ export default function WuhanMarketMapClient() {
   const countsByDistrict = useMemo(() => {
     const counts = new Map<string, { total: number; white: number; gray: number; black: number }>();
     for (const record of filteredRecords) {
+      if (record.scopeType === "development_zone") continue;
       const current = counts.get(record.districtCode) ?? { total: 0, white: 0, gray: 0, black: 0 };
       current.total += 1;
       current[record.officialStatus] += 1;
@@ -84,7 +85,7 @@ export default function WuhanMarketMapClient() {
   const brandConnections = useMemo(() => {
     const byBrand = new Map<string, Set<string>>();
     for (const record of filteredRecords) {
-      if (!record.brandHint) continue;
+      if (record.scopeType === "development_zone" || !record.brandHint) continue;
       const districts = byBrand.get(record.brandHint) ?? new Set<string>();
       districts.add(record.districtCode);
       byBrand.set(record.brandHint, districts);
@@ -110,7 +111,7 @@ export default function WuhanMarketMapClient() {
     },
     { white: 0, gray: 0, black: 0 }
   );
-  const coveredDistricts = new Set(INSTITUTION_RECORDS.map((record) => record.districtCode)).size;
+  const coveredDistricts = new Set(INSTITUTION_RECORDS.filter((record) => record.scopeType !== "development_zone").map((record) => record.districtCode)).size;
   const currentSourceCounts = OFFICIAL_LIST_SOURCES.map((source) => ({
     ...source,
     imported: INSTITUTION_RECORDS.filter((record) => record.sourceId === source.id).length
@@ -156,7 +157,7 @@ export default function WuhanMarketMapClient() {
           <article className={styles.kpi}>
             <span>已覆盖行政区</span>
             <strong>{coveredDistricts}<i> / 13</i></strong>
-            <small>其余区域待导入官方名单</small>
+            <small>开发区管理范围单独列示，不计入13区</small>
           </article>
           <article className={styles.kpi}>
             <span>官方黑名单记录</span>
@@ -493,7 +494,7 @@ export default function WuhanMarketMapClient() {
                       >
                         <div className={styles.recordTopline}>
                           <span className={styles.statusBadge} data-status={record.officialStatus}>{STATUS_LABEL[record.officialStatus]}</span>
-                          <small>{district?.name ?? record.districtCode}</small>
+                          <small>{district?.name ?? (record.scopeType === "development_zone" ? source?.districtLabel ?? "开发区" : record.districtCode)}</small>
                         </div>
                         <strong>{record.entityName}</strong>
                         <span>{record.address}</span>
