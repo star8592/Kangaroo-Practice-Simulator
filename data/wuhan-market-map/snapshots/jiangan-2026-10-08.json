@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "jiangan-2026-10-08",
+    "districtCode": "420102",
+    "districtLabel": "江岸区",
+    "scopeType": "district",
+    "authority": "江岸区教育局",
+    "title": "江岸区校外培训机构“白、灰、黑”名单",
+    "sourceDate": "2026-10-08",
+    "publishedAt": "2026-10-08",
+    "url": "https://www.jiangan.gov.cn/bmzl/qjyj/gsgg/202610/t20261008_2857689.shtml",
+    "collectedAt": "2026-12-16",
+    "coverage": "partial_transcription",
+    "verification": "manual transcription of official white-list rows 1–33; independent second pass pending",
+    "totals": {
+      "white": 156,
+      "gray": 13,
+      "black": 7
+    },
+    "importedTotals": {
+      "white": 33,
+      "gray": 0,
+      "black": 0
+    }
+  },
+  "records": [
+    {
+      "serial": 1,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区多多趣知教育培训学校",
+      "address": "武汉市江岸区车站街长青广场E座3楼5-3室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 2,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区竞朗教育培训学校",
+      "address": "武汉市江岸区黄孝河路66号颐和丽晶 B2栋1-2层6室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 3,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区奥星科教培训中心",
+      "address": "武汉市江岸区京汉大道1038号大智嘉园C栋1-2-10号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 4,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区奥欣一阁文化教育培训学校",
+      "address": "武汉市江岸区花桥村御才名仕3栋3层办公14-18号房，25号房",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 5,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区博才兴天下培训学校",
+      "address": "武汉市江岸区花桥街花桥一村15号三楼",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 6,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区澳邦教育花桥培训学校",
+      "address": "武汉市江岸区惠济一路17号御才名仕3号楼3-7、3-8商铺",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 7,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区澳邦教育培训学校",
+      "address": "武汉市江岸区永清路21号枫丹白鹭1-2层9号13、15号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 8,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区英普文化教育培训学校",
+      "address": "武汉市江岸区黄兴路长青广场E座3层5-1，12，14，15室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 9,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区三书文化教育培训学校",
+      "address": "武汉市江岸区黄兴路长青广场E座3层7室、17室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 10,
+      "officialStatus": "white",
+      "entityName": "武汉明心教育培训中心",
+      "address": "武汉市江岸区中山大道1071号三阳新城C栋1号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 11,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区成长文化教育培训学校",
+      "address": "武汉市江岸区光华路5号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 12,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区乐其教育培训学校",
+      "address": "武汉市江岸区解放公园路育才花园48-3号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 13,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区开源教育培训学校",
+      "address": "武汉市江岸区解放大道1330号二楼",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 14,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区快思文化教育培训学校",
+      "address": "武汉市江岸区京汉大道1038号银泰大智嘉园C栋商铺2层（2/4/8/11号房）",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 15,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区融玺教育培训学校",
+      "address": "武汉市江岸区花桥建设大道融玺公馆2号商业a、b,1、2号1-2楼1-5商业服务点",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 16,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区品御文化教育培训学校",
+      "address": "武汉市江岸区百步亭花园怡和苑602栋1层6室116号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 17,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区亲民教育花桥培训学校（原武汉市江汉区亲民文化教育培训学校有限公司花桥分公司）",
+      "address": "武汉市江岸区解放公园路83号金色华府9栋1单元1-2层3室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 18,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区少年志教育培训学校",
+      "address": "武汉市江岸区黄孝河路30号天晖大厦2栋AB单元3层1室4号房",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 19,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区汉成外语培训学校",
+      "address": "武汉市江岸区车站街长青广场E座3层13室(23、24)",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 20,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区学而思教育培训学校",
+      "address": "武汉市江岸区胜利街230号金涛五福大厦5层办公1-6号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 21,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区致远学校",
+      "address": "武汉市江岸区洞庭街8号一楼东南侧",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 22,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区乐考文化教育培训学校有限公司（原乐穗）",
+      "address": "武汉市江岸区解放大道1340号常阳·永清城3栋3单元2层商1",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 23,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区状元文化教育培训学校有限公司",
+      "address": "武汉市江岸区解放大道1340号（常阳永清城）4栋1-2层商业3室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 24,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区鹏图教育培训学校有限公司",
+      "address": "武汉市江岸区汉黄路8号武汉上海创意产业园4栋/单元12层7-11号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 25,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区乐之优学教育培训学校有限责任公司（原乐尚优学）",
+      "address": "汉市江岸区京汉大道1183号武汉地铁8号线黄浦路站配套用房项目（3楼3附3-02）",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 26,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区天任教育培训学校有限公司",
+      "address": "武汉市江岸区永清路17号2栋四层",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 27,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区鼎英教育培训学校有限公司",
+      "address": "武汉市江岸区大智路与京汉大道交汇处京汉城市广场2栋二楼商铺19-25号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 28,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区科翰智美教育培训学校",
+      "address": "武汉市江岸区百步亭路与后湖大道交汇处华林广场F205-A",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 29,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区佰仕教育培训学校有限责任公司",
+      "address": "武汉市江岸区京汉大道与公安路交汇处世纪城（中城国际）二期第3、4、5号楼2层商10号房、商11号房、商12号房",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 30,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区慧颖启思教育培训学校有限公司",
+      "address": "解放公园路83号金色华府3栋1单元4房",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 31,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区晓禾教育培训学校有限公司",
+      "address": "京汉大道匠心城T9A号楼3-01商铺",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 32,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区成杰教育培训学校有限公司",
+      "address": "中山大道1241号",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 33,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸成才专修学校",
+      "address": "中原大厦15楼",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    }
+  ]
+}
