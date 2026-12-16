@@ -192,6 +192,9 @@ for (const [status, expected] of [["white", 112], ["gray", 100], ["black", 23]] 
 }
 assert.ok(jiangxiaSnapshot.records.find((row: { officialStatus: string; serial: number }) => row.officialStatus === "gray" && row.serial === 58)?.officialRemark.includes("顿号"));
 assert.ok(jiangxiaSnapshot.records.find((row: { officialStatus: string; serial: number }) => row.officialStatus === "gray" && row.serial === 82)?.officialRemark.includes("控制字符"));
+for (const serial of [36, 60, 108, 110]) {
+  assert.equal(jiangxiaSnapshot.records.find((row: { officialStatus: string; serial: number }) => row.officialStatus === "white" && row.serial === serial)?.category, "unknown", "Mixed/board-game category should remain unclassified");
+}
 assert.equal(INSTITUTION_RECORDS.filter((record) => record.sourceId === "jiangxia-2026-09-30").length, 235);
 const hongshanSnapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/hongshan-2026-09-23.json", "utf8"));
 assert.deepEqual(hongshanSnapshot.source.totals, { white: 169, gray: 25, black: 38 });
