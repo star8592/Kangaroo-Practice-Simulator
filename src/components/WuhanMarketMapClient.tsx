@@ -204,7 +204,7 @@ export default function WuhanMarketMapClient() {
             >
               <option value="all">全武汉（当前已入库区域）</option>
               {WUHAN_DISTRICT_SHAPES.map((district) => (
-                <option key={district.code} value={district.code}>{district.name}</option>
+                <option key={district.code} value={district.code}>{district.code === "420113" ? "武汉经开区（汉南）" : district.name}</option>
               ))}
             </select>
 
@@ -283,7 +283,7 @@ export default function WuhanMarketMapClient() {
           <section className={styles.mapPanel} aria-label="武汉市教培机构分布地图">
             <div className={styles.mapTopline}>
               <div>
-                <strong>{selectedDistrictShape ? selectedDistrictShape.name : "武汉市全域"}</strong>
+                <strong>{selectedDistrictShape ? (selectedDistrictShape.code === "420113" ? "武汉经开区（汉南）" : selectedDistrictShape.name) : "武汉市全域"}</strong>
                 <span>{filteredRecords.length} 条符合当前筛选的机构记录</span>
               </div>
               <div className={styles.mapTopActions}>
