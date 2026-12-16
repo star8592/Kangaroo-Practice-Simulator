@@ -12,7 +12,7 @@
 | qingshan-2026-03-23 | 青山区 | 2026-03-23（网页03-25） | 青山区教育局 | 白名单6条历史样本 | 最新2026-10附件待解析 | [名单更新公告](https://www.qingshan.gov.cn/sy/gsgg/202603/t20260325_2744696_app.shtml) |
 | jianghan-2026-06-16 | 江汉区 | 2026-06-16 | 江汉区教育局 | 72条全量 | 白69/灰1/黑2 | [名单公告](https://www.jianghan.gov.cn/zfxxgk/fdzdgknr/gysyjs/jy2/zcxx_69543/202606/t20260616_2777789.shtml) |
 | jiangan-2026-10-08 | 江岸区 | 2026-10-08 | 江岸区教育局 | 176条全量 | 白156/灰13/黑7 | [名单公告](https://www.jiangan.gov.cn/bmzl/qjyj/gsgg/202610/t20261008_2857689.shtml) |
-| hongshan-2026-09-23 | 洪山区 | 2026-09-23 | 洪山区教育局 | 104条 | 白169/灰25/黑38 | [第三季度名单](https://www.hongshan.gov.cn/xxgk/jbxxgk/shgysy/jyfw/shxx/202609/t20260923_2852987.shtml) |
+| hongshan-2026-09-23 | 洪山区 | 2026-09-23 | 洪山区教育局 | 232条全量 | 白169/灰25/黑38 | [第三季度名单](https://www.hongshan.gov.cn/xxgk/jbxxgk/shgysy/jyfw/shxx/202609/t20260923_2852987.shtml) |
 | jiangxia-2026-09-30 | 江夏区 | 2026-09-30 | 江夏区教育局 | 46条 | 白112/灰100/黑23 | [名单公告](https://www.jiangxia.gov.cn/xxgk_22343/xxgkml_22349/zdlyxxgk_22437/jyly/202609/t20260930_2856358.shtml) |
 | caidian-2026-07-07 | 蔡甸区 | 2026-07-07 | 蔡甸区教育局 | 58条全量 | 白45/灰6/黑7；异常12另表 | [第二季度名单](https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml) |
 | hanyang-2026-10-22 | 汉阳区 | 2026-10-22 | 汉阳区教育局 | 196条全量转录 | 白134/灰47/黑15 | [第三季度名单](https://www.hanyang.gov.cn/zwgk_38/xxgkml/qtzdgknr/hygq/202610/t20261022_2866477.shtml) |
