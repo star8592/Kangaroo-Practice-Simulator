@@ -305,7 +305,7 @@ export default function WuhanMarketMapClient() {
             >
               <option value="all">全武汉（当前已入库区域）</option>
               {WUHAN_DISTRICT_SHAPES.map((district) => (
-                <option key={district.code} value={district.code}>{district.code === "420113" ? "武汉经开区（汉南）" : district.name}</option>
+                <option key={district.code} value={district.code}>{district.name}</option>
               ))}
             </select>
 
