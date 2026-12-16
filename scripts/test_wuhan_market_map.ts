@@ -15,7 +15,7 @@ const researchIndex = fs.readFileSync("src/components/WuhanResearchIndex.tsx", "
 
 assert.equal(WUHAN_DISTRICT_SHAPES.length, 13, "Wuhan district map must contain 13 administrative districts");
 assert.equal(OFFICIAL_LIST_SOURCES.length, 10, "Register ten official snapshots: nine districts and one development zone");
-assert.equal(INSTITUTION_RECORDS.length, 821, "Structured sample count changed; update the project documentation with the data");
+assert.equal(INSTITUTION_RECORDS.length, 1010, "Structured sample count changed; update the project documentation with the data");
 assert.equal(new Set(INSTITUTION_RECORDS.map((record) => record.id)).size, INSTITUTION_RECORDS.length, "Institution IDs must be unique");
 
 const districtCodes = new Set(WUHAN_DISTRICT_SHAPES.map((district) => district.code));
@@ -40,7 +40,7 @@ const expectedCounts = new Map([
   ["420103", 72],
   ["420102", 176],
   ["420111", 232],
-  ["420115", 46],
+  ["420115", 235],
   ["420114", 58],
   ["420105", 196]
 ]);
@@ -57,7 +57,7 @@ const statusTotals = INSTITUTION_RECORDS.reduce(
   },
   { white: 0, gray: 0, black: 0 } satisfies Record<OfficialStatus, number>
 );
-assert.deepEqual(statusTotals, { white: 623, gray: 104, black: 94 });
+assert.deepEqual(statusTotals, { white: 722, gray: 194, black: 94 });
 
 const economicSource = OFFICIAL_LIST_SOURCES.find((source) => source.id === "whkfq-2026-q3");
 assert.deepEqual(economicSource?.totals, { white: 72, gray: 10, black: 2 });
@@ -182,6 +182,17 @@ for (const id of ["hongshan-2026-09-23", "jiangxia-2026-09-30", "hanyang-2026-10
   }
 }
 
+const jiangxiaSnapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/jiangxia-2026-09-30.json", "utf8"));
+assert.deepEqual(jiangxiaSnapshot.source.totals, { white: 112, gray: 100, black: 23 });
+assert.deepEqual(jiangxiaSnapshot.source.importedTotals, { white: 112, gray: 100, black: 23 });
+assert.equal(jiangxiaSnapshot.records.length, 235);
+for (const [status, expected] of [["white", 112], ["gray", 100], ["black", 23]] as const) {
+  const serials = jiangxiaSnapshot.records.filter((row: { officialStatus: string }) => row.officialStatus === status).map((row: { serial: number }) => row.serial);
+  assert.deepEqual(serials, Array.from({ length: expected }, (_, index) => index + 1), "Jiangxia " + status + " source serials must be continuous");
+}
+assert.ok(jiangxiaSnapshot.records.find((row: { officialStatus: string; serial: number }) => row.officialStatus === "gray" && row.serial === 58)?.officialRemark.includes("顿号"));
+assert.ok(jiangxiaSnapshot.records.find((row: { officialStatus: string; serial: number }) => row.officialStatus === "gray" && row.serial === 82)?.officialRemark.includes("控制字符"));
+assert.equal(INSTITUTION_RECORDS.filter((record) => record.sourceId === "jiangxia-2026-09-30").length, 235);
 const hongshanSnapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/hongshan-2026-09-23.json", "utf8"));
 assert.deepEqual(hongshanSnapshot.source.totals, { white: 169, gray: 25, black: 38 });
 assert.deepEqual(hongshanSnapshot.source.importedTotals, { white: 169, gray: 25, black: 38 });
