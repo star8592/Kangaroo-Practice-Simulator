@@ -27,12 +27,6 @@ const CATEGORY_LABEL: Record<TrainingCategory, string> = {
   sports: "体育类",
   unknown: "待核实"
 };
-const STATUS_COLOR: Record<OfficialStatus, string> = {
-  white: "#65c6a2",
-  gray: "#e8b65f",
-  black: "#f07878"
-};
-
 function sourceFor(sourceId: string) {
   return OFFICIAL_LIST_SOURCES.find((source) => source.id === sourceId);
 }
@@ -313,24 +307,12 @@ export default function WuhanMarketMapClient() {
                   </radialGradient>
                 </defs>
 
-                {brandLayer && brandConnections.map((connection) => {
-                  const shapes = connection.districtCodes.map((code) => districtFor(code)).filter(Boolean);
-                  if (shapes.length < 2) return null;
-                  const first = shapes[0]!;
-                  return shapes.slice(1).map((next) => (
-                    <g key={connection.brand + "-" + next!.code}>
-                      <line className={styles.networkLine} x1={first.x} y1={first.y} x2={next!.x} y2={next!.y} />
-                      <text className={styles.networkLabel} x={(first.x + next!.x) / 2} y={(first.y + next!.y) / 2 - 8}>同名线索</text>
-                    </g>
-                  ));
-                })}
-
-                {WUHAN_DISTRICT_SHAPES.map((district) => {
-                  const count = countsByDistrict.get(district.code);
-                  const isSelected = selectedDistrict === district.code;
-                  return (
-                    <g key={district.code}>
+                <g className={styles.districtLayer}>
+                  {WUHAN_DISTRICT_SHAPES.map((district) => {
+                    const isSelected = selectedDistrict === district.code;
+                    return (
                       <path
+                        key={district.code}
                         d={district.path}
                         fill="url(#wuhan-district-fill)"
                         fillRule="evenodd"
@@ -343,45 +325,72 @@ export default function WuhanMarketMapClient() {
                           if (event.key === "Enter" || event.key === " ") chooseDistrict(district.code);
                         }}
                       />
-                      <text className={styles.districtLabel} x={district.x} y={district.y}>{district.label}</text>
-                      {count && count.total > 0 ? (
-                        <g
-                          className={styles.clusterGroup}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={district.name + "已录入" + count.total + "条机构记录"}
-                          onClick={() => chooseDistrict(district.code)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") chooseDistrict(district.code);
-                          }}
+                    );
+                  })}
+                </g>
+
+                {brandLayer ? (
+                  <g className={styles.networkLayer}>
+                    {brandConnections.map((connection) => {
+                      const connectedShapes = connection.districtCodes.map((code) => districtFor(code)).filter(Boolean);
+                      if (connectedShapes.length < 2) return null;
+                      const first = connectedShapes[0]!;
+                      return connectedShapes.slice(1).map((next) => (
+                        <g key={connection.brand + "-" + next!.code}>
+                          <line className={styles.networkLine} x1={first.x} y1={first.y} x2={next!.x} y2={next!.y} />
+                          <text className={styles.networkLabel} x={(first.x + next!.x) / 2} y={(first.y + next!.y) / 2 - 8}>同名线索</text>
+                        </g>
+                      ));
+                    })}
+                  </g>
+                ) : null}
+
+                <g className={styles.markerLayer}>
+                  {WUHAN_DISTRICT_SHAPES.map((district) => {
+                    const count = countsByDistrict.get(district.code);
+                    const hasRecords = Boolean(count && count.total > 0);
+                    const radius = hasRecords ? 10 + Math.sqrt(count!.total) * 1.15 : 0;
+                    return (
+                      <g key={district.code}>
+                        <text
+                          className={styles.districtLabel}
+                          x={district.x}
+                          y={district.y - 22}
+                          aria-hidden="true"
                         >
-                          {riskLayer && count.black > 0 ? (
-                            <circle className={styles.clusterRiskBlack} cx={district.x} cy={district.y} r={25 + Math.sqrt(count.total) * 2.5} />
-                          ) : null}
-                          {riskLayer && count.black === 0 && count.gray > 0 ? (
-                            <circle className={styles.clusterRiskGray} cx={district.x} cy={district.y} r={25 + Math.sqrt(count.total) * 2.5} />
-                          ) : null}
-                          <circle className={styles.clusterHalo} cx={district.x} cy={district.y} r={19 + Math.sqrt(count.total) * 2.5} />
-                          <circle className={styles.clusterCircle} cx={district.x} cy={district.y} r={15 + Math.sqrt(count.total) * 2.5} fill="url(#wuhan-cluster-fill)" />
-                          <text className={styles.clusterCount} x={district.x} y={district.y + 1}>{count.total}</text>
-                          <text className={styles.clusterCaption} x={district.x} y={district.y + 34}>入库记录</text>
-                          {riskLayer ? (
-                            <g>
-                              <circle cx={district.x - 9} cy={district.y + 46} r="3" fill={STATUS_COLOR.white} />
-                              <circle cx={district.x} cy={district.y + 46} r="3" fill={STATUS_COLOR.gray} />
-                              <circle cx={district.x + 9} cy={district.y + 46} r="3" fill={STATUS_COLOR.black} />
-                            </g>
-                          ) : null}
-                        </g>
-                      ) : (
-                        <g className={styles.pendingDistrict}>
-                          <circle cx={district.x} cy={district.y} r="3.5" />
-                          <text x={district.x} y={district.y + 15}>待采集</text>
-                        </g>
-                      )}
-                    </g>
-                  );
-                })}
+                          {district.label}
+                        </text>
+                        {hasRecords ? (
+                          <g
+                            className={styles.clusterGroup}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={district.name + "已录入" + count!.total + "条机构记录"}
+                            onClick={() => chooseDistrict(district.code)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" || event.key === " ") chooseDistrict(district.code);
+                            }}
+                          >
+                            {riskLayer && count!.black > 0 ? (
+                              <circle className={styles.clusterRiskBlack} cx={district.x} cy={district.y} r={radius + 5} />
+                            ) : null}
+                            {riskLayer && count!.black === 0 && count!.gray > 0 ? (
+                              <circle className={styles.clusterRiskGray} cx={district.x} cy={district.y} r={radius + 5} />
+                            ) : null}
+                            <circle className={styles.clusterHalo} cx={district.x} cy={district.y} r={radius + 3} />
+                            <circle className={styles.clusterCircle} cx={district.x} cy={district.y} r={radius} fill="url(#wuhan-cluster-fill)" />
+                            <text className={styles.clusterCount} x={district.x} y={district.y + 0.5}>{count!.total}</text>
+                          </g>
+                        ) : (
+                          <g className={styles.pendingDistrict}>
+                            <circle cx={district.x} cy={district.y} r="3.2" />
+                            <text x={district.x} y={district.y + 14}>待采集</text>
+                          </g>
+                        )}
+                      </g>
+                    );
+                  })}
+                </g>
               </svg>
             </div>
 
