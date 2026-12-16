@@ -138,3 +138,18 @@ for (const id of ["jianghan-2026-06-16", "jiangan-2026-10-08"]) {
   }
 }
 assert.ok(client.includes('value="2026-q2"') && client.includes('value="2026-q4"'));
+
+const projectResearch = JSON.parse(fs.readFileSync("data/wuhan-market-map/project-research-index.json", "utf8"));
+assert.equal(projectResearch.campusLeads.length, 29);
+assert.equal(projectResearch.priceObservations.length, 15);
+assert.equal(projectResearch.candidates.length, 59);
+assert.equal(new Set(projectResearch.candidates.map((row: { name: string }) => row.name)).size, 59);
+for (const price of projectResearch.priceObservations) {
+  assert.equal(price.paidVerified, false, "Public asking prices must not be represented as verified transactions");
+  assert.ok(price.amount > 0 && price.sourceUrl.startsWith("https://"));
+}
+for (const campus of projectResearch.campusLeads) {
+  assert.equal(campus.operatingStatus, "unknown", "Historical campus leads must not be treated as operating campuses");
+  assert.ok(campus.sourceUrl.startsWith("https://"));
+}
+assert.ok(client.includes("<WuhanResearchIndex />"), "Research index must be mounted on the map");
