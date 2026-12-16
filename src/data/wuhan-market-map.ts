@@ -12,6 +12,7 @@ export type OfficialListSource = {
   url: string;
   totals?: { white: number; gray: number; black: number };
   note: string;
+  scopeType?: "district" | "development_zone";
 };
 
 export type InstitutionRecord = {
@@ -26,13 +27,15 @@ export type InstitutionRecord = {
   officialRemark?: string;
   brandHint?: string;
   locationPrecision: "district" | "exact";
+  scopeType?: "district" | "development_zone";
 };
 
 export const OFFICIAL_LIST_SOURCES: OfficialListSource[] = [
   {
     id: "whkfq-2026-q3",
-    districtCode: "420113",
-    districtLabel: "武汉经开区（汉南）",
+    districtCode: "zone-whkfq",
+    districtLabel: "武汉经开区（独立管理区）",
+    scopeType: "development_zone",
     title: "武汉经开区2026年校外培训机构“白、灰、黑”名单公示（第三季度）",
     authority: "武汉经开区教育局",
     sourceDate: "2026-09-21",
@@ -78,14 +81,14 @@ export const OFFICIAL_LIST_SOURCES: OfficialListSource[] = [
 
 export const INSTITUTION_RECORDS: InstitutionRecord[] = [
   // Wuhan Economic Development Zone: selected entries from the complete Q3 official white/gray/black count.
-  { id:"whkfq-taigao", entityName:"武汉经济技术开发区太高教育培训学校有限公司", districtCode:"420113", sourceId:"whkfq-2026-q3", address:"武汉市经济技术开发区润枫国际办公楼", rawCategory:"学科类", category:"academic", officialStatus:"white", locationPrecision:"district" },
-  { id:"whkfq-ef", entityName:"武汉市经济技术开发区英孚文化艺术培训有限公司", districtCode:"420113", sourceId:"whkfq-2026-q3", address:"江城大道408号永旺梦乐城武汉经开（B座2层）B208b", rawCategory:"文化艺术类", category:"arts", officialStatus:"white", brandHint:"英孚", locationPrecision:"district" },
-  { id:"whkfq-langlang", entityName:"武汉经济技术开发区琅琅培训学校有限公司", districtCode:"420113", sourceId:"whkfq-2026-q3", address:"武汉经济技术开发区4R2地块金凯购物中心3层C-05-2商铺", rawCategory:"科技类", category:"technology", officialStatus:"white", brandHint:"琅琅", locationPrecision:"district" },
-  { id:"whkfq-yingweilai", entityName:"武汉经开区赢未来培训学校有限公司", districtCode:"420113", sourceId:"whkfq-2026-q3", address:"武汉经济技术开发区3R地块湘隆时代商业中心B区1栋三层11-42（A区）", rawCategory:"科技类", category:"technology", officialStatus:"white", brandHint:"赢未来", locationPrecision:"district" },
-  { id:"whkfq-xingduofen", entityName:"武汉经济技术开发区星多芬艺术培训学校有限公司", districtCode:"420113", sourceId:"whkfq-2026-q3", address:"6R2地块博学华府1栋4层4室商铺", rawCategory:"文化艺术类", category:"arts", officialStatus:"gray", officialRemark:"未资金监管", locationPrecision:"district" },
-  { id:"whkfq-kayi", entityName:"武汉经济技术开发区卡义科技教育培训学校有限公司", districtCode:"420113", sourceId:"whkfq-2026-q3", address:"武汉经济技术开发区经开万达广场A区购物中心万达百货2层2F-01、02、03", rawCategory:"科技类", category:"technology", officialStatus:"gray", officialRemark:"未年检，异址后未完成地址变更", locationPrecision:"district" },
-  { id:"whkfq-aier", entityName:"武汉经济技术开发区艾儿思玉珠教育培训学校有限公司", districtCode:"420113", sourceId:"whkfq-2026-q3", address:"江城大道408号永旺梦乐城3层区域NO.A376", rawCategory:"文化艺术类", category:"arts", officialStatus:"black", officialRemark:"官方公告备注：投诉退费多", locationPrecision:"district" },
-  { id:"whkfq-kending", entityName:"武汉经济技术开发区垦丁教育培训学校有限公司", districtCode:"420113", sourceId:"whkfq-2026-q3", address:"武汉经济技术开发区28R地块金色港湾3期22栋47-1、47-2、48-1、48-2、49-1、49-2、50-1、50-2号商铺", rawCategory:"文化艺术类", category:"arts", officialStatus:"black", officialRemark:"官方公告备注：停办未注销", locationPrecision:"district" },
+  { id:"whkfq-taigao", entityName:"武汉经济技术开发区太高教育培训学校有限公司", districtCode:"zone-whkfq", scopeType:"development_zone", sourceId:"whkfq-2026-q3", address:"武汉市经济技术开发区润枫国际办公楼", rawCategory:"学科类", category:"academic", officialStatus:"white", locationPrecision:"district" },
+  { id:"whkfq-ef", entityName:"武汉市经济技术开发区英孚文化艺术培训有限公司", districtCode:"zone-whkfq", scopeType:"development_zone", sourceId:"whkfq-2026-q3", address:"江城大道408号永旺梦乐城武汉经开（B座2层）B208b", rawCategory:"文化艺术类", category:"arts", officialStatus:"white", brandHint:"英孚", locationPrecision:"district" },
+  { id:"whkfq-langlang", entityName:"武汉经济技术开发区琅琅培训学校有限公司", districtCode:"zone-whkfq", scopeType:"development_zone", sourceId:"whkfq-2026-q3", address:"武汉经济技术开发区4R2地块金凯购物中心3层C-05-2商铺", rawCategory:"科技类", category:"technology", officialStatus:"white", brandHint:"琅琅", locationPrecision:"district" },
+  { id:"whkfq-yingweilai", entityName:"武汉经开区赢未来培训学校有限公司", districtCode:"zone-whkfq", scopeType:"development_zone", sourceId:"whkfq-2026-q3", address:"武汉经济技术开发区3R地块湘隆时代商业中心B区1栋三层11-42（A区）", rawCategory:"科技类", category:"technology", officialStatus:"white", brandHint:"赢未来", locationPrecision:"district" },
+  { id:"whkfq-xingduofen", entityName:"武汉经济技术开发区星多芬艺术培训学校有限公司", districtCode:"zone-whkfq", scopeType:"development_zone", sourceId:"whkfq-2026-q3", address:"6R2地块博学华府1栋4层4室商铺", rawCategory:"文化艺术类", category:"arts", officialStatus:"gray", officialRemark:"未资金监管", locationPrecision:"district" },
+  { id:"whkfq-kayi", entityName:"武汉经济技术开发区卡义科技教育培训学校有限公司", districtCode:"zone-whkfq", scopeType:"development_zone", sourceId:"whkfq-2026-q3", address:"武汉经济技术开发区经开万达广场A区购物中心万达百货2层2F-01、02、03", rawCategory:"科技类", category:"technology", officialStatus:"gray", officialRemark:"未年检，异址后未完成地址变更", locationPrecision:"district" },
+  { id:"whkfq-aier", entityName:"武汉经济技术开发区艾儿思玉珠教育培训学校有限公司", districtCode:"zone-whkfq", scopeType:"development_zone", sourceId:"whkfq-2026-q3", address:"江城大道408号永旺梦乐城3层区域NO.A376", rawCategory:"文化艺术类", category:"arts", officialStatus:"black", officialRemark:"官方公告备注：投诉退费多", locationPrecision:"district" },
+  { id:"whkfq-kending", entityName:"武汉经济技术开发区垦丁教育培训学校有限公司", districtCode:"zone-whkfq", scopeType:"development_zone", sourceId:"whkfq-2026-q3", address:"武汉经济技术开发区28R地块金色港湾3期22栋47-1、47-2、48-1、48-2、49-1、49-2、50-1、50-2号商铺", rawCategory:"文化艺术类", category:"arts", officialStatus:"black", officialRemark:"官方公告备注：停办未注销", locationPrecision:"district" },
 
   // Dongxihu: seven official white-list entries transcribed from the 2026-09-24 snapshot.
   { id:"dxh-jingchu", entityName:"武汉市东西湖区荆楚培训学校", districtCode:"420112", sourceId:"dxh-2026-09-24", address:"武汉市东西湖区吴家山街东吴大道以南、五环路东的大泽中心广场裙楼三楼9—17号", rawCategory:"学科类", category:"academic", officialStatus:"white", locationPrecision:"district" },
@@ -132,5 +135,6 @@ export const DATA_QUALITY_NOTES = [
   "41条记录的地址来自官方公告，但地图定位目前仅到行政区级聚合；没有把区中心冒充为实际校区坐标。",
   "白名单、灰名单、黑名单是对应公告发布时的官方分类，不等同于当前营业状态、教学质量或司法结论。",
   "同名品牌提示仅用于发现线索；没有完成市场主体、分公司与实际控制关系核验前，不合并为同一经营主体。",
+  "武汉经开区名单按独立开发区管理范围记录，不等同于汉南区行政边界；逐校区核验行政归属前，不计入13个行政区的区级聚合。",
   "机构课程价格、招生范围、实际经营状态和家长评价未在本版补造，待独立核验后接入。"
 ] as const;
