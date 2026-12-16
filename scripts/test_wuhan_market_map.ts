@@ -149,6 +149,8 @@ const projectResearch = JSON.parse(fs.readFileSync("data/wuhan-market-map/projec
 assert.equal(projectResearch.campusLeads.length, 29);
 assert.equal(projectResearch.priceObservations.length, 15);
 assert.equal(projectResearch.candidates.length, 59);
+assert.equal(projectResearch.regulatoryAnomalies.length, 12);
+assert.ok(client.includes("官方异常名录") && client.includes("research.regulatoryAnomalies.length"));
 assert.equal(new Set(projectResearch.candidates.map((row: { name: string }) => row.name)).size, 59);
 for (const price of projectResearch.priceObservations) {
   assert.equal(price.paidVerified, false, "Public asking prices must not be represented as verified transactions");
