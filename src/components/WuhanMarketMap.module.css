@@ -61,7 +61,8 @@
 .clusterRiskGray{fill:none;stroke:#e8b65f;stroke-width:2;stroke-dasharray:3 4;opacity:.9}
 .pendingDistrict circle{fill:#4d7180;stroke:#9cb8c0;stroke-width:1}
 .pendingDistrict text{font-size:8px;fill:#698b98;text-anchor:middle;paint-order:stroke;stroke:#0a1c25;stroke-width:3px}
-.networkLayer{pointer-events:none}\n.networkLine{stroke:#e8b65f;stroke-width:2;stroke-dasharray:7 7;opacity:.82;filter:drop-shadow(0 0 4px rgba(232,182,95,.2))}
+.networkLayer{pointer-events:none}
+.networkLine{stroke:#e8b65f;stroke-width:2;stroke-dasharray:7 7;opacity:.82;filter:drop-shadow(0 0 4px rgba(232,182,95,.2))}
 .networkLabel{font-size:9px;fill:#f0c777;text-anchor:middle;paint-order:stroke;stroke:#0b1e28;stroke-width:4px}
 .mapLegend{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px 18px;padding:4px 14px 14px;color:#829da7;font-size:9px}
 .mapLegend span{display:flex;align-items:center;gap:6px}
