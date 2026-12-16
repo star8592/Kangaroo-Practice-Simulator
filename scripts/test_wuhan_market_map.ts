@@ -63,3 +63,11 @@ for (const phrase of [
 assert.ok(css.includes("grid-template-columns:250px minmax(420px,1fr) 350px"), "Desktop map workspace must use full-width three-panel layout");
 
 console.log("WUHAN_MARKET_MAP_CONTRACT=PASS districts=13 sources=4 records=41 preciseCampusCoordinates=0");
+
+const mapPage = fs.readFileSync("src/app/wuhan-map/page.tsx", "utf8");
+const sitemap = fs.readFileSync("src/app/sitemap.ts", "utf8");
+const robots = fs.readFileSync("src/app/robots.ts", "utf8");
+assert.ok(mapPage.includes('canonical: "/wuhan-map"'), "Map page must declare its stable canonical");
+assert.ok(mapPage.includes("index: false"), "Partial research snapshot must remain noindex");
+assert.ok(!sitemap.includes('"/wuhan-map"'), "Partial research snapshot must not enter the public sitemap");
+assert.ok(!robots.includes('"/wuhan-map"'), "Noindex page must remain crawlable so search engines can see its noindex directive");
