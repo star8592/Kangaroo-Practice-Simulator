@@ -10,6 +10,7 @@ import { WUHAN_DISTRICT_SHAPES, WUHAN_MAP_SOURCE, WUHAN_MAP_VIEWBOX } from "../s
 const page = fs.readFileSync("src/app/wuhan-map/page.tsx", "utf8");
 const client = fs.readFileSync("src/components/WuhanMarketMapClient.tsx", "utf8");
 const css = fs.readFileSync("src/components/WuhanMarketMap.module.css", "utf8");
+const researchIndex = fs.readFileSync("src/components/WuhanResearchIndex.tsx", "utf8");
 
 assert.equal(WUHAN_DISTRICT_SHAPES.length, 13, "Wuhan district map must contain 13 administrative districts");
 assert.equal(OFFICIAL_LIST_SOURCES.length, 9, "Register nine official snapshots: eight districts and one development zone");
@@ -150,7 +151,7 @@ assert.equal(projectResearch.campusLeads.length, 29);
 assert.equal(projectResearch.priceObservations.length, 15);
 assert.equal(projectResearch.candidates.length, 59);
 assert.equal(projectResearch.regulatoryAnomalies.length, 12);
-assert.ok(client.includes("官方异常名录") && client.includes("research.regulatoryAnomalies.length"));
+assert.ok(researchIndex.includes("官方异常名录") && researchIndex.includes("research.regulatoryAnomalies.length"));
 assert.equal(new Set(projectResearch.candidates.map((row: { name: string }) => row.name)).size, 59);
 for (const price of projectResearch.priceObservations) {
   assert.equal(price.paidVerified, false, "Public asking prices must not be represented as verified transactions");
