@@ -60,6 +60,46 @@ export default function WuhanMarketMapClient() {
   const [demandLayer, setDemandLayer] = useState(false);
   const [camera, setCamera] = useState<MapCamera>(HOME_CAMERA);
   const [dragging, setDragging] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [expandedPanel, setExpandedPanel] = useState<"filter" | "detail" | null>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const expandButtonRef = useRef<HTMLButtonElement>(null);
+
+  function toggleExpanded() {
+    setExpandedPanel(null);
+    setExpanded(value => !value);
+  }
+
+  useEffect(() => {
+    if (!expanded) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    expandButtonRef.current?.focus({ preventScroll: true });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setExpanded(false);
+        setExpandedPanel(null);
+      }
+      if (event.key !== "Tab") return;
+      const items = Array.from(workspaceRef.current?.querySelectorAll<HTMLElement | SVGElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex="0"]') ?? [])
+        .filter(node => node.getClientRects().length > 0 && !node.closest('[aria-hidden="true"]'));
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !workspaceRef.current?.contains(active))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (active === last || !workspaceRef.current?.contains(active))) {
+        event.preventDefault(); first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      expandButtonRef.current?.focus({ preventScroll: true });
+    };
+  }, [expanded]);
   const svgRef = useRef<SVGSVGElement>(null);
   const cameraRef = useRef<MapCamera>(HOME_CAMERA);
   const pointers = useRef(new Map<number, { clientX: number; clientY: number }>());
@@ -277,8 +317,9 @@ export default function WuhanMarketMapClient() {
           </article>
         </section>
 
-        <div className={styles.workspace}>
-          <aside className={styles.filterPanel}>
+        <div ref={workspaceRef} className={styles.workspace} data-expanded={expanded} data-testid="wuhan-map-workspace"
+          role={expanded ? "dialog" : undefined} aria-modal={expanded || undefined} aria-label={expanded ? "武汉地图全屏工作台" : undefined}>
+          <aside id="wuhan-filter-panel" className={styles.filterPanel} data-panel-open={expandedPanel === "filter"}>
             <div className={styles.panelHeading}>
               <span>市场筛选</span>
               <button type="button" onClick={resetFilters}>重置</button>
@@ -395,10 +436,16 @@ export default function WuhanMarketMapClient() {
                 <button type="button" onClick={() => zoomBy(0.8)} disabled={camera.zoom <= MIN_ZOOM} aria-label="缩小地图">－</button>
                 <button type="button" disabled={!selectedDistrictShape} onClick={() => { if (selectedDistrictShape) applyCamera(focusDistrictPath(selectedDistrictShape.path)); }} aria-label="聚焦当前行政区">聚焦</button>
                 <button type="button" onClick={resetCamera} aria-label="重置地图">全域</button>
+                <button ref={expandButtonRef} type="button" onClick={toggleExpanded} aria-label={expanded ? "退出全屏地图" : "全屏地图"} aria-pressed={expanded}>{expanded ? "退出全屏" : "全屏"}</button>
               </div>
             </div>
 
-            <div className={styles.mapInteractionHint}>滚轮缩放 · 拖拽移动 · 手机双指缩放 · 键盘 +/- 与方向键</div>
+            <div className={styles.mapInteractionHint}>滚轮缩放 · 拖拽移动 · 手机双指缩放 · 键盘 +/- 与方向键{expanded ? " · Esc 退出全屏" : ""}</div>
+            {expanded && <div className={styles.expandedTools}>
+              <button type="button" aria-controls="wuhan-filter-panel" aria-expanded={expandedPanel === "filter"} onClick={() => setExpandedPanel(value => value === "filter" ? null : "filter")}>筛选与图层</button>
+              <button type="button" aria-controls="wuhan-detail-panel" aria-expanded={expandedPanel === "detail"} onClick={() => setExpandedPanel(value => value === "detail" ? null : "detail")}>机构列表 · {visibleRecords.length}</button>
+              {expandedPanel && <button type="button" onClick={() => setExpandedPanel(null)}>收起面板</button>}
+            </div>}
             <div className={styles.svgViewport}>
               <svg
                 ref={svgRef}
@@ -542,7 +589,7 @@ export default function WuhanMarketMapClient() {
             <div className={styles.mapFootnote}>底图：{WUHAN_MAP_SOURCE.name} · GCJ-02 · 行政边界仅用于可视化，不作为测绘依据</div>
           </section>
 
-          <aside className={styles.detailPanel}>
+          <aside id="wuhan-detail-panel" className={styles.detailPanel} data-panel-open={expandedPanel === "detail"}>
             {selectedRecord ? (
               <div className={styles.detailContent}>
                 <div className={styles.panelHeading}>
