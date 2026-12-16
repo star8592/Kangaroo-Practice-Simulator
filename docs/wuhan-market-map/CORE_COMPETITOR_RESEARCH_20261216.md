@@ -116,8 +116,8 @@ Keedu机构页在2026-06-23显示“18个校区”，同一机构发布的地址
 - 汉阳区2026年三季度名单：[汉阳区政府公告](https://www.hanyang.gov.cn/zwgk_38/xxgkml/qtzdgknr/hygq/202610/t20261022_2866477.shtml)。
 - 青山区2026-10最新名单附件：[青山区政府公告](https://www.qingshan.gov.cn/sy/gsgg/202610/t20261023_2867301.shtml)；2026-03历史名单需保留，用于比对状态变化。
 - 蔡甸区2026年第二季度名单：[蔡甸区政府公告](https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml)。
-- 少年志2025年联合检查：[江岸区2025年“双随机、一公开”抽查结果](https://www.jiangan.gov.cn/bmzl/qjyj/gsgg/202510/t20251031_2670478.shtml)。
-- 少年志办学许可与民非登记延续：分别按办学许可证、民办非企业单位登记证书核对；二者不可互相替代。
+- 少年志2025年联合检查：[江岸区2025年“双随机、一公开”抽查结果](https://www.jiangan.gov.cn/bmzl/qjyj/gsgg/202510/t20251031_2670478.shtml)，教育教学及管理项发现问题并责令改正；办学许可证事项和收费检查项未发现问题。
+- 少年志办学许可证：[2023-12-14延续换证](https://www.jiangan.gov.cn/bmzl/jaqxzfwzx/sgs/xzxk/202312/t20231214_2320221.shtml)，许可截止2026-12-13；民办非企业单位登记：[2025-11-26延续换证](https://www.jiangan.gov.cn/bmzl/jaqxzfwzx/sgs/xzxk/202511/t20251127_2684010.shtml)，截止2029-11-25。二者是不同证照，不能互相替代。
 
 ### 如水教育
 - 品牌官网：[如水教育](https://www.52rsjy.com/)。
