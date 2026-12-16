@@ -50,18 +50,18 @@
 .districtShape{stroke:#3d6471;stroke-width:1.45;cursor:pointer;transition:fill .18s ease,stroke .18s ease,opacity .18s ease}
 .districtShape:hover{fill:#1d4654;stroke:#80c7c0;stroke-width:2.1}
 .districtSelected{fill:#205a62;stroke:#8de2d6;stroke-width:2.8;cursor:pointer;filter:drop-shadow(0 0 8px rgba(85,206,194,.2))}
-.districtLabel{font-size:13px;font-weight:800;fill:#a6c1c8;text-anchor:middle;dominant-baseline:middle;pointer-events:none;paint-order:stroke;stroke:#0b1e28;stroke-width:3px;stroke-linejoin:round}
+.districtLabel{font-size:10px;font-weight:800;fill:#a6c1c8;text-anchor:middle;dominant-baseline:middle;pointer-events:none;paint-order:stroke;stroke:#0b1e28;stroke-width:3px;stroke-linejoin:round}
 .clusterGroup{cursor:pointer;outline:none}
 .clusterGroup:focus .clusterCircle{stroke:#fff;stroke-width:3}
 .clusterHalo{fill:rgba(76,194,184,.08);stroke:rgba(101,210,198,.28);stroke-width:1.2}
 .clusterCircle{stroke:#9ce5d8;stroke-width:1.8;filter:drop-shadow(0 0 8px rgba(68,193,182,.26))}
-.clusterCount{font-size:15px;font-weight:900;fill:#05242a;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
-.clusterCaption{font-size:9px;font-weight:800;fill:#b6d3d4;text-anchor:middle;paint-order:stroke;stroke:#0a1c25;stroke-width:3px;pointer-events:none}
+.clusterCount{font-size:11px;font-weight:900;fill:#05242a;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+
 .clusterRiskBlack{fill:none;stroke:#f07878;stroke-width:2.5;stroke-dasharray:4 3;opacity:.95}
 .clusterRiskGray{fill:none;stroke:#e8b65f;stroke-width:2;stroke-dasharray:3 4;opacity:.9}
 .pendingDistrict circle{fill:#4d7180;stroke:#9cb8c0;stroke-width:1}
 .pendingDistrict text{font-size:8px;fill:#698b98;text-anchor:middle;paint-order:stroke;stroke:#0a1c25;stroke-width:3px}
-.networkLine{stroke:#e8b65f;stroke-width:2;stroke-dasharray:7 7;opacity:.82;filter:drop-shadow(0 0 4px rgba(232,182,95,.2))}
+.networkLayer{pointer-events:none}\n.networkLine{stroke:#e8b65f;stroke-width:2;stroke-dasharray:7 7;opacity:.82;filter:drop-shadow(0 0 4px rgba(232,182,95,.2))}
 .networkLabel{font-size:9px;fill:#f0c777;text-anchor:middle;paint-order:stroke;stroke:#0b1e28;stroke-width:4px}
 .mapLegend{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px 18px;padding:4px 14px 14px;color:#829da7;font-size:9px}
 .mapLegend span{display:flex;align-items:center;gap:6px}
