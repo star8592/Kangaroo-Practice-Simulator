@@ -12,8 +12,8 @@ const client = fs.readFileSync("src/components/WuhanMarketMapClient.tsx", "utf8"
 const css = fs.readFileSync("src/components/WuhanMarketMap.module.css", "utf8");
 
 assert.equal(WUHAN_DISTRICT_SHAPES.length, 13, "Wuhan district map must contain 13 administrative districts");
-assert.equal(OFFICIAL_LIST_SOURCES.length, 6, "Register six official snapshots: five districts and one development zone");
-assert.equal(INSTITUTION_RECORDS.length, 146, "Structured sample count changed; update the project documentation with the data");
+assert.equal(OFFICIAL_LIST_SOURCES.length, 8, "Register six official snapshots: seven districts and one development zone");
+assert.equal(INSTITUTION_RECORDS.length, 296, "Structured sample count changed; update the project documentation with the data");
 assert.equal(new Set(INSTITUTION_RECORDS.map((record) => record.id)).size, INSTITUTION_RECORDS.length, "Institution IDs must be unique");
 
 const districtCodes = new Set(WUHAN_DISTRICT_SHAPES.map((district) => district.code));
@@ -36,12 +36,14 @@ const expectedCounts = new Map([
   ["420106", 20],
   ["420107", 6],
   ["420103", 72],
-  ["420102", 33]
+  ["420102", 33],
+  ["420111", 104],
+  ["420115", 46]
 ]);
 for (const [districtCode, expected] of expectedCounts) {
   assert.equal(INSTITUTION_RECORDS.filter((record) => record.districtCode === districtCode).length, expected);
 }
-assert.equal(new Set(INSTITUTION_RECORDS.filter((record) => record.scopeType !== "development_zone").map((record) => record.districtCode)).size, 5);
+assert.equal(new Set(INSTITUTION_RECORDS.filter((record) => record.scopeType !== "development_zone").map((record) => record.districtCode)).size, 7);
 assert.equal(INSTITUTION_RECORDS.filter((record) => record.scopeType === "development_zone").length, 8);
 
 const statusTotals = INSTITUTION_RECORDS.reduce(
@@ -51,7 +53,7 @@ const statusTotals = INSTITUTION_RECORDS.reduce(
   },
   { white: 0, gray: 0, black: 0 } satisfies Record<OfficialStatus, number>
 );
-assert.deepEqual(statusTotals, { white: 139, gray: 3, black: 4 });
+assert.deepEqual(statusTotals, { white: 193, gray: 38, black: 65 });
 
 const economicSource = OFFICIAL_LIST_SOURCES.find((source) => source.id === "whkfq-2026-q3");
 assert.deepEqual(economicSource?.totals, { white: 72, gray: 10, black: 2 });
@@ -107,7 +109,7 @@ for (const phrase of [
 ]) assert.ok(client.includes(phrase), "Missing required map UI contract: " + phrase);
 assert.ok(css.includes("grid-template-columns:250px minmax(420px,1fr) 350px"), "Desktop map workspace must use full-width three-panel layout");
 
-console.log("WUHAN_MARKET_MAP_CONTRACT=PASS districts=13 sources=6 records=146 preciseCampusCoordinates=0");
+console.log("WUHAN_MARKET_MAP_CONTRACT=PASS districts=13 sources=8 records=296 preciseCampusCoordinates=0");
 
 const mapPage = fs.readFileSync("src/app/wuhan-map/page.tsx", "utf8");
 const sitemap = fs.readFileSync("src/app/sitemap.ts", "utf8");
@@ -153,3 +155,17 @@ for (const campus of projectResearch.campusLeads) {
   assert.ok(campus.sourceUrl.startsWith("https://"));
 }
 assert.ok(client.includes("<WuhanResearchIndex />"), "Research index must be mounted on the map");
+
+for (const id of ["hongshan-2026-09-23", "jiangxia-2026-09-30"]) {
+  const snapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/" + id + ".json", "utf8"));
+  const mapped = INSTITUTION_RECORDS.filter((record) => record.sourceId === id);
+  assert.equal(mapped.length, snapshot.records.length);
+  assert.deepEqual(snapshot.source.importedTotals, snapshot.records.reduce((totals: Record<string, number>, row: { officialStatus: string }) => { totals[row.officialStatus] = (totals[row.officialStatus] || 0) + 1; return totals; }, {}));
+  for (const row of snapshot.records) {
+    const entry = mapped.find((record) => record.originalSerial === row.serial && record.officialStatus === row.officialStatus);
+    assert.ok(entry, "Missing original source row " + id + ":" + row.serial);
+    assert.equal(entry.entityName, row.entityName);
+    assert.equal(entry.address, row.address);
+    assert.equal(entry.rawCategory, row.rawCategory);
+  }
+}
