@@ -266,6 +266,6 @@
 
 | 页面模板 | 主归属 | 父页面／所属流程 | 类型 | 入口与依据 |
 | --- | --- | --- | --- | --- |
-| `/wuhan-map` | 独立研究项目 WUHAN-EDU-MAP | SOC THINK 独立子目录 | 公开只读研究工具，首期 noindex | 直接访问 `https://socthink.cn/wuhan-map/`；独立项目立项书见 `docs/wuhan-market-map/PROJECT_CHARTER.md`；不进入现有一级业务导航，不接入学生账户或支付 |
+| `/wuhan-map` | 独立研究项目 | `/` | 独立研究项目 noindex | 直接访问 `https://socthink.cn/wuhan-map/`；独立项目立项书见 `docs/wuhan-market-map/PROJECT_CHARTER.md`；不进入现有一级业务导航，不接入学生账户或支付 |
 
 该项目是公开地图与证据浏览页面。首期采用版本化静态数据快照，不新增 Next.js 业务 Route Handler；后续需要后台写入、数据审核或定时更新时，按 Next.js 展示层 / Rust 业务层边界实施。
