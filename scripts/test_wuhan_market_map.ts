@@ -7,6 +7,10 @@ import {
 } from "../src/data/wuhan-market-map";
 import { WUHAN_DISTRICT_SHAPES, WUHAN_MAP_SOURCE, WUHAN_MAP_VIEWBOX } from "../src/data/wuhan-district-geometry";
 
+const page = fs.readFileSync("src/app/wuhan-map/page.tsx", "utf8");
+const client = fs.readFileSync("src/components/WuhanMarketMapClient.tsx", "utf8");
+const css = fs.readFileSync("src/components/WuhanMarketMap.module.css", "utf8");
+
 assert.equal(WUHAN_DISTRICT_SHAPES.length, 13, "Wuhan district map must contain 13 administrative districts");
 assert.equal(OFFICIAL_LIST_SOURCES.length, 4, "v0.1 must register four official district snapshots");
 assert.equal(INSTITUTION_RECORDS.length, 41, "v0.1 structured sample count changed; update the project documentation with the data");
@@ -17,13 +21,17 @@ const sourceIds = new Set(OFFICIAL_LIST_SOURCES.map((source) => source.id));
 for (const record of INSTITUTION_RECORDS) {
   assert.ok(record.entityName.trim(), "Institution name is required: " + record.id);
   assert.ok(record.address.trim(), "Original address is required: " + record.id);
-  assert.ok(districtCodes.has(record.districtCode), "Unknown district code: " + record.id);
+  if (record.scopeType === "development_zone") {
+    assert.equal(record.districtCode, "zone-whkfq", "Development-zone records need their own scope code: " + record.id);
+  } else {
+    assert.ok(districtCodes.has(record.districtCode), "Unknown district code: " + record.id);
+  }
   assert.ok(sourceIds.has(record.sourceId), "Missing official source: " + record.id);
   assert.equal(record.locationPrecision, "district", "Do not publish an unverified exact campus coordinate: " + record.id);
 }
 
 const expectedCounts = new Map([
-  ["420113", 8],
+  ["zone-whkfq", 8],
   ["420112", 7],
   ["420106", 20],
   ["420107", 6]
@@ -31,7 +39,8 @@ const expectedCounts = new Map([
 for (const [districtCode, expected] of expectedCounts) {
   assert.equal(INSTITUTION_RECORDS.filter((record) => record.districtCode === districtCode).length, expected);
 }
-assert.equal(new Set(INSTITUTION_RECORDS.map((record) => record.districtCode)).size, 4);
+assert.equal(new Set(INSTITUTION_RECORDS.filter((record) => record.scopeType !== "development_zone").map((record) => record.districtCode)).size, 3);
+assert.equal(INSTITUTION_RECORDS.filter((record) => record.scopeType === "development_zone").length, 8);
 
 const statusTotals = INSTITUTION_RECORDS.reduce(
   (totals, record) => {
@@ -84,9 +93,6 @@ assert.equal(sourceGeoJson.features.length, 13, "Pinned source GeoJSON must cont
 assert.ok(fs.existsSync("scripts/generate_wuhan_district_geometry.mjs"),
   "Geometry generation must be reproducible from the pinned source snapshot");
 
-const page = fs.readFileSync("src/app/wuhan-map/page.tsx", "utf8");
-const client = fs.readFileSync("src/components/WuhanMarketMapClient.tsx", "utf8");
-const css = fs.readFileSync("src/components/WuhanMarketMap.module.css", "utf8");
 assert.ok(page.includes('index: false'), "The initial partial data snapshot must remain noindex");
 for (const phrase of [
   "机构 / 地址 / 品牌",
