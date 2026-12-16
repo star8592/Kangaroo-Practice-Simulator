@@ -86,3 +86,14 @@
 - `src/data/wuhan-district-geometry.ts`
 
 首期机构条目全部使用 `locationPrecision = district`。未来获得精确坐标后，应新增 G2/G3 记录并保留原始地址和地理编码证据，不得直接覆盖原始公告。
+
+
+## 行政区几何来源与投影
+
+- 原始快照：`data/wuhan-market-map/source/wuhan-420100.geojson`，包含武汉13个区级 Feature。
+- 上游来源：DataV.GeoAtlas，经 `xiedajian/china-geojson-offline` 离线镜像；固定上游文件 blob `12d55f565d011fe55f422bb1e20225b744730b27`。
+- 坐标系：GCJ-02。
+- 生成命令：`npm run generate:wuhan-map-geometry`；生成器为 `scripts/generate_wuhan_district_geometry.mjs`。
+- 投影：局部等距圆柱近似（经度乘以平均纬度余弦，纬度保持线性），横纵轴使用同一比例尺，保持武汉行政区整体地理长宽比例。
+- 边界简化容差：0.55 SVG 像素；原始 GeoJSON 保留在仓库中，生成路径可重复构建。
+- 该几何只服务于行政区级可视化，不是测绘成果、权属边界或导航数据。
