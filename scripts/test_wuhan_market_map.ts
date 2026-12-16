@@ -48,7 +48,7 @@ assert.ok(OFFICIAL_LIST_SOURCES.every((source) => source.url.startsWith("https:/
 assert.ok(WUHAN_MAP_SOURCE.coordinateSystem === "GCJ-02");
 
 const geometryCoordinates = WUHAN_DISTRICT_SHAPES.flatMap((district) =>
-  Array.from(district.path.matchAll(/(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)/g), (match) => [
+  Array.from(district.path.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g), (match) => [
     Number(match[1]),
     Number(match[2])
   ] as const)
