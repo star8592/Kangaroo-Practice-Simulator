@@ -1,6 +1,6 @@
 # SOC THINK 全站逐页路由归属审计（代码扫描台账）
 
-审计基线：2026-11-04；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**103 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 104 个），非实际商品、试卷或动态 URL 实例数**。
+审计基线：2026-12-16；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**104 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 105 个），非实际商品、试卷或动态 URL 实例数**。
 
 > **地位**：本表是 [《全站信息架构总纲》](SOCTHINK_SITE_ARCHITECTURE_MASTER.md) 的逐页实施台账，不是另一套页面注册表、CMS、路由或授权来源。内容归属仍以 `src/lib/site-architecture.ts` 和现有业务权威目录为准。
 
@@ -123,6 +123,7 @@
 | `/student/settings` | 账户与权益 | `/student` | 受控设置 | 个人报告 → 资料设置 |
 | `/terms` | 政策与权益 | `/` | 公开政策 | 全站页脚用户协议 |
 | `/verification` | 全部考试 | `/math-practice` | 公开证据 | 数学指南 → Lean/Mathlib 验证档案 |
+| `/wuhan-map` | 独立研究项目 | `/` | 独立研究项目 noindex | SchoolThink 独立子目录；项目立项书 `docs/wuhan-market-map/PROJECT_CHARTER.md`；不进入主导航、Sitemap，不接入学生账户或支付 |
 
 ## 3. 逐层汇总与不变约束
 
@@ -261,11 +262,3 @@
 4. 付款关闭时不显示可成功付款承诺，付款启用时须真实订单/授权下载回执。
 5. Sitemap、canonical、robots、旧 URL 兼容经过公网验证；只有 CI 与部署 SHA 一致才能声明发布完成。
 
-
-## 3. 新增独立项目路由登记（2026-12-16）
-
-| 页面模板 | 主归属 | 父页面／所属流程 | 类型 | 入口与依据 |
-| --- | --- | --- | --- | --- |
-| `/wuhan-map` | 独立研究项目 | `/` | 独立研究项目 noindex | 直接访问 `https://socthink.cn/wuhan-map/`；独立项目立项书见 `docs/wuhan-market-map/PROJECT_CHARTER.md`；不进入现有一级业务导航，不接入学生账户或支付 |
-
-该项目是公开地图与证据浏览页面。首期采用版本化静态数据快照，不新增 Next.js 业务 Route Handler；后续需要后台写入、数据审核或定时更新时，按 Next.js 展示层 / Rust 业务层边界实施。
