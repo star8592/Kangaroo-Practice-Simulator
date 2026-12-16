@@ -1,5 +1,7 @@
 "use client";
 
+import WuhanResearchIndex from "./WuhanResearchIndex";
+
 import { useMemo, useState } from "react";
 import {
   DATA_QUALITY_NOTES,
@@ -555,6 +557,8 @@ export default function WuhanMarketMapClient() {
             </ul>
           </article>
         </section>
+
+        <WuhanResearchIndex />
 
         <footer className={styles.disclaimer}>
           <strong>研究数据说明</strong>
