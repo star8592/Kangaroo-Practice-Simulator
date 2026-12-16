@@ -14,7 +14,7 @@
 | 江汉区 | [江汉区校外培训机构白、灰、黑名单](https://www.jianghan.gov.cn/zfxxgk/fdzdgknr/gysyjs/jy2/zcxx_69543/202606/t20260616_2777789.shtml) | 2026-06-16 | HTML | 白69 / 灰1 / 黑2 | 待全量结构化 |
 | 硚口区 | [硚口区校外培训机构名单附件](https://www.qiaokou.gov.cn/qkxw/tzgg/202603/P020260320328748796886.pdf) | 2026-03-20 | PDF | 二手摘要为白123 / 灰9 / 黑51；需回到原PDF逐行复核 | 待解析 |
 | 汉阳区 | [汉阳区校外培训机构白、灰、黑名单（2026年三季度）](https://www.hanyang.gov.cn/zwgk_38/xxgkml/qtzdgknr/hygq/202610/t20261022_2866477.shtml) | 2026-10-22 | HTML | 白134 / 灰47 / 黑15 | 待全量结构化 |
-| 武昌区 | 现有项目来源登记中的武昌区2026年第三季度公告 | 2026-09 | HTML/附件 | 已导入20条样本；官方总数待复核 | 部分导入 |
+| 武昌区 | [武昌区校外培训机构白、灰、黑名单（第十一期）](https://www.wuchang.gov.cn/xwzx_37/gsgg/202609/t20260929_2855762.html) | 2026-09-29 | HTML | 已导入20条样本；官方总数待复核 | 部分导入 |
 | 青山区 | [青山区校外培训机构白、灰、黑名单更新](https://www.qingshan.gov.cn/sy/gsgg/202610/t20261023_2867301.shtml) | 2026-10-23 | DOCX附件 | 待解析 | 旧快照6条；最新附件待替换 |
 | 洪山区 | [洪山区2026年第三季度校外培训机构白、灰、黑名单](https://www.hongshan.gov.cn/xxgk/jbxxgk/shgysy/jyfw/shxx/202609/t20260923_2852987.shtml) | 2026-09-23 | HTML | 白169 / 灰25 / 黑29 | 待全量结构化 |
 | 东西湖区 | [东西湖区校外培训机构名单公告](https://www.dxh.gov.cn/ZWGK/bmxxgk/bwbjxxgk/qjyj/tzgg/202610/t20261013_2860442.shtml) | 2026-10-13 | HTML | 待完整计数 | 已导入7条样本 |
