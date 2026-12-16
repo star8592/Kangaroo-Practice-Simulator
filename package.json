@@ -157,7 +157,8 @@
     "test:rust-grade-boundary": "node scripts/test_rust_grade_boundary.mjs",
     "test:frontend-governance": "node scripts/test_platform_frontend_governance.mjs",
     "test:admin-teacher-preview": "tsx scripts/test_admin_teacher_preview.ts",
-    "test:wuhan-market-map": "tsx scripts/test_wuhan_market_map.ts"
+    "test:wuhan-market-map": "tsx scripts/test_wuhan_market_map.ts",
+    "generate:wuhan-map-geometry": "node scripts/generate_wuhan_district_geometry.mjs"
   },
   "dependencies": {
     "next": "16.4.5",
