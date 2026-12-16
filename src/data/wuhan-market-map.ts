@@ -1,3 +1,4 @@
+import qiaokouSnapshot from "../../data/wuhan-market-map/snapshots/qiaokou-2026-03-20.json";
 import jiangxiaSnapshot from "../../data/wuhan-market-map/snapshots/jiangxia-2026-09-30.json";
 import hongshanSnapshot from "../../data/wuhan-market-map/snapshots/hongshan-2026-09-23.json";
 import jianganSnapshot from "../../data/wuhan-market-map/snapshots/jiangan-2026-10-08.json";
@@ -87,7 +88,9 @@ export const OFFICIAL_LIST_SOURCES: OfficialListSource[] = [
   {"id":"hongshan-2026-09-23","districtCode":"420111","districtLabel":"洪山区","title":"洪山区2026年校外培训机构“白、灰、黑”名单（第三季度）","authority":"洪山区教育局","sourceDate":"2026-09-23","publishedAt":"2026-09-23","url":"https://www.hongshan.gov.cn/xxgk/jbxxgk/shgysy/jyfw/shxx/202609/t20260923_2852987.shtml","totals":{"white":169,"gray":25,"black":38},"scopeType":"district","note":"白169、灰25、黑38共232条全量转录；第45、131条地址指向东湖新技术开发区，行政区冲突待核验。"},
   {"id":"jiangxia-2026-09-30","districtCode":"420115","districtLabel":"江夏区","title":"江夏区校外培训机构“白、灰、黑”名单公示（截止日期2026年9月30日）","authority":"武汉市江夏区教育局","sourceDate":"2026-09-30","publishedAt":"2026-09-30","url":"https://www.jiangxia.gov.cn/xxgk_22343/xxgkml_22349/zdlyxxgk_22437/jyly/202609/t20260930_2856358.shtml","totals":{"white":112,"gray":100,"black":23},"scopeType":"district","note":"白112、灰100、黑23共235条全量转录；灰名单第58、82条PDF文本抽取异常已标记待视觉复核。"},
   {"id":"caidian-2026-07-07","districtCode":"420114","districtLabel":"蔡甸区","title":"蔡甸区2026年第二季度校外培训机构“白、灰、黑”名单公示","authority":"蔡甸区教育局","sourceDate":"2026-07-07","publishedAt":"2026-07-07","url":"https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml","totals":{"white":45,"gray":6,"black":7,"anomaly":12},"scopeType":"district","note":"完整转录白45、灰6、黑7；另有异常名录12条，独立保存，不并入黑名单。"},
-  {"id":"hanyang-2026-10-22","districtCode":"420105","districtLabel":"汉阳区","title":"汉阳区校外培训机构“白、灰、黑”名单（2026年三季度）","authority":"汉阳区教育局","sourceDate":"2026-10-22","publishedAt":"2026-10-22","url":"https://www.hanyang.gov.cn/zwgk_38/xxgkml/qtzdgknr/hygq/202610/t20261022_2866477.shtml","totals":{"white":134,"gray":47,"black":15},"scopeType":"district","note":"官方HTML全量转录196条；第25条官网渲染文本疑似截断，按原显示保留并待附件复核。"}
+  {"id":"hanyang-2026-10-22","districtCode":"420105","districtLabel":"汉阳区","title":"汉阳区校外培训机构“白、灰、黑”名单（2026年三季度）","authority":"汉阳区教育局","sourceDate":"2026-10-22","publishedAt":"2026-10-22","url":"https://www.hanyang.gov.cn/zwgk_38/xxgkml/qtzdgknr/hygq/202610/t20261022_2866477.shtml","totals":{"white":134,"gray":47,"black":15},
+  {"id":"qiaokou-2026-03-20","districtCode":"420104","districtLabel":"硚口区","title":"硚口区校外培训机构白、灰、黑名单更新","authority":"硚口区教育局","sourceDate":"2026-03-18","publishedAt":"2026-03-20","url":"https://www.qiaokou.gov.cn/qkxw/tzgg/202603/P020260320328748796886.pdf","totals":{"white":123,"gray":9,"black":51},"scopeType":"district","note":"官方PDF全量转录183条；黑名单保留原始办学许可及退费风险备注，不等同于行政处罚结论。"},
+"scopeType":"district","note":"官方HTML全量转录196条；第25条官网渲染文本疑似截断，按原显示保留并待附件复核。"}
 ];
 
 const JIANGXIA_ADDITIONAL_RECORDS: InstitutionRecord[] = jiangxiaSnapshot.records
@@ -160,6 +163,20 @@ const JIANGAN_ADDITIONAL_RECORDS: InstitutionRecord[] = jianganSnapshot.records
     locationPrecision: "district",
     originalSerial: row.serial
   }));
+
+const QIAOKOU_RECORDS: InstitutionRecord[] = qiaokouSnapshot.records.map((row) => ({
+  id: "qiaokou-2026-03-20-" + row.officialStatus + "-" + row.serial,
+  entityName: row.entityName,
+  districtCode: "420104",
+  sourceId: "qiaokou-2026-03-20",
+  address: row.address,
+  rawCategory: row.rawCategory,
+  category: row.category as TrainingCategory,
+  officialStatus: row.officialStatus as OfficialStatus,
+  officialRemark: row.officialRemark,
+  locationPrecision: "district",
+  originalSerial: row.serial
+}));
 
 export const INSTITUTION_RECORDS: InstitutionRecord[] = [
   // Wuhan Economic Development Zone: selected entries from the complete Q3 official white/gray/black count.
@@ -529,12 +546,13 @@ export const INSTITUTION_RECORDS: InstitutionRecord[] = [
   ...HANYANG_RECORDS,
   ...JIANGAN_ADDITIONAL_RECORDS,
   ...HONGSHAN_ADDITIONAL_RECORDS,
-  ...JIANGXIA_ADDITIONAL_RECORDS
+  ...JIANGXIA_ADDITIONAL_RECORDS,
+  ...QIAOKOU_RECORDS
 ];
 
 export const DATA_QUALITY_NOTES = [
-  "本版包含9个行政区官方公告和1个开发区管理范围公告中的1010条结构化记录，不代表武汉市全部培训机构总量。",
-  "1010条记录的地址来自官方公告，但地图定位目前仅到行政区级聚合；没有把区中心冒充为实际校区坐标。",
+  "本版包含9个行政区官方公告和1个开发区管理范围公告中的1193条结构化记录，不代表武汉市全部培训机构总量。",
+  "1193条记录的地址来自官方公告，但地图定位目前仅到行政区级聚合；没有把区中心冒充为实际校区坐标。",
   "异常名录与白名单、灰名单、黑名单分开保存；白/灰/黑分类是对应公告发布时的官方分类，不等同于当前营业状态、教学质量或司法结论。",
   "同名品牌提示仅用于发现线索；没有完成市场主体、分公司与实际控制关系核验前，不合并为同一经营主体。",
   "武汉经开区名单按独立开发区管理范围记录，不等同于汉南区行政边界；逐校区核验行政归属前，不计入13个行政区的区级聚合。",
