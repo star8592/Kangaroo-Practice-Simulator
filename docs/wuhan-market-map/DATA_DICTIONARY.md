@@ -1,0 +1,88 @@
+# 武汉教培市场动态地图｜数据字典
+
+## 核心实体
+
+| 实体 | 主键 | 关键字段 | 说明 |
+|---|---|---|---|
+| Brand | brand_id | canonical_name、aliases、brand_confidence | 品牌层；名称相似不自动合并 |
+| LegalEntity | entity_id | legal_name、uscc、legal_status、license_no | 办学主体/经营主体 |
+| Campus | campus_id | entity_id、brand_id、address、district_code、geo_id、campus_status | 实际校区或教学点 |
+| Course | course_id | campus_id、subject、grade_band、course_name、curriculum、class_size | 课程供给 |
+| PriceObservation | price_id | course_id、amount、currency、unit、observed_at、evidence_id | 真实价格记录 |
+| OfficialListSnapshot | snapshot_id | district_code、source_id、published_at、list_period | 官方公告快照 |
+| OfficialListEntry | entry_id | snapshot_id、entity_id、campus_id、official_status、raw_category、remark | 白/灰/黑名单条目 |
+| RiskEvent | event_id | entity_id、campus_id、event_type、event_date、severity、evidence_id | 官方或可核验经营事件 |
+| SourceEvidence | evidence_id | url、publisher、published_at、captured_at、quote、source_type | 可追溯证据 |
+| GeoLocation | geo_id | longitude、latitude、coordinate_system、precision、geocoder、verified_at | 地理位置及精度 |
+| Coverage | coverage_id | brand_id、campus_id、coverage_type、radius_km、confidence、evidence_id | 服务/招生辐射范围 |
+| DemandSignal | signal_id | district_code、subject、period、signal_type、value、source_id | 区域聚合需求信号 |
+
+## 官方名单分类
+
+`official_status` 只允许：
+
+- `white`：对应公告中的白名单
+- `gray`：对应公告中的灰名单
+- `black`：对应公告中的黑名单
+- `not_listed`：在该期公告中未出现（不能等同无资质）
+- `unknown`：来源不完整或尚未核实
+
+官方名单分类必须绑定 `snapshot_id`。不能把某一季度的白名单直接写成永久的 `legal_status`。
+
+## 地理精度等级
+
+| 等级 | 枚举 | 地图展示 |
+|---|---|---|
+| G0 | `district` | 行政区聚合点，不是实际校区坐标 |
+| G1 | `street_or_landmark` | 街道/商圈级范围，显示模糊范围 |
+| G2 | `building` | 已核验楼宇坐标 |
+| G3 | `campus_entrance` | 已核验校区入口坐标 |
+
+任何覆盖圈都必须有 `coverage_type`、证据、置信度和计算方法。不能根据品牌名气或名单条数臆造公里半径。
+
+## 课程类别
+
+标准分类：
+
+- 学科类：语文、数学、英语及国家课程标准对应学科。
+- 科技类：编程、机器人、人工智能、科学实验、创客等。
+- 文化艺术类：音乐、美术、书法、舞蹈等。
+- 体育类：体育、运动训练等。
+- 综合素养类：阅读表达、演讲、综合实践等。
+- 待核实：原始公告类别不清楚或课程内容与审批类别待核验。
+
+保留 `raw_category` 原文，不因宣传用语擅自更改监管类别。
+
+## 风险事件类型
+
+- `official_gray_list`：官方灰名单
+- `official_black_list`：官方黑名单
+- `official_stop_order`：官方责令停止/关停
+- `official_suspension`：官方停办记录
+- `business_deregistration`：市场主体注销
+- `address_change`：迁址或地址变更
+- `refund_dispute`：可核验退费纠纷
+- `unverified_report`：未经独立核验的线索
+
+界面用语必须保留事件原始类型。黑名单、灰名单、停办、注销和媒体投诉不能统称“暴雷”。
+
+## 品牌与主体关系
+
+关系枚举：
+
+- `same_display_name`：同名线索
+- `official_branch_of`：官方资料明确的分支关系
+- `same_legal_entity`：同一法律主体
+- `franchise_relation`：有证据的加盟关系
+- `unverified_relation`：待核验
+
+同名品牌线索可以在地图上用虚线显示，但必须在 UI 标明“主体关系未确认”。
+
+## 首期静态数据映射
+
+首期文件：
+
+- `src/data/wuhan-market-map.ts`
+- `src/data/wuhan-district-geometry.ts`
+
+首期机构条目全部使用 `locationPrecision = district`。未来获得精确坐标后，应新增 G2/G3 记录并保留原始地址和地理编码证据，不得直接覆盖原始公告。
