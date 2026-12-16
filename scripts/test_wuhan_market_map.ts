@@ -12,7 +12,7 @@ const client = fs.readFileSync("src/components/WuhanMarketMapClient.tsx", "utf8"
 const css = fs.readFileSync("src/components/WuhanMarketMap.module.css", "utf8");
 
 assert.equal(WUHAN_DISTRICT_SHAPES.length, 13, "Wuhan district map must contain 13 administrative districts");
-assert.equal(OFFICIAL_LIST_SOURCES.length, 4, "v0.1 must register four official district snapshots");
+assert.equal(OFFICIAL_LIST_SOURCES.length, 4, "v0.1 must register four official snapshots: three districts and one development zone");
 assert.equal(INSTITUTION_RECORDS.length, 41, "v0.1 structured sample count changed; update the project documentation with the data");
 assert.equal(new Set(INSTITUTION_RECORDS.map((record) => record.id)).size, INSTITUTION_RECORDS.length, "Institution IDs must be unique");
 
