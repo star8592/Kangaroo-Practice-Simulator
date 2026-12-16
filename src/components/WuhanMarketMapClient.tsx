@@ -162,7 +162,7 @@ export default function WuhanMarketMapClient() {
           <article className={styles.kpi}>
             <span>官方黑名单记录</span>
             <strong className={styles.kpiRisk}>{statusTotals.black}</strong>
-            <small>仅按当前已录入公告统计</small>
+            <small>仅按已录入公告统计，含开发区</small>
           </article>
           <article className={styles.kpi}>
             <span>精确校区坐标</span>
