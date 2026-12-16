@@ -2,7 +2,8 @@
 
 import WuhanResearchIndex from "./WuhanResearchIndex";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { HOME_CAMERA, MAP_CENTER, MIN_ZOOM, MAX_ZOOM, cameraViewBox, focusDistrictPath, moveCamera, viewportPoint, type MapCamera, type MapPoint } from "@/lib/wuhan-map-camera";
 import {
   DATA_QUALITY_NOTES,
   INSTITUTION_RECORDS,
@@ -10,7 +11,7 @@ import {
   type OfficialStatus,
   type TrainingCategory
 } from "@/data/wuhan-market-map";
-import { WUHAN_DISTRICT_SHAPES, WUHAN_MAP_SOURCE, WUHAN_MAP_VIEWBOX } from "@/data/wuhan-district-geometry";
+import { WUHAN_DISTRICT_SHAPES, WUHAN_MAP_SOURCE } from "@/data/wuhan-district-geometry";
 import styles from "./WuhanMarketMap.module.css";
 
 type StatusFilter = "all" | OfficialStatus;
@@ -57,7 +58,107 @@ export default function WuhanMarketMapClient() {
   const [riskLayer, setRiskLayer] = useState(true);
   const [coverageLayer, setCoverageLayer] = useState(false);
   const [demandLayer, setDemandLayer] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  const [camera, setCamera] = useState<MapCamera>(HOME_CAMERA);
+  const [dragging, setDragging] = useState(false);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const cameraRef = useRef<MapCamera>(HOME_CAMERA);
+  const pointers = useRef(new Map<number, { clientX: number; clientY: number }>());
+  const gestureMoved = useRef(false);
+  const startPoint = useRef<MapPoint | null>(null);
+
+  function applyCamera(next: MapCamera) {
+    cameraRef.current = next;
+    setCamera(next);
+  }
+
+  function zoomBy(factor: number) {
+    applyCamera(moveCamera(cameraRef.current, MAP_CENTER, MAP_CENTER, factor));
+  }
+
+  function resetCamera() {
+    applyCamera(HOME_CAMERA);
+  }
+
+  // Non-passive only on the SVG, so page scrolling remains available outside the map.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    function handleWheel(event: WheelEvent) {
+      event.preventDefault();
+      const point = viewportPoint(event.clientX, event.clientY, svg!.getBoundingClientRect());
+      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1);
+      const next = moveCamera(cameraRef.current, point, point, Math.exp(-Math.max(-300, Math.min(300, delta)) * 0.0025));
+      cameraRef.current = next;
+      setCamera(next);
+    }
+    svg.addEventListener("wheel", handleWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", handleWheel);
+  }, []);
+
+  function handlePointerDown(event: ReactPointerEvent<SVGSVGElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (pointers.current.size >= 2) return;
+    if (!pointers.current.size) {
+      gestureMoved.current = false;
+      startPoint.current = { x: event.clientX, y: event.clientY };
+    }
+    pointers.current.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
+    // Capture on the original target, retaining normal district clicks when no drag occurs.
+    (event.target as Element).setPointerCapture(event.pointerId);
+    if (pointers.current.size === 2) {
+      gestureMoved.current = true;
+      setDragging(true);
+    }
+  }
+
+  function handlePointerMove(event: ReactPointerEvent<SVGSVGElement>) {
+    const previous = pointers.current.get(event.pointerId);
+    if (!previous) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const point = (p: { clientX: number; clientY: number }) => viewportPoint(p.clientX, p.clientY, rect);
+    const next = { clientX: event.clientX, clientY: event.clientY };
+    pointers.current.set(event.pointerId, next);
+    if (pointers.current.size === 2) {
+      const other = Array.from(pointers.current.entries()).find(([id]) => id !== event.pointerId)?.[1];
+      if (!other) return;
+      const a = point(previous), b = point(next), fixed = point(other);
+      const before = Math.hypot(a.x - fixed.x, a.y - fixed.y);
+      const after = Math.hypot(b.x - fixed.x, b.y - fixed.y);
+      if (before > 0 && after > 0) {
+        applyCamera(moveCamera(cameraRef.current,
+          { x: (a.x + fixed.x) / 2, y: (a.y + fixed.y) / 2 },
+          { x: (b.x + fixed.x) / 2, y: (b.y + fixed.y) / 2 }, after / before));
+      }
+      return;
+    }
+    const start = startPoint.current;
+    if (!gestureMoved.current && start && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5) return;
+    gestureMoved.current = true;
+    setDragging(true);
+    applyCamera(moveCamera(cameraRef.current, point(previous), point(next)));
+  }
+
+  function handlePointerEnd(event: ReactPointerEvent<SVGSVGElement>) {
+    if (!pointers.current.delete(event.pointerId)) return;
+    if (event.type === "pointercancel") gestureMoved.current = true;
+    if (!pointers.current.size) {
+      startPoint.current = null;
+      setDragging(false);
+    }
+  }
+
+  function handleMapKey(event: ReactKeyboardEvent<SVGSVGElement>) {
+    if (event.target !== event.currentTarget) return;
+    const shifts: Record<string, MapPoint> = { ArrowLeft: { x: 80, y: 0 }, ArrowRight: { x: -80, y: 0 }, ArrowUp: { x: 0, y: 80 }, ArrowDown: { x: 0, y: -80 } };
+    if (event.key === "+" || event.key === "=") zoomBy(1.25);
+    else if (event.key === "-") zoomBy(0.8);
+    else if (event.key === "Home") resetCamera();
+    else if (shifts[event.key]) {
+      const delta = shifts[event.key];
+      applyCamera(moveCamera(cameraRef.current, MAP_CENTER, { x: MAP_CENTER.x + delta.x, y: MAP_CENTER.y + delta.y }));
+    } else return;
+    event.preventDefault();
+  }
 
   const sourceDateById = useMemo(
     () => new Map(OFFICIAL_LIST_SOURCES.map((source) => [source.id, source.sourceDate])),
@@ -204,7 +305,7 @@ export default function WuhanMarketMapClient() {
             >
               <option value="all">全武汉（当前已入库区域）</option>
               {WUHAN_DISTRICT_SHAPES.map((district) => (
-                <option key={district.code} value={district.code}>{district.code === "420113" ? "武汉经开区（汉南）" : district.name}</option>
+                <option key={district.code} value={district.code}>{district.name}</option>
               ))}
             </select>
 
@@ -285,24 +386,42 @@ export default function WuhanMarketMapClient() {
           <section className={styles.mapPanel} aria-label="武汉市教培机构分布地图">
             <div className={styles.mapTopline}>
               <div>
-                <strong>{selectedDistrictShape ? (selectedDistrictShape.code === "420113" ? "武汉经开区（汉南）" : selectedDistrictShape.name) : "武汉市全域"}</strong>
+                <strong>{selectedDistrictShape ? selectedDistrictShape.name : "武汉市全域"}</strong>
                 <span>{filteredRecords.length} 条符合当前筛选的机构记录</span>
               </div>
               <div className={styles.mapTopActions}>
-                <span className={styles.mapStatus}>13区行政边界</span>
-                <button type="button" onClick={() => setZoom((value) => Math.min(1.55, +(value + 0.12).toFixed(2)))} aria-label="放大地图">＋</button>
-                <button type="button" onClick={() => setZoom((value) => Math.max(0.88, +(value - 0.12).toFixed(2)))} aria-label="缩小地图">－</button>
-                <button type="button" onClick={() => { setZoom(1); setSelectedDistrict(null); }} aria-label="重置地图">复位</button>
+                <output className={styles.mapStatus} aria-label="当前地图缩放倍率">{Math.round(camera.zoom * 100)}%</output>
+                <button type="button" onClick={() => zoomBy(1.25)} disabled={camera.zoom >= MAX_ZOOM} aria-label="放大地图">＋</button>
+                <button type="button" onClick={() => zoomBy(0.8)} disabled={camera.zoom <= MIN_ZOOM} aria-label="缩小地图">－</button>
+                <button type="button" disabled={!selectedDistrictShape} onClick={() => { if (selectedDistrictShape) applyCamera(focusDistrictPath(selectedDistrictShape.path)); }} aria-label="聚焦当前行政区">聚焦</button>
+                <button type="button" onClick={resetCamera} aria-label="重置地图">全域</button>
               </div>
             </div>
 
+            <div className={styles.mapInteractionHint}>滚轮缩放 · 拖拽移动 · 手机双指缩放 · 键盘 +/- 与方向键</div>
             <div className={styles.svgViewport}>
               <svg
+                ref={svgRef}
                 className={styles.mapSvg}
-                viewBox={WUHAN_MAP_VIEWBOX}
-                role="img"
+                data-dragging={dragging}
+                data-testid="wuhan-map-viewport"
+                viewBox={cameraViewBox(camera)}
+                preserveAspectRatio="xMidYMid meet"
+                role="group"
+                tabIndex={0}
                 aria-label="武汉市13个行政区边界与已录入机构的区级聚合分布"
-                style={{ transform: "scale(" + zoom + ")" }}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerEnd}
+                onPointerCancel={handlePointerEnd}
+                onLostPointerCapture={handlePointerEnd}
+                onClickCapture={(event) => {
+                  if (gestureMoved.current && event.detail !== 0) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }
+                }}
+                onKeyDown={handleMapKey}
               >
                 <defs>
                   <linearGradient id="wuhan-district-fill" x1="0" x2="1" y1="0" y2="1">
