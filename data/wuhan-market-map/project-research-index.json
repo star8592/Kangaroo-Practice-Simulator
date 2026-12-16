@@ -7,7 +7,8 @@
     "公开报价不是实收成交价；课长未知不换算课时单价。",
     "候选名称不等于已验证机构，不能自动与同名主体合并。",
     "心田花开299元/7节来自历史帖子线索，本轮未找到原始报价，暂不加入公开价格表。",
-    "内部青山AI试点成本、合作方与定价、海外对标报价不纳入武汉公开市场价格统计。"
+    "内部青山AI试点成本、合作方与定价、海外对标报价不纳入武汉公开市场价格统计。",
+    "蔡甸区异常名录12条独立存放，不并入黑名单；异常名录不等于黑名单。"
   ],
   "campusLeads": [
     {
@@ -846,6 +847,164 @@
       "name": "小禾",
       "segment": "待消歧",
       "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    }
+  ],
+  "regulatoryAnomalies": [
+    {
+      "id": "caidian-anomaly-59",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区妙斯艺术培训学校有限公司",
+      "address": "武汉蔡甸区奓山街大东村常福商务中心1栋/单元2层7商号",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更",
+      "originalSerial": 59,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-60",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区星启点艺术教育培训学校有限公司",
+      "address": "武汉市蔡甸区沌口小区海天汽配大世界中区25栋大楼东二楼商铺",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更",
+      "originalSerial": 60,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-61",
+      "district": "蔡甸区",
+      "entityName": "武汉星跃体育发展有限公司",
+      "address": "武汉市蔡甸区知音莲花湖酒店一楼",
+      "rawCategory": "体育",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更",
+      "originalSerial": 61,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-62",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区乐知乐学培训学校有限公司",
+      "address": "武汉市蔡甸区大集街塔尔山村、南湖村人信·千年美丽四期二区1幢/单元1-2",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更",
+      "originalSerial": 62,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-63",
+      "district": "蔡甸区",
+      "entityName": "武汉龙艺艺术教育培训学校有限公司",
+      "address": "新天大道827号",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更",
+      "originalSerial": 63,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-64",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区聪睿培训学校有限公司",
+      "address": "武汉蔡甸依山龙郡小区商铺3-106 107 108",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，已无经营",
+      "originalSerial": 64,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-65",
+      "district": "蔡甸区",
+      "entityName": "武汉市点彩九月艺术培训学校有限公司",
+      "address": "武汉市蔡甸区大集街塔尔山村湖墅观止二组团C1栋1层1室、16室、32",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，因二楼没有消防通道",
+      "originalSerial": 65,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-66",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区精灵培训学校有限公司",
+      "address": "武汉市蔡甸区爹山新社区24栋1-2号商铺2楼",
+      "rawCategory": "艺术",
+      "officialRemark": "2025年检不合格，因消防通道被楼下拆除，与楼下沟通多次无果",
+      "originalSerial": 66,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-67",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区超越培训学校",
+      "address": "武汉市蔡甸区大集街莲溪社区文化教育中心三楼",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，社区施工把消防栓的开关封死了",
+      "originalSerial": 67,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-68",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区大仁艺术培训学校有限公司",
+      "address": "武汉市蔡甸区蔡甸街博奇路15附7号丽水新城1栋1单元1楼1号",
+      "rawCategory": "艺术",
+      "officialRemark": "更换经营地址，办学许可证尚未变更",
+      "originalSerial": 68,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-69",
+      "district": "蔡甸区",
+      "entityName": "武汉江尚体育文化发展有限公司",
+      "address": "凤凰路1号",
+      "rawCategory": "体育",
+      "officialRemark": "未落实资金监管要求进驻平台",
+      "originalSerial": 69,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-70",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区艺启飞扬艺术教育培训学校有限公司",
+      "address": "武汉市蔡甸区枫树一路7号沌口小区11号地一楼06-09室",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，未落实资金监管要求进驻平台",
+      "originalSerial": 70,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
     }
   ]
 }
