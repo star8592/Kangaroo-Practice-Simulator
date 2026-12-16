@@ -99,7 +99,7 @@ const HANYANG_RECORDS: InstitutionRecord[] = hanyangSnapshot.records.map((row) =
     : row.rawCategory === "科技类" ? "technology"
     : row.rawCategory === "体育类机构" || row.rawCategory === "游泳类" ? "sports"
     : row.rawCategory === "综合类" ? "unknown" : "arts",
-  officialStatus: row.officialStatus,
+  officialStatus: row.officialStatus as OfficialStatus,
   officialRemark: row.officialRemark,
   locationPrecision: "district",
   originalSerial: row.serial
@@ -117,7 +117,7 @@ const JIANGAN_ADDITIONAL_RECORDS: InstitutionRecord[] = jianganSnapshot.records
     category: row.rawCategory === "学科类" ? "academic"
       : row.rawCategory === "科技类" ? "technology"
       : row.rawCategory === "体育类" ? "sports" : "arts",
-    officialStatus: row.officialStatus,
+    officialStatus: row.officialStatus as OfficialStatus,
     officialRemark: row.officialRemark,
     locationPrecision: "district",
     originalSerial: row.serial
