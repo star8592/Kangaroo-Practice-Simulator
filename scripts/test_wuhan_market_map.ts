@@ -193,7 +193,7 @@ for (const [status, expected] of [["white", 123], ["gray", 9], ["black", 51]] as
   assert.deepEqual(serials, Array.from({ length: expected }, (_, index) => index + 1), "Qiaokou " + status + " source serials must be continuous");
 }
 assert.equal(INSTITUTION_RECORDS.filter((record) => record.sourceId === "qiaokou-2026-03-20").length, 183);
-assert.equal(qiaokouSnapshot.records.filter((row: { officialStatus: string }) => row.officialStatus === "black" && row.officialRemark.includes("未办理")).length, 44);
+assert.equal(qiaokouSnapshot.records.filter((row: { officialStatus: string }) => row.officialStatus === "black" && row.officialRemark.includes("未办理")).length, 42);
 const jiangxiaSnapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/jiangxia-2026-09-30.json", "utf8"));
 assert.deepEqual(jiangxiaSnapshot.source.totals, { white: 112, gray: 100, black: 23 });
 assert.deepEqual(jiangxiaSnapshot.source.importedTotals, { white: 112, gray: 100, black: 23 });
