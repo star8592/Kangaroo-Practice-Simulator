@@ -1,0 +1,594 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "caidian-2026-07-07",
+    "districtCode": "420114",
+    "districtLabel": "蔡甸区",
+    "scopeType": "district",
+    "authority": "蔡甸区教育局",
+    "title": "蔡甸区2026年第二季度校外培训机构“白、灰、黑”名单公示",
+    "sourceDate": "2026-07-07",
+    "publishedAt": "2026-07-07",
+    "url": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+    "collectedAt": "2026-12-16",
+    "coverage": "complete_transcription",
+    "verification": "白名单45、灰名单6、黑名单7逐行转录；官方另列异常名录12条，独立保存且不并入黑名单。",
+    "totals": {
+      "white": 45,
+      "gray": 6,
+      "black": 7,
+      "anomaly": 12
+    },
+    "importedTotals": {
+      "white": 45,
+      "gray": 6,
+      "black": 7,
+      "anomaly": 12
+    }
+  },
+  "records": [
+    {
+      "serial": 1,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区文之都培训学校有限公司",
+      "address": "武汉市蔡甸区汉阳大街652号",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区泓搏乒乓球俱乐部",
+      "address": "蔡甸区树藩大街1355号",
+      "rawCategory": "体育",
+      "category": "sports"
+    },
+    {
+      "serial": 3,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区子瑜培训学校有限公司",
+      "address": "武汉市蔡甸区大集街方兴一二期58-67号门面",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 4,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区风向标培训学校有限公司",
+      "address": "蔡甸汉阳大街139号",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 5,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区唯艺教育培训学校有限公司",
+      "address": "武汉市蔡甸区沌口小区海天汽配大世界25栋(会展中心)",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 6,
+      "officialStatus": "white",
+      "entityName": "武汉市民藤荟体育文化有限公司",
+      "address": "武汉市蔡甸区汉阳大街112号2层",
+      "rawCategory": "体育",
+      "category": "sports"
+    },
+    {
+      "serial": 7,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区爱尚田园艺术培训学校有限公司",
+      "address": "武汉市蔡甸区蔡甸街新天村恒大绿洲综合楼三楼",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 8,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区彤艺培训学校有限公司",
+      "address": "武汉市蔡甸区奓山街新社区17栋4号商铺",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 9,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区新印象艺术教育培训学校有限公司",
+      "address": "武汉市蔡甸区枫树一路7号1楼01-05室",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 10,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区台上舞艺教育培训学校有限公司",
+      "address": "武汉市蔡甸区海天汽配大世界中区25栋305-307号商铺",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 11,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区汉墨香艺术培训学校有限公司",
+      "address": "蔡甸街汉乐村阳光星城1栋1层10室、11室",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 12,
+      "officialStatus": "white",
+      "entityName": "武汉顶一体育文化发展有限公司",
+      "address": "武汉市蔡甸区蔡甸街正街173号",
+      "rawCategory": "体育",
+      "category": "sports"
+    },
+    {
+      "serial": 13,
+      "officialStatus": "white",
+      "entityName": "武汉耕之舞艺术培训学校有限公司",
+      "address": "蔡甸区新福茂中央广场",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 14,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区星弦艺术培训学校有限公司",
+      "address": "武汉市蔡甸区蔡甸街孙家畈村莲湖小区1栋1层5-9室",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 15,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区华宇易佰培训学校有限公司",
+      "address": "武汉市蔡甸区汉阳大街恒大绿洲尚街二楼",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 16,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区羽墨轩培训学校有限公司",
+      "address": "武汉市蔡甸区新天大道269号幺铺还建小区南区5号、6号门面",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 17,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区神采飞扬艺术培训学校有限公司",
+      "address": "蔡甸经济开发区龙王庙社区居民委员会群众服务中心30栋三楼01.02.03.04室",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 18,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区培而得培训学校有限公司",
+      "address": "蔡甸街铁铺村健康新天地商业步行街一期2幢/单元2层32-33号房",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 19,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区悉周培训学校有限公司",
+      "address": "武汉市蔡甸区奓山街星光村星光·银河湾",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 20,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区闻晟培训学校有限公司",
+      "address": "凤凰路1号",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 21,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区太博培训学校有限公司",
+      "address": "蔡甸区树藩大街453",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 22,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区晨文希韵培训学校有限公司",
+      "address": "蔡甸区汉阳大道恒大绿洲Z5商业街二楼商1号",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 23,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区爱特培训学校有限公司",
+      "address": "武汉市蔡甸区汉阳大街79号3号楼",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 24,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区程序蛙培训学校有限公司",
+      "address": "武汉市蔡甸区汉阳大街恒银广场二楼",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 25,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区觅舞芽艺术培训学校有限公司",
+      "address": "武汉市蔡甸区山街山村·联谊村山街还建小区5栋/单元1-2层商铺(2、3号)",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 26,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区瑞凯恩培训学校有限公司",
+      "address": "武汉市蔡甸区沌口小区听涛观海二期A1、A2栋2层1至6号商铺",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 27,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区梦音艺术培训学校有限公司",
+      "address": "武汉市蔡甸区新庙村正阳大悦城3栋/单元1-2层商4室",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 28,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区博雪艺术教育培训学校有限公司",
+      "address": "蔡甸街天下壹品莲花A区1-3栋2层",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 29,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区心之舞艺术培训学校有限公司",
+      "address": "武汉市蔡甸区大集街大集村、九如桥村聚盛·晶尚1栋/单元1-2层19商室",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 30,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区美洋二洋艺术培训学校有限公司",
+      "address": "武汉市蔡甸区蔡甸街同心村馨都大厦（城市便捷酒店5楼）",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 31,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区美洋一洋艺术培训学校有限公司",
+      "address": "恒银佳园1栋2层25室",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 32,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区晨之光培训学校",
+      "address": "武汉市蔡甸区龙家巷城南明珠",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 33,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区艺博画廊胡老师艺术培训学校有限公司",
+      "address": "武汉市蔡甸区蔡甸街新福路13号新福茂中央广场F2层24-28，39，41-42",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 34,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区千姿艺术培训学校有限公司",
+      "address": "武汉市蔡甸区沌口小区4号地海天幸福小城（三期）18栋1层商5-8",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 35,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区卓腾培训学校有限公司",
+      "address": "武汉市蔡甸区奓山新社区17栋1——3号",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 36,
+      "officialStatus": "white",
+      "entityName": "武汉市止戈体育文化发展有限公司",
+      "address": "树藩体育馆（树藩大街433号）",
+      "rawCategory": "体育",
+      "category": "sports"
+    },
+    {
+      "serial": 37,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区新锋培训学校有限公司",
+      "address": "张家渡村合众人寿健康社区2号公寓楼",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 38,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区自由鸟艺术培训学校有限公司",
+      "address": "武汉市蔡甸区万龙中央公园项目7栋/单元1—3层（3）号、1层（5）商号",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 39,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区育峰域艺术培训学校有限公司",
+      "address": "姚家山开发区凤凰路1号商铺BC区栋/单元1层（11-13）商号",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 40,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区信偌培训学校有限公司",
+      "address": "武汉市蔡甸区汉阳大街79号4楼",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 41,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区飞扬域艺术培训学校有限公司",
+      "address": "湖北省武汉市蔡甸区蔡甸街孙家畈村名流仕家3栋1层商铺1-11",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 42,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区莫卡乐艺术培训学校有限公司",
+      "address": "武汉市蔡甸区蔡甸街蔡姚路76号附1号3楼",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 43,
+      "officialStatus": "white",
+      "entityName": "武汉羽翼文化体育发展有限公司",
+      "address": "树藩体育馆（树藩大街433号）",
+      "rawCategory": "体育",
+      "category": "sports"
+    },
+    {
+      "serial": 44,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区唯优艺术培训学校有限公司",
+      "address": "蔡甸区汉阳大街652号",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 45,
+      "officialStatus": "white",
+      "entityName": "武汉市蔡甸区青兰艺术培训学校有限公司",
+      "address": "奓山街奓山村联谊村奓山还建小区5栋1-2层商铺",
+      "rawCategory": "艺术",
+      "category": "arts"
+    },
+    {
+      "serial": 46,
+      "officialStatus": "gray",
+      "entityName": "武汉市蔡甸区七彩乐汇星艺术培训学校有限公司",
+      "address": "武汉市蔡甸区奓山街康湾村福兴社区还建项目11栋/单元一层（社区商铺标号E-12）",
+      "rawCategory": "艺术",
+      "officialRemark": "监管平台存在风险",
+      "category": "arts"
+    },
+    {
+      "serial": 47,
+      "officialStatus": "gray",
+      "entityName": "武汉市蔡甸区小蜗牛培训学校有限责任公司",
+      "address": "大集街塔尔山村、南湖村人信、千年美丽四期二区1栋/单元1-2层3、4、5号2楼",
+      "rawCategory": "艺术",
+      "officialRemark": "监管平台存在风险",
+      "category": "arts"
+    },
+    {
+      "serial": 48,
+      "officialStatus": "gray",
+      "entityName": "武汉市蔡甸区华辰鑫培训学校有限公司",
+      "address": "蔡甸区汉乐村城镇住宅项目恒瑞佳园3栋/单元（15、16、17、18）号商铺一层",
+      "rawCategory": "艺术",
+      "officialRemark": "监管平台存在风险",
+      "category": "arts"
+    },
+    {
+      "serial": 49,
+      "officialStatus": "gray",
+      "entityName": "武汉市蔡甸区美思启航培训学校有限公司",
+      "address": "武汉市蔡甸区永安街永安大街九真明珠2栋1-2楼",
+      "rawCategory": "艺术",
+      "officialRemark": "监管平台存在风险",
+      "category": "arts"
+    },
+    {
+      "serial": 50,
+      "officialStatus": "gray",
+      "entityName": "湖北省少年智体育产业发展有限公司",
+      "address": "蔡甸区常福工业园玛瑙三路88号",
+      "rawCategory": "体育",
+      "officialRemark": "监管平台存在风险",
+      "category": "sports"
+    },
+    {
+      "serial": 51,
+      "officialStatus": "gray",
+      "entityName": "武汉市蔡甸区小天鹅艺术培训学校有限公司",
+      "address": "武汉市蔡甸区茂盛路281号",
+      "rawCategory": "艺术",
+      "officialRemark": "监管平台存在风险",
+      "category": "arts"
+    },
+    {
+      "serial": 52,
+      "officialStatus": "black",
+      "entityName": "武汉市蔡甸区指上芭蕾艺术培训学校有限公司",
+      "address": "蔡甸街同心村天下壹品莲花区4，8栋/单元1层（2），（9）（10）商铺",
+      "rawCategory": "艺术",
+      "officialRemark": "两年均未年检；许可证到期未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 53,
+      "officialStatus": "black",
+      "entityName": "武汉市蔡甸区叁艺画坊艺术培训学校有限公司",
+      "address": "湖北省武汉市蔡甸区莲花湖大道233附24，25，26，27",
+      "rawCategory": "艺术",
+      "officialRemark": "两年均未年检；许可证到期未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 54,
+      "officialStatus": "black",
+      "entityName": "武汉市蔡甸区博涯培训学校有限公司",
+      "address": "武汉市蔡甸区大集街南湖村漫谷北项目1栋1-2层12、13、14、15号",
+      "rawCategory": "艺术",
+      "officialRemark": "两年均未年检；许可证到期未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 55,
+      "officialStatus": "black",
+      "entityName": "武汉市蔡甸区中方格艺术教育培训学校有限公司",
+      "address": "蔡甸街荷风雅居8栋/单元2层10、11号",
+      "rawCategory": "艺术",
+      "officialRemark": "许可证到期未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 56,
+      "officialStatus": "black",
+      "entityName": "武汉市乐学侠文化艺术培训有限公司",
+      "address": "武汉市蔡甸区大集街天鹅湖大道199附10、附11号2楼",
+      "rawCategory": "艺术",
+      "officialRemark": "两年均未年检；许可证到期未年检；未落实资金监管要求进驻平台",
+      "category": "arts"
+    },
+    {
+      "serial": 57,
+      "officialStatus": "black",
+      "entityName": "武汉市蔡甸区澍沐艺术培训学校有限公司",
+      "address": "武汉市蔡甸区蔡甸街蔡甸大街与公园路交汇处(蔡街成功、新庙村)商业项目(碧桂园·学府壹号)商业C栋/单元5层15商号、27商号",
+      "rawCategory": "艺术",
+      "officialRemark": "不符合资金监管要求",
+      "category": "arts"
+    },
+    {
+      "serial": 58,
+      "officialStatus": "black",
+      "entityName": "武汉市蔡甸区星羽玥艺术培训学校有限公司",
+      "address": "武汉市蔡甸区山街星光村星光·银河湾1栋/单元1-2层(1)商号1-1-1B、1-2-1B",
+      "rawCategory": "艺术",
+      "officialRemark": "不符合资金监管要求",
+      "category": "arts"
+    }
+  ],
+  "anomalyRecords": [
+    {
+      "serial": 59,
+      "entityName": "武汉市蔡甸区妙斯艺术培训学校有限公司",
+      "address": "武汉蔡甸区奓山街大东村常福商务中心1栋/单元2层7商号",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更"
+    },
+    {
+      "serial": 60,
+      "entityName": "武汉市蔡甸区星启点艺术教育培训学校有限公司",
+      "address": "武汉市蔡甸区沌口小区海天汽配大世界中区25栋大楼东二楼商铺",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更"
+    },
+    {
+      "serial": 61,
+      "entityName": "武汉星跃体育发展有限公司",
+      "address": "武汉市蔡甸区知音莲花湖酒店一楼",
+      "rawCategory": "体育",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更"
+    },
+    {
+      "serial": 62,
+      "entityName": "武汉市蔡甸区乐知乐学培训学校有限公司",
+      "address": "武汉市蔡甸区大集街塔尔山村、南湖村人信·千年美丽四期二区1幢/单元1-2",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更"
+    },
+    {
+      "serial": 63,
+      "entityName": "武汉龙艺艺术教育培训学校有限公司",
+      "address": "新天大道827号",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更"
+    },
+    {
+      "serial": 64,
+      "entityName": "武汉市蔡甸区聪睿培训学校有限公司",
+      "address": "武汉蔡甸依山龙郡小区商铺3-106 107 108",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，已无经营"
+    },
+    {
+      "serial": 65,
+      "entityName": "武汉市点彩九月艺术培训学校有限公司",
+      "address": "武汉市蔡甸区大集街塔尔山村湖墅观止二组团C1栋1层1室、16室、32",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，因二楼没有消防通道"
+    },
+    {
+      "serial": 66,
+      "entityName": "武汉市蔡甸区精灵培训学校有限公司",
+      "address": "武汉市蔡甸区爹山新社区24栋1-2号商铺2楼",
+      "rawCategory": "艺术",
+      "officialRemark": "2025年检不合格，因消防通道被楼下拆除，与楼下沟通多次无果"
+    },
+    {
+      "serial": 67,
+      "entityName": "武汉市蔡甸区超越培训学校",
+      "address": "武汉市蔡甸区大集街莲溪社区文化教育中心三楼",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，社区施工把消防栓的开关封死了"
+    },
+    {
+      "serial": 68,
+      "entityName": "武汉市蔡甸区大仁艺术培训学校有限公司",
+      "address": "武汉市蔡甸区蔡甸街博奇路15附7号丽水新城1栋1单元1楼1号",
+      "rawCategory": "艺术",
+      "officialRemark": "更换经营地址，办学许可证尚未变更"
+    },
+    {
+      "serial": 69,
+      "entityName": "武汉江尚体育文化发展有限公司",
+      "address": "凤凰路1号",
+      "rawCategory": "体育",
+      "officialRemark": "未落实资金监管要求进驻平台"
+    },
+    {
+      "serial": 70,
+      "entityName": "武汉市蔡甸区艺启飞扬艺术教育培训学校有限公司",
+      "address": "武汉市蔡甸区枫树一路7号沌口小区11号地一楼06-09室",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，未落实资金监管要求进驻平台"
+    }
+  ]
+}
