@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { HOME_CAMERA, MAP_CENTER, MAP_WIDTH, MAP_HEIGHT, MIN_ZOOM, MAX_ZOOM, cameraViewBox, constrainCamera, focusDistrictPath, moveCamera, viewportPoint } from "../src/lib/wuhan-map-camera";
 import {
   INSTITUTION_RECORDS,
   OFFICIAL_LIST_SOURCES,
@@ -187,3 +188,39 @@ for (const row of caidianSnapshot.records) {
   assert.equal(entry.address, row.address);
 }
 assert.equal(caidianSnapshot.anomalyRecords.length, 12, "Caidian anomaly register must remain separate from black-list rows");
+
+// Camera invariants: fixed aspect, bounded travel and mouse/pinch anchor stability.
+assert.equal(cameraViewBox(HOME_CAMERA), WUHAN_MAP_VIEWBOX);
+const zoomed = moveCamera(HOME_CAMERA, MAP_CENTER, MAP_CENTER, 2);
+assert.deepEqual(zoomed, { x: 250, y: 190, zoom: 2 });
+const cursor = { x: 600, y: 420 };
+const anchored = moveCamera(zoomed, cursor, cursor, 2);
+assert.equal(zoomed.x + cursor.x / zoomed.zoom, anchored.x + cursor.x / anchored.zoom);
+assert.equal(zoomed.y + cursor.y / zoomed.zoom, anchored.y + cursor.y / anchored.zoom);
+const drag = moveCamera(zoomed, MAP_CENTER, { x: 600, y: 460 });
+assert.deepEqual(drag, { x: 200, y: 150, zoom: 2 });
+const pinch = moveCamera(zoomed, MAP_CENTER, { x: 550, y: 400 }, 2);
+assert.equal(pinch.zoom, 4);
+assert.equal(pinch.x + 550 / 4, zoomed.x + 500 / 2);
+assert.equal(pinch.y + 400 / 4, zoomed.y + 380 / 2);
+assert.equal(moveCamera(HOME_CAMERA, MAP_CENTER, MAP_CENTER, 100).zoom, MAX_ZOOM);
+assert.equal(moveCamera(HOME_CAMERA, MAP_CENTER, MAP_CENTER, 0.001).zoom, MIN_ZOOM);
+assert.deepEqual(constrainCamera({ x: -10000, y: 10000, zoom: 2 }), { x: 0, y: 380, zoom: 2 });
+assert.deepEqual(viewportPoint(500, 380, { left: 0, top: 0, width: 1000, height: 760 }), MAP_CENTER);
+assert.deepEqual(viewportPoint(600, 190, { left: 100, top: 0, width: 1000, height: 380 }), MAP_CENTER);
+for (const district of WUHAN_DISTRICT_SHAPES) {
+  const view = focusDistrictPath(district.path);
+  assert.ok(view.zoom >= MIN_ZOOM && view.zoom <= MAX_ZOOM);
+  const coordinates = Array.from(district.path.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g), m => [Number(m[1]), Number(m[2])]);
+  for (const [x,y] of coordinates) {
+    assert.ok(x >= view.x - 0.01 && x <= view.x + MAP_WIDTH / view.zoom + 0.01, district.name + " clipped horizontally");
+    assert.ok(y >= view.y - 0.01 && y <= view.y + MAP_HEIGHT / view.zoom + 0.01, district.name + " clipped vertically");
+  }
+}
+assert.ok(client.includes('viewBox={cameraViewBox(camera)}') && !client.includes('style={{ transform: "scale("'));
+assert.ok(client.includes('onPointerMove={handlePointerMove}') && client.includes('onPointerCancel={handlePointerEnd}'));
+assert.ok(client.includes('onClickCapture=') && client.includes('gestureMoved.current'));
+assert.ok(client.includes('addEventListener("wheel", handleWheel, { passive: false })'));
+assert.ok(css.includes("touch-action:none"));
+assert.ok(!client.includes("武汉经开区（汉南）"));
+console.log("WUHAN_MAP_CAMERA_CONTRACT=PASS");
