@@ -12,8 +12,8 @@ const client = fs.readFileSync("src/components/WuhanMarketMapClient.tsx", "utf8"
 const css = fs.readFileSync("src/components/WuhanMarketMap.module.css", "utf8");
 
 assert.equal(WUHAN_DISTRICT_SHAPES.length, 13, "Wuhan district map must contain 13 administrative districts");
-assert.equal(OFFICIAL_LIST_SOURCES.length, 4, "v0.1 must register four official snapshots: three districts and one development zone");
-assert.equal(INSTITUTION_RECORDS.length, 41, "v0.1 structured sample count changed; update the project documentation with the data");
+assert.equal(OFFICIAL_LIST_SOURCES.length, 6, "Register six official snapshots: five districts and one development zone");
+assert.equal(INSTITUTION_RECORDS.length, 146, "Structured sample count changed; update the project documentation with the data");
 assert.equal(new Set(INSTITUTION_RECORDS.map((record) => record.id)).size, INSTITUTION_RECORDS.length, "Institution IDs must be unique");
 
 const districtCodes = new Set(WUHAN_DISTRICT_SHAPES.map((district) => district.code));
@@ -34,12 +34,14 @@ const expectedCounts = new Map([
   ["zone-whkfq", 8],
   ["420112", 7],
   ["420106", 20],
-  ["420107", 6]
+  ["420107", 6],
+  ["420103", 72],
+  ["420102", 33]
 ]);
 for (const [districtCode, expected] of expectedCounts) {
   assert.equal(INSTITUTION_RECORDS.filter((record) => record.districtCode === districtCode).length, expected);
 }
-assert.equal(new Set(INSTITUTION_RECORDS.filter((record) => record.scopeType !== "development_zone").map((record) => record.districtCode)).size, 3);
+assert.equal(new Set(INSTITUTION_RECORDS.filter((record) => record.scopeType !== "development_zone").map((record) => record.districtCode)).size, 5);
 assert.equal(INSTITUTION_RECORDS.filter((record) => record.scopeType === "development_zone").length, 8);
 
 const statusTotals = INSTITUTION_RECORDS.reduce(
@@ -49,7 +51,7 @@ const statusTotals = INSTITUTION_RECORDS.reduce(
   },
   { white: 0, gray: 0, black: 0 } satisfies Record<OfficialStatus, number>
 );
-assert.deepEqual(statusTotals, { white: 37, gray: 2, black: 2 });
+assert.deepEqual(statusTotals, { white: 139, gray: 3, black: 4 });
 
 const economicSource = OFFICIAL_LIST_SOURCES.find((source) => source.id === "whkfq-2026-q3");
 assert.deepEqual(economicSource?.totals, { white: 72, gray: 10, black: 2 });
@@ -105,7 +107,7 @@ for (const phrase of [
 ]) assert.ok(client.includes(phrase), "Missing required map UI contract: " + phrase);
 assert.ok(css.includes("grid-template-columns:250px minmax(420px,1fr) 350px"), "Desktop map workspace must use full-width three-panel layout");
 
-console.log("WUHAN_MARKET_MAP_CONTRACT=PASS districts=13 sources=4 records=41 preciseCampusCoordinates=0");
+console.log("WUHAN_MARKET_MAP_CONTRACT=PASS districts=13 sources=6 records=146 preciseCampusCoordinates=0");
 
 const mapPage = fs.readFileSync("src/app/wuhan-map/page.tsx", "utf8");
 const sitemap = fs.readFileSync("src/app/sitemap.ts", "utf8");
@@ -122,3 +124,17 @@ assert.ok(districtLayerIndex >= 0 && districtLayerIndex < networkLayerIndex && n
   "SVG render order must be district fills, brand links, then interactive markers");
 assert.ok(client.includes("district.y - 22"), "District labels must be separated from count bubbles");
 assert.ok(client.includes("10 + Math.sqrt(count!.total) * 1.15"), "District count bubbles must stay compact enough for the central cluster");
+
+for (const id of ["jianghan-2026-06-16", "jiangan-2026-10-08"]) {
+  const snapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/" + id + ".json", "utf8"));
+  const mapped = INSTITUTION_RECORDS.filter((record) => record.sourceId === id);
+  assert.equal(mapped.length, snapshot.records.length);
+  for (const row of snapshot.records) {
+    const entry = mapped.find((record) => record.originalSerial === row.serial && record.officialStatus === row.officialStatus);
+    assert.ok(entry, "Missing original source row " + id + ":" + row.serial);
+    assert.equal(entry.entityName, row.entityName);
+    assert.equal(entry.address, row.address);
+    assert.equal(entry.rawCategory, row.rawCategory);
+  }
+}
+assert.ok(client.includes('value="2026-q2"') && client.includes('value="2026-q4"'));
