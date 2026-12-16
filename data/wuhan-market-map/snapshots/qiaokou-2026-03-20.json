@@ -12,8 +12,8 @@
     "url": "https://www.qiaokou.gov.cn/qkxw/tzgg/202603/P020260320328748796886.pdf",
     "pageUrl": "https://www.qiaokou.gov.cn/qkxw/tzgg/202603/t20260320_2742649.shtml",
     "collectedAt": "2026-12-17",
-    "coverage": "partial_transcription",
-    "verification": "官方PDF逐行转录白名单1—123；灰名单9条和黑名单51条待转录。PDF署名日期2026-03-18，网页发布2026-03-20。",
+    "coverage": "complete_transcription",
+    "verification": "硚口区教育局2026年3月18日签署、3月20日发布的官方PDF逐行转录。白123、灰9、黑51，共183条；各类别原始序号连续。黑名单保留“未办理办学许可证”“未办理体育类办学核准书”“学转非、硚口区已无校区存在退费难”等原始备注，不将黑名单等同于行政处罚结论。独立第二遍复核待执行。",
     "totals": {
       "white": 123,
       "gray": 9,
@@ -21,8 +21,8 @@
     },
     "importedTotals": {
       "white": 123,
-      "gray": 0,
-      "black": 0
+      "gray": 9,
+      "black": 51
     }
   },
   "records": [
@@ -1132,6 +1132,546 @@
       "rawCategory": "文化艺术类",
       "category": "arts",
       "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 1,
+      "officialStatus": "gray",
+      "entityName": "武汉市硚口区美丽蔚来培训学校",
+      "address": "武汉市硚口区解放大道145号27栋2、3层",
+      "rawCategory": "成人类",
+      "category": "unknown",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "gray",
+      "entityName": "武汉市硚口区拾线壹圈培训学校有限公司",
+      "address": "武汉市硚口区解放大道148号汉水熙园小区北门1层",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 3,
+      "officialStatus": "gray",
+      "entityName": "武汉市硚口区聚星启思培训学校有限公司",
+      "address": "古田路19号江湾国际二期第J2栋2层3、4、5商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 4,
+      "officialStatus": "gray",
+      "entityName": "武汉市硚口区稚子培训学校有限公司",
+      "address": "崇仁路253号体操训练馆一楼东侧训练房",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 5,
+      "officialStatus": "gray",
+      "entityName": "武汉市硚口区橘梓培训学校有限公司",
+      "address": "硚口区解放大道586号同鑫花园二期28栋3单元二层8号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 6,
+      "officialStatus": "gray",
+      "entityName": "武汉市硚口区大周艺术培训学校有限公司",
+      "address": "硚口区解放大道109附46号汉口春天10栋1单元107号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 7,
+      "officialStatus": "gray",
+      "entityName": "武汉市硚口区刘雅琪培训学校有限公司",
+      "address": "长丰乡长丰村天顺园小区709栋1单元1-2层2号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 8,
+      "officialStatus": "gray",
+      "entityName": "武汉市硚口区诺贝思培训学校有限公司",
+      "address": "武汉市硚口区长丰大道团结佳兴园6栋1F9#2F7-9",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 9,
+      "officialStatus": "gray",
+      "entityName": "武汉阿斯顿培训学校",
+      "address": "硚口区崇仁路253号附6栋",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 1,
+      "officialStatus": "black",
+      "entityName": "武汉市硚口区艾儿思培训学校",
+      "address": "硚口区张毕湖路2号英特宜家荟聚竹叶海购物中心一楼",
+      "rawCategory": "学转非",
+      "category": "unknown",
+      "officialRemark": "硚口区已无校区存在退费难"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "black",
+      "entityName": "武汉市雅文远博教育培训学校有限公司",
+      "address": "长丰村华生汉口城市广场（北区）幼儿园1层西侧部分",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": ""
+    },
+    {
+      "serial": 3,
+      "officialStatus": "black",
+      "entityName": "国精练字",
+      "address": "崇仁路省体育局崇仁培训中心5号楼2楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 4,
+      "officialStatus": "black",
+      "entityName": "艺乐美术",
+      "address": "天顺园丰硕路59号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 5,
+      "officialStatus": "black",
+      "entityName": "七音琴行",
+      "address": "紫润路与园博大道交叉口西北140米",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 6,
+      "officialStatus": "black",
+      "entityName": "东来书院",
+      "address": "华润翡翠城1期12栋2层4号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 7,
+      "officialStatus": "black",
+      "entityName": "睿童美术",
+      "address": "古田二路城华路华润翡翠城一期9栋一楼（临街）9-103",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 8,
+      "officialStatus": "black",
+      "entityName": "乐海艺术中心",
+      "address": "汉口春天商业街4-10号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 9,
+      "officialStatus": "black",
+      "entityName": "安斯特艺术教育",
+      "address": "汉口春天商业街4-14号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 10,
+      "officialStatus": "black",
+      "entityName": "童乐舞多多",
+      "address": "解放大道109-20号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 11,
+      "officialStatus": "black",
+      "entityName": "乐知书画院",
+      "address": "汉口人家2栋1楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 12,
+      "officialStatus": "black",
+      "entityName": "苗苗画室",
+      "address": "汉口人家2栋1楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 13,
+      "officialStatus": "black",
+      "entityName": "樱桃树艺术空间",
+      "address": "丰竹园小区107栋3单元1楼101",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 14,
+      "officialStatus": "black",
+      "entityName": "青少年书画培训",
+      "address": "古田四路长嘉路太平洋农贸市场内",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 15,
+      "officialStatus": "black",
+      "entityName": "若意舞蹈",
+      "address": "韩家墩街古田五路8号武汉洺悦府",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 16,
+      "officialStatus": "black",
+      "entityName": "TOETOETAP舞蹈训练营",
+      "address": "硚口区保利香槟国际金座25楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 17,
+      "officialStatus": "black",
+      "entityName": "就乐舞蹈",
+      "address": "荟聚商城一楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 18,
+      "officialStatus": "black",
+      "entityName": "贝卡舞蹈",
+      "address": "武胜路凯德广场3楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 19,
+      "officialStatus": "black",
+      "entityName": "大墨蒲公英星汇维港",
+      "address": "硚口区越秀星汇维港购物中心2层",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 20,
+      "officialStatus": "black",
+      "entityName": "梵星艺术培训学校",
+      "address": "古田四路238号2楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 21,
+      "officialStatus": "black",
+      "entityName": "星之斓国际艺术中心",
+      "address": "硚口区崔家墩路天宇盛世滨江二期商铺10号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 22,
+      "officialStatus": "black",
+      "entityName": "九歌琴行",
+      "address": "解放大道699号3604小区一期",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 23,
+      "officialStatus": "black",
+      "entityName": "耀跳舞·DNA街舞",
+      "address": "长丰大道华润中心5栋商铺",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "未办理体育类办学核准书"
+    },
+    {
+      "serial": 24,
+      "officialStatus": "black",
+      "entityName": "JIE街舞",
+      "address": "招商国际2楼商铺",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "未办理体育类办学核准书"
+    },
+    {
+      "serial": 25,
+      "officialStatus": "black",
+      "entityName": "武汉市隐藏体育文化有限公司",
+      "address": "古田五路9号（地矿局内）",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "未办理体育类办学核准书"
+    },
+    {
+      "serial": 26,
+      "officialStatus": "black",
+      "entityName": "熠起说吧语言艺术",
+      "address": "硚口区武胜路凯德广场",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 27,
+      "officialStatus": "black",
+      "entityName": "雅力舞蹈",
+      "address": "古田街道网商总部大厦（在古田三路上，距C出口处200米）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 28,
+      "officialStatus": "black",
+      "entityName": "刘恋舞蹈",
+      "address": "古田街道网商总部大厦二楼（在古田三路上，距C出口处200米）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 29,
+      "officialStatus": "black",
+      "entityName": "康成音乐",
+      "address": "恒隆广场4楼康成音乐（L402）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 30,
+      "officialStatus": "black",
+      "entityName": "心有灵犀",
+      "address": "古田二路招商江湾国际F栋",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 31,
+      "officialStatus": "black",
+      "entityName": "明宛琴行",
+      "address": "荣华街（井冈山小学南侧）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 32,
+      "officialStatus": "black",
+      "entityName": "千朵汉文化",
+      "address": "荣华街（井冈山小学南侧）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 33,
+      "officialStatus": "black",
+      "entityName": "星烨舞蹈",
+      "address": "金利屋1栋（集贤路上）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 34,
+      "officialStatus": "black",
+      "entityName": "罗兰数字音乐",
+      "address": "古田二路凯德商场3楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 35,
+      "officialStatus": "black",
+      "entityName": "弦木吉他",
+      "address": "宗关西汇泛悦商场三楼（综合体内）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 36,
+      "officialStatus": "black",
+      "entityName": "讴格艺术",
+      "address": "园博北社区服务中心旁边",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 37,
+      "officialStatus": "black",
+      "entityName": "杨梅红",
+      "address": "恒隆广场3楼西座",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 38,
+      "officialStatus": "black",
+      "entityName": "北京华栋练字",
+      "address": "荣华街道荣华街银洲公寓一楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 39,
+      "officialStatus": "black",
+      "entityName": "集贤书院",
+      "address": "荣华街（井冈山小学正对门，在二楼）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 40,
+      "officialStatus": "black",
+      "entityName": "河豚书画",
+      "address": "宝丰街道站邻小区12栋",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 41,
+      "officialStatus": "black",
+      "entityName": "修（脩）齐书院",
+      "address": "崇仁路168号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 42,
+      "officialStatus": "black",
+      "entityName": "舞音舞蹈",
+      "address": "天娇国际大厦11楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 43,
+      "officialStatus": "black",
+      "entityName": "新梦想艺术培训",
+      "address": "硚口区泛悦南国广场3楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 44,
+      "officialStatus": "black",
+      "entityName": "星弦吉它",
+      "address": "宝丰街道京汉大道273号一品天下六区",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "未办理办学许可证"
+    },
+    {
+      "serial": 45,
+      "officialStatus": "black",
+      "entityName": "武汉市硚口区艺加艺术培训学校有限公司",
+      "address": "武汉市硚口区解放大道188号6栋/单元2层商1号2号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": ""
+    },
+    {
+      "serial": 46,
+      "officialStatus": "black",
+      "entityName": "武汉市硚口区大卫百图艺术教育培训学校有限公司",
+      "address": "武汉市硚口区中山大道238号凯德广场·武胜03层17/18号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": ""
+    },
+    {
+      "serial": 47,
+      "officialStatus": "black",
+      "entityName": "武汉市硚口区奕海围棋培训学校",
+      "address": "解放大道1045号宝丰时代10楼1001",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": ""
+    },
+    {
+      "serial": 48,
+      "officialStatus": "black",
+      "entityName": "武汉卓承体育文化传播有限公司",
+      "address": "武汉市军队离休退休干部第六服务管理中心",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": ""
+    },
+    {
+      "serial": 49,
+      "officialStatus": "black",
+      "entityName": "武汉动源体育文化发展有限公司",
+      "address": "解放大道18号凯德西城2楼",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": ""
+    },
+    {
+      "serial": 50,
+      "officialStatus": "black",
+      "entityName": "武汉起止滑体育发展有限责任公司",
+      "address": "解放大道18号凯德西城3楼",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": ""
+    },
+    {
+      "serial": 51,
+      "officialStatus": "black",
+      "entityName": "武汉童跃体育发展有限公司",
+      "address": "解放大道18号凯德西城3楼",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": ""
     }
   ]
 }
