@@ -181,6 +181,15 @@ for (const id of ["hongshan-2026-09-23", "jiangxia-2026-09-30", "hanyang-2026-10
   }
 }
 
+const hanyangSnapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/hanyang-2026-10-22.json", "utf8"));
+assert.deepEqual(hanyangSnapshot.source.totals, { white: 134, gray: 47, black: 15 });
+for (const [status, expected] of [["white", 134], ["gray", 47], ["black", 15]] as const) {
+  const serials = hanyangSnapshot.records.filter((row: { officialStatus: string }) => row.officialStatus === status).map((row: { serial: number }) => row.serial);
+  assert.deepEqual(serials, Array.from({ length: expected }, (_, index) => index + 1), "Hanyang " + status + " source serials must be continuous");
+}
+assert.equal(hanyangSnapshot.records.find((row: { officialStatus: string; serial: number }) => row.officialStatus === "white" && row.serial === 25)?.officialRemark.includes("疑似截断"), true);
+const hanyangMapped = INSTITUTION_RECORDS.filter((record) => record.sourceId === "hanyang-2026-10-22");
+assert.equal(hanyangMapped.filter((record) => record.category === "unknown").length, 1, "The single comprehensive category must not be misclassified as academic");
 const caidianSnapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/caidian-2026-07-07.json", "utf8"));
 const caidianMapped = INSTITUTION_RECORDS.filter((record) => record.sourceId === "caidian-2026-07-07");
 assert.equal(caidianMapped.length, 58);
