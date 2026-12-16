@@ -39,6 +39,7 @@ const labels:Record<string,string>={exams:"全部考试",resources:"真题资料
 const byRoute=new Map(rows.map(r=>[r.route,r]));
 const crossover=(route:string)=>{
  if(route==="/"||route==="/search"||route==="/subjects"||route==="/teach"||route==="/teachers")return "全站入口";
+ if(route==="/wuhan-map")return "独立研究项目";
  if(route.startsWith("/admin"))return "管理后台";
  if(route==="/privacy"||route==="/terms"||route.startsWith("/digital-purchase-policy"))return "政策与权益";
  if(route==="/workspace"||route==="/my/learning")return "账户与权益";

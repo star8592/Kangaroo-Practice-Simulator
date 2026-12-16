@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {
+  INSTITUTION_RECORDS,
+  OFFICIAL_LIST_SOURCES,
+  type OfficialStatus
+} from "../src/data/wuhan-market-map";
+import { WUHAN_DISTRICT_SHAPES, WUHAN_MAP_SOURCE, WUHAN_MAP_VIEWBOX } from "../src/data/wuhan-district-geometry";
+
+const page = fs.readFileSync("src/app/wuhan-map/page.tsx", "utf8");
+const client = fs.readFileSync("src/components/WuhanMarketMapClient.tsx", "utf8");
+const css = fs.readFileSync("src/components/WuhanMarketMap.module.css", "utf8");
+
+assert.equal(WUHAN_DISTRICT_SHAPES.length, 13, "Wuhan district map must contain 13 administrative districts");
+assert.equal(OFFICIAL_LIST_SOURCES.length, 4, "v0.1 must register four official snapshots: three districts and one development zone");
+assert.equal(INSTITUTION_RECORDS.length, 41, "v0.1 structured sample count changed; update the project documentation with the data");
+assert.equal(new Set(INSTITUTION_RECORDS.map((record) => record.id)).size, INSTITUTION_RECORDS.length, "Institution IDs must be unique");
+
+const districtCodes = new Set(WUHAN_DISTRICT_SHAPES.map((district) => district.code));
+const sourceIds = new Set(OFFICIAL_LIST_SOURCES.map((source) => source.id));
+for (const record of INSTITUTION_RECORDS) {
+  assert.ok(record.entityName.trim(), "Institution name is required: " + record.id);
+  assert.ok(record.address.trim(), "Original address is required: " + record.id);
+  if (record.scopeType === "development_zone") {
+    assert.equal(record.districtCode, "zone-whkfq", "Development-zone records need their own scope code: " + record.id);
+  } else {
+    assert.ok(districtCodes.has(record.districtCode), "Unknown district code: " + record.id);
+  }
+  assert.ok(sourceIds.has(record.sourceId), "Missing official source: " + record.id);
+  assert.equal(record.locationPrecision, "district", "Do not publish an unverified exact campus coordinate: " + record.id);
+}
+
+const expectedCounts = new Map([
+  ["zone-whkfq", 8],
+  ["420112", 7],
+  ["420106", 20],
+  ["420107", 6]
+]);
+for (const [districtCode, expected] of expectedCounts) {
+  assert.equal(INSTITUTION_RECORDS.filter((record) => record.districtCode === districtCode).length, expected);
+}
+assert.equal(new Set(INSTITUTION_RECORDS.filter((record) => record.scopeType !== "development_zone").map((record) => record.districtCode)).size, 3);
+assert.equal(INSTITUTION_RECORDS.filter((record) => record.scopeType === "development_zone").length, 8);
+
+const statusTotals = INSTITUTION_RECORDS.reduce(
+  (totals, record) => {
+    totals[record.officialStatus] += 1;
+    return totals;
+  },
+  { white: 0, gray: 0, black: 0 } satisfies Record<OfficialStatus, number>
+);
+assert.deepEqual(statusTotals, { white: 37, gray: 2, black: 2 });
+
+const economicSource = OFFICIAL_LIST_SOURCES.find((source) => source.id === "whkfq-2026-q3");
+assert.deepEqual(economicSource?.totals, { white: 72, gray: 10, black: 2 });
+assert.ok(OFFICIAL_LIST_SOURCES.every((source) => source.url.startsWith("https://")));
+assert.ok(WUHAN_MAP_SOURCE.coordinateSystem === "GCJ-02");
+
+const geometryCoordinates = WUHAN_DISTRICT_SHAPES.flatMap((district) =>
+  Array.from(district.path.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g), (match) => [
+    Number(match[1]),
+    Number(match[2])
+  ] as const)
+);
+assert.ok(geometryCoordinates.length > 1000, "District geometry must retain detailed boundary paths");
+const geometryXs = geometryCoordinates.map(([x]) => x);
+const geometryYs = geometryCoordinates.map(([, y]) => y);
+const geometryWidth = Math.max(...geometryXs) - Math.min(...geometryXs);
+const geometryHeight = Math.max(...geometryYs) - Math.min(...geometryYs);
+const geometryAspect = geometryWidth / geometryHeight;
+assert.ok(geometryAspect > 0.75 && geometryAspect < 0.95,
+  "Wuhan district geometry must preserve geographic proportions; got " + geometryAspect);
+assert.ok(Math.min(...geometryXs) >= 0 && Math.max(...geometryXs) <= 1000,
+  "Projected district paths must remain inside the horizontal viewBox");
+assert.ok(Math.min(...geometryYs) >= 0 && Math.max(...geometryYs) <= 760,
+  "Projected district paths must remain inside the vertical viewBox");
+assert.equal(WUHAN_MAP_VIEWBOX, "0 0 1000 760");
+assert.equal(WUHAN_MAP_SOURCE.coordinateSystem, "GCJ-02");
+assert.ok(WUHAN_MAP_SOURCE.projection.includes("aspect-preserving"));
+assert.equal(WUHAN_MAP_SOURCE.sourceRevision, "12d55f565d011fe55f422bb1e20225b744730b27");
+
+assert.equal(WUHAN_DISTRICT_SHAPES.find((district) => district.code === "420113")?.label, "汉南",
+  "GeoJSON district 420113 is Hannan, not Wuhan Economic Development Zone");
+const zoneRecords = INSTITUTION_RECORDS.filter((record) => record.scopeType === "development_zone");
+assert.ok(zoneRecords.length > 0, "Development-zone records must remain available as a separate scope");
+assert.ok(zoneRecords.every((record) => record.districtCode === "zone-whkfq"),
+  "Development-zone records must not be assigned to an administrative district without verified geocoding");
+assert.ok(client.includes('if (record.scopeType === "development_zone") continue;'),
+  "Development-zone records must be excluded from 13-district map aggregation");
+
+const sourceGeoJson = JSON.parse(fs.readFileSync("data/wuhan-market-map/source/wuhan-420100.geojson", "utf8"));
+assert.equal(sourceGeoJson.features.length, 13, "Pinned source GeoJSON must contain all 13 districts");
+assert.ok(fs.existsSync("scripts/generate_wuhan_district_geometry.mjs"),
+  "Geometry generation must be reproducible from the pinned source snapshot");
+
+assert.ok(page.includes('index: false'), "The initial partial data snapshot must remain noindex");
+for (const phrase of [
+  "机构 / 地址 / 品牌",
+  "官方名单状态",
+  "同名品牌网络",
+  "辐射范围暂不绘制",
+  "需求热力数据尚未接入",
+  "行政区级聚合",
+  "打开官方原始公告"
+]) assert.ok(client.includes(phrase), "Missing required map UI contract: " + phrase);
+assert.ok(css.includes("grid-template-columns:250px minmax(420px,1fr) 350px"), "Desktop map workspace must use full-width three-panel layout");
+
+console.log("WUHAN_MARKET_MAP_CONTRACT=PASS districts=13 sources=4 records=41 preciseCampusCoordinates=0");
+
+const mapPage = fs.readFileSync("src/app/wuhan-map/page.tsx", "utf8");
+const sitemap = fs.readFileSync("src/app/sitemap.ts", "utf8");
+const robots = fs.readFileSync("src/app/robots.ts", "utf8");
+assert.ok(mapPage.includes('canonical: "/wuhan-map"'), "Map page must declare its stable canonical");
+assert.ok(mapPage.includes("index: false"), "Partial research snapshot must remain noindex");
+assert.ok(!sitemap.includes('"/wuhan-map"'), "Partial research snapshot must not enter the public sitemap");
+assert.ok(!robots.includes('"/wuhan-map"'), "Noindex page must remain crawlable so search engines can see its noindex directive");
+
+const districtLayerIndex = client.indexOf('<g className={styles.districtLayer}>');
+const networkLayerIndex = client.indexOf('<g className={styles.networkLayer}>');
+const markerLayerIndex = client.indexOf('<g className={styles.markerLayer}>');
+assert.ok(districtLayerIndex >= 0 && districtLayerIndex < networkLayerIndex && networkLayerIndex < markerLayerIndex,
+  "SVG render order must be district fills, brand links, then interactive markers");
+assert.ok(client.includes("district.y - 22"), "District labels must be separated from count bubbles");
+assert.ok(client.includes("10 + Math.sqrt(count!.total) * 1.15"), "District count bubbles must stay compact enough for the central cluster");
