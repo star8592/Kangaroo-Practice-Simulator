@@ -1,5 +1,7 @@
 "use client";
 
+import WuhanResearchIndex from "./WuhanResearchIndex";
+
 import { useMemo, useState } from "react";
 import {
   DATA_QUALITY_NOTES,
@@ -13,7 +15,7 @@ import styles from "./WuhanMarketMap.module.css";
 
 type StatusFilter = "all" | OfficialStatus;
 type CategoryFilter = "all" | TrainingCategory;
-type TimeFilter = "all" | "2026-q3" | "2026-q1";
+type TimeFilter = "all" | "2026-q4" | "2026-q3" | "2026-q2" | "2026-q1";
 
 const STATUS_LABEL: Record<OfficialStatus, string> = {
   white: "白名单",
@@ -36,8 +38,11 @@ function districtFor(code: string) {
 }
 
 function sourceQuarter(sourceDate: string): TimeFilter {
-  if (sourceDate.startsWith("2026-09")) return "2026-q3";
-  if (sourceDate.startsWith("2026-03")) return "2026-q1";
+  const match = /^2026-(\d{2})-/.exec(sourceDate);
+  if (match) {
+    const month = Number(match[1]);
+    if (month >= 1 && month <= 12) return ("2026-q" + Math.ceil(month / 3)) as TimeFilter;
+  }
   return "all";
 }
 
@@ -238,7 +243,9 @@ export default function WuhanMarketMapClient() {
               onChange={(event) => setTimeFilter(event.target.value as TimeFilter)}
             >
               <option value="all">全部快照</option>
+              <option value="2026-q4">2026年第四季度</option>
               <option value="2026-q3">2026年第三季度</option>
+              <option value="2026-q2">2026年第二季度</option>
               <option value="2026-q1">2026年第一季度</option>
             </select>
 
@@ -541,7 +548,7 @@ export default function WuhanMarketMapClient() {
               <div><span>灰名单</span><i><b data-status="gray" style={{ width: (statusTotals.gray / INSTITUTION_RECORDS.length * 100) + "%" }} /></i><strong>{statusTotals.gray}</strong></div>
               <div><span>黑名单</span><i><b data-status="black" style={{ width: (statusTotals.black / INSTITUTION_RECORDS.length * 100) + "%" }} /></i><strong>{statusTotals.black}</strong></div>
             </div>
-            <p>统计范围仅为本版41条结构化记录，不代表全市风险比例。</p>
+            <p>统计范围仅为本版{INSTITUTION_RECORDS.length}条结构化记录，不代表全市风险比例。</p>
           </article>
           <article className={styles.bottomCard}>
             <div className={styles.panelSubheading}>数据质量约束</div>
@@ -550,6 +557,8 @@ export default function WuhanMarketMapClient() {
             </ul>
           </article>
         </section>
+
+        <WuhanResearchIndex />
 
         <footer className={styles.disclaimer}>
           <strong>研究数据说明</strong>

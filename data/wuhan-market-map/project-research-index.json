@@ -1,0 +1,1010 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-16",
+  "scope": "public_research_only",
+  "notes": [
+    "校区线索不是在营校区数，不得用于直接计算真实辐射范围。",
+    "公开报价不是实收成交价；课长未知不换算课时单价。",
+    "候选名称不等于已验证机构，不能自动与同名主体合并。",
+    "心田花开299元/7节来自历史帖子线索，本轮未找到原始报价，暂不加入公开价格表。",
+    "内部青山AI试点成本、合作方与定价、海外对标报价不纳入武汉公开市场价格统计。",
+    "蔡甸区异常名录12条独立存放，不并入黑名单；异常名录不等于黑名单。"
+  ],
+  "campusLeads": [
+    {
+      "id": "rs-1",
+      "brand": "如水教育",
+      "district": "江岸区",
+      "campus": "三阳路铂仕汇",
+      "address": "三阳路铂仕汇国际广场303",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-2",
+      "brand": "如水教育",
+      "district": "江岸区",
+      "campus": "三阳路四唯路",
+      "address": "中山大道1143号",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-3",
+      "brand": "如水教育",
+      "district": "江岸区",
+      "campus": "花桥",
+      "address": "融玺1001商务中心",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-4",
+      "brand": "如水教育",
+      "district": "江岸区",
+      "campus": "后湖",
+      "address": "怡康路长投汉口年华商铺6栋3楼",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-5",
+      "brand": "如水教育",
+      "district": "武昌区",
+      "campus": "水果湖",
+      "address": "水果湖横路鹏程商务中心3楼",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-6",
+      "brand": "如水教育",
+      "district": "武昌区",
+      "campus": "中南",
+      "address": "中南路8号第1幢二层209室",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-7",
+      "brand": "如水教育",
+      "district": "武昌区",
+      "campus": "南湖",
+      "address": "瑞安街中商平价麦当劳旁二楼",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-8",
+      "brand": "如水教育",
+      "district": "武昌区",
+      "campus": "徐东",
+      "address": "徐东新世界百货二楼",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-9",
+      "brand": "如水教育",
+      "district": "洪山区",
+      "campus": "鲁巷",
+      "address": "中商世界里鲁巷广场二楼",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-10",
+      "brand": "如水教育",
+      "district": "洪山区",
+      "campus": "光谷",
+      "address": "关山大道519号光谷天地F区二楼",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-11",
+      "brand": "如水教育",
+      "district": "洪山区",
+      "campus": "白沙洲",
+      "address": "白沙洲大道保利上城首座三楼",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-12",
+      "brand": "如水教育",
+      "district": "洪山区",
+      "campus": "武昌府",
+      "address": "文治街54号武昌府花样街2楼2-223",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-13",
+      "brand": "如水教育",
+      "district": "汉阳区",
+      "campus": "王家湾",
+      "address": "王家湾海天欢乐购二楼/三楼",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-14",
+      "brand": "如水教育",
+      "district": "硚口区",
+      "campus": "京汉大道",
+      "address": "京汉大道一品天下四区117-12号",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-15",
+      "brand": "如水教育",
+      "district": "青山区",
+      "campus": "青山",
+      "address": "青山印象城东街2楼",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-16",
+      "brand": "如水教育",
+      "district": "江汉区",
+      "campus": "姑嫂树",
+      "address": "姑嫂树路南国北都城市广场2楼",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "rs-17",
+      "brand": "如水教育",
+      "district": "黄陂区",
+      "campus": "盘龙城",
+      "address": "祥龙大道天汇龙城中央集市C区",
+      "sourceDate": "2022-08-17",
+      "sourceUrl": "https://www.52rsjy.com/post/331.html",
+      "evidenceType": "品牌历史校区页",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "jb-1",
+      "brand": "杰豹教育",
+      "district": "江岸区",
+      "campus": "百步亭",
+      "address": "后湖大道华林广场6号门3楼",
+      "sourceDate": "2026-06-23",
+      "sourceUrl": "https://www.keedu.cn/news/view?id=316166",
+      "evidenceType": "机构自述（第三方平台）",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "jb-2",
+      "brand": "杰豹教育",
+      "district": "江汉区",
+      "campus": "常五",
+      "address": "常青五路远洋心里营销中心3楼",
+      "sourceDate": "2026-06-23",
+      "sourceUrl": "https://www.keedu.cn/news/view?id=316166",
+      "evidenceType": "机构自述（第三方平台）",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "jb-3",
+      "brand": "杰豹教育",
+      "district": "硚口区",
+      "campus": "古田三路",
+      "address": "古田二路轻轨站嬉空间A座3楼",
+      "sourceDate": "2026-06-23",
+      "sourceUrl": "https://www.keedu.cn/news/view?id=316166",
+      "evidenceType": "机构自述（第三方平台）",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "jb-4",
+      "brand": "杰豹教育",
+      "district": "汉阳区",
+      "campus": "王家湾",
+      "address": "王家湾汉商21世纪C区3楼",
+      "sourceDate": "2026-06-23",
+      "sourceUrl": "https://www.keedu.cn/news/view?id=316166",
+      "evidenceType": "机构自述（第三方平台）",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "jb-5",
+      "brand": "杰豹教育",
+      "district": "武昌区",
+      "campus": "中南",
+      "address": "武珞路358号帝斯曼购物中心3楼",
+      "sourceDate": "2026-06-23",
+      "sourceUrl": "https://www.keedu.cn/news/view?id=316166",
+      "evidenceType": "机构自述（第三方平台）",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "jb-6",
+      "brand": "杰豹教育",
+      "district": "青山区",
+      "campus": "罗家桥",
+      "address": "和平大道奥山世纪广场3号门2楼",
+      "sourceDate": "2026-06-23",
+      "sourceUrl": "https://www.keedu.cn/news/view?id=316166",
+      "evidenceType": "机构自述（第三方平台）",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "jb-7",
+      "brand": "杰豹教育",
+      "district": "洪山区",
+      "campus": "烽火",
+      "address": "白沙洲大道烽火村季佳荟3楼",
+      "sourceDate": "2026-06-23",
+      "sourceUrl": "https://www.keedu.cn/news/view?id=316166",
+      "evidenceType": "机构自述（第三方平台）",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "jb-8",
+      "brand": "杰豹教育",
+      "district": "东西湖区",
+      "campus": "海景",
+      "address": "吴家山二雅路海景花园汉口银行楼上4楼",
+      "sourceDate": "2026-06-23",
+      "sourceUrl": "https://www.keedu.cn/news/view?id=316166",
+      "evidenceType": "机构自述（第三方平台）",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "jb-9",
+      "brand": "杰豹教育",
+      "district": "蔡甸区（来源标注，待核行政归属）",
+      "campus": "湘隆时代",
+      "address": "宁康园湘隆时代广场4楼",
+      "sourceDate": "2026-06-23",
+      "sourceUrl": "https://www.keedu.cn/news/view?id=316166",
+      "evidenceType": "机构自述（第三方平台）",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "jb-10",
+      "brand": "杰豹教育",
+      "district": "江夏区",
+      "campus": "纸坊",
+      "address": "兴新街苏宁易购4楼",
+      "sourceDate": "2026-06-23",
+      "sourceUrl": "https://www.keedu.cn/news/view?id=316166",
+      "evidenceType": "机构自述（第三方平台）",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "xjh-1",
+      "brand": "芯矩慧",
+      "district": "江夏区",
+      "campus": "联投广场",
+      "address": "联投广场",
+      "sourceDate": "2026-09-04",
+      "sourceUrl": "https://www.whjxtv.cn/jiangxiashenghuo_1766.html",
+      "evidenceType": "既有项目报告中的当地媒体报道，待复核",
+      "operatingStatus": "unknown"
+    },
+    {
+      "id": "xjh-2",
+      "brand": "芯矩慧",
+      "district": "江夏区",
+      "campus": "江夏区融媒体大楼",
+      "address": "江夏区融媒体大楼",
+      "sourceDate": "2026-09-04",
+      "sourceUrl": "https://www.whjxtv.cn/jiangxiashenghuo_1766.html",
+      "evidenceType": "既有项目报告中的当地媒体报道，待复核",
+      "operatingStatus": "unknown"
+    }
+  ],
+  "priceObservations": [
+    {
+      "id": "rs-price-1",
+      "brand": "如水教育",
+      "course": "语文1—4年级／数学3—4年级／英语小1、小2阶",
+      "amount": 150,
+      "futureAmount": 160,
+      "futureEffective": "2027-01-01",
+      "unit": "节",
+      "winterSessions": 10,
+      "springSessions": 16,
+      "materialsPerTerm": 150,
+      "durationMinutes": null,
+      "priceKind": "官网公开报价（既有调查转录）",
+      "sourceDate": "2026-10-27",
+      "sourceUrl": "https://www.52rsjy.com/post/1051.html",
+      "paidVerified": false
+    },
+    {
+      "id": "rs-price-2",
+      "brand": "如水教育",
+      "course": "语文数学5年级／英语小3、小4阶",
+      "amount": 170,
+      "futureAmount": 180,
+      "futureEffective": "2027-01-01",
+      "unit": "节",
+      "winterSessions": 10,
+      "springSessions": 16,
+      "materialsPerTerm": 150,
+      "durationMinutes": null,
+      "priceKind": "官网公开报价（既有调查转录）",
+      "sourceDate": "2026-10-27",
+      "sourceUrl": "https://www.52rsjy.com/post/1051.html",
+      "paidVerified": false
+    },
+    {
+      "id": "rs-price-3",
+      "brand": "如水教育",
+      "course": "语文数学6年级",
+      "amount": 170,
+      "futureAmount": 180,
+      "futureEffective": "2027-01-01",
+      "unit": "节",
+      "winterSessions": 10,
+      "springSessions": 14,
+      "materialsPerTerm": 150,
+      "durationMinutes": null,
+      "priceKind": "官网公开报价（既有调查转录）",
+      "sourceDate": "2026-10-27",
+      "sourceUrl": "https://www.52rsjy.com/post/1051.html",
+      "paidVerified": false
+    },
+    {
+      "id": "rs-price-4",
+      "brand": "如水教育",
+      "course": "语文数学7年级／英语中1—中3阶",
+      "amount": 180,
+      "futureAmount": 190,
+      "futureEffective": "2027-01-01",
+      "unit": "节",
+      "winterSessions": 10,
+      "springSessions": 16,
+      "materialsPerTerm": 150,
+      "durationMinutes": null,
+      "priceKind": "官网公开报价（既有调查转录）",
+      "sourceDate": "2026-10-27",
+      "sourceUrl": "https://www.52rsjy.com/post/1051.html",
+      "paidVerified": false
+    },
+    {
+      "id": "rs-price-5",
+      "brand": "如水教育",
+      "course": "语文数学9年级",
+      "amount": 180,
+      "futureAmount": 190,
+      "futureEffective": "2027-01-01",
+      "unit": "节",
+      "winterSessions": 10,
+      "springSessions": 15,
+      "materialsPerTerm": 150,
+      "durationMinutes": null,
+      "priceKind": "官网公开报价（既有调查转录）",
+      "sourceDate": "2026-10-27",
+      "sourceUrl": "https://www.52rsjy.com/post/1051.html",
+      "paidVerified": false
+    },
+    {
+      "id": "rs-price-6",
+      "brand": "如水教育",
+      "course": "英语高1阶",
+      "amount": 220,
+      "futureAmount": 230,
+      "futureEffective": "2027-01-01",
+      "unit": "节",
+      "winterSessions": 10,
+      "springSessions": 16,
+      "materialsPerTerm": 150,
+      "durationMinutes": null,
+      "priceKind": "官网公开报价（既有调查转录）",
+      "sourceDate": "2026-10-27",
+      "sourceUrl": "https://www.52rsjy.com/post/1051.html",
+      "paidVerified": false
+    },
+    {
+      "id": "xdf-price-1",
+      "brand": "新东方",
+      "course": "i体能寒假班（一级）",
+      "campus": "武昌汉街",
+      "amount": 2700,
+      "unit": "班／课程包",
+      "durationMinutes": null,
+      "priceKind": "官网推荐班级挂牌价",
+      "sourceDate": "2026-12-16（采集）",
+      "sourceUrl": "https://souke.xdf.cn/item/-4-TKD27H002",
+      "paidVerified": false
+    },
+    {
+      "id": "xdf-price-2",
+      "brand": "新东方",
+      "course": "双语全能宝贝寒假班（S2）",
+      "campus": "洪山武昌府",
+      "amount": 2700,
+      "unit": "班／课程包",
+      "durationMinutes": null,
+      "priceKind": "官网推荐班级挂牌价",
+      "sourceDate": "2026-12-16（采集）",
+      "sourceUrl": "https://souke.xdf.cn/item/-4-TKD27H002",
+      "paidVerified": false
+    },
+    {
+      "id": "xdf-price-3",
+      "brand": "新东方",
+      "course": "美术宝贝秋季专项班（S2）",
+      "campus": "江岸壹方南馆",
+      "amount": 599,
+      "unit": "班／课程包",
+      "durationMinutes": null,
+      "priceKind": "官网推荐班级挂牌价",
+      "sourceDate": "2026-12-16（采集）",
+      "sourceUrl": "https://souke.xdf.cn/item/-4-TKD27H002",
+      "paidVerified": false
+    },
+    {
+      "id": "xdf-price-4",
+      "brand": "新东方",
+      "course": "双语秋季专项班（S3）",
+      "campus": "汉阳王家湾",
+      "amount": 880,
+      "unit": "班／课程包",
+      "durationMinutes": null,
+      "priceKind": "官网推荐班级挂牌价",
+      "sourceDate": "2026-12-16（采集）",
+      "sourceUrl": "https://souke.xdf.cn/item/-4-TKD26H174",
+      "paidVerified": false
+    },
+    {
+      "id": "xdf-price-5",
+      "brand": "新东方",
+      "course": "全能一年级（寒春2科）",
+      "campus": "江汉新唐万科",
+      "amount": 4299,
+      "unit": "班／课程包",
+      "durationMinutes": null,
+      "priceKind": "官网推荐班级挂牌价",
+      "sourceDate": "2026-12-16（采集）",
+      "sourceUrl": "https://souke.xdf.cn/item/-4-TKD26H174",
+      "paidVerified": false
+    },
+    {
+      "id": "xdf-price-6",
+      "brand": "新东方",
+      "course": "i美术寒假班（三级）",
+      "campus": "武昌汉街",
+      "amount": 2700,
+      "unit": "班／课程包",
+      "durationMinutes": null,
+      "priceKind": "官网推荐班级挂牌价",
+      "sourceDate": "2026-12-16（采集）",
+      "sourceUrl": "https://souke.xdf.cn/item/-4-TKD26H174",
+      "paidVerified": false
+    },
+    {
+      "id": "xdf-price-7",
+      "brand": "新东方",
+      "course": "二年级双语寒假护航班",
+      "campus": "江岸后湖",
+      "amount": 499,
+      "unit": "班／课程包",
+      "durationMinutes": null,
+      "priceKind": "官网推荐班级挂牌价",
+      "sourceDate": "2026-12-16（采集）",
+      "sourceUrl": "https://souke.xdf.cn/item/-4-TKD26H185",
+      "paidVerified": false
+    },
+    {
+      "id": "xdf-price-8",
+      "brand": "新东方",
+      "course": "益智逻辑寒假班（L2行远）",
+      "campus": "硚口越秀",
+      "amount": 1680,
+      "unit": "班／课程包",
+      "durationMinutes": null,
+      "priceKind": "官网推荐班级挂牌价",
+      "sourceDate": "2026-12-16（采集）",
+      "sourceUrl": "https://souke.xdf.cn/item/-4-TKD26H185",
+      "paidVerified": false
+    },
+    {
+      "id": "xdf-price-9",
+      "brand": "新东方",
+      "course": "博文妙笔寒假L2班",
+      "campus": "武昌天紫广场",
+      "amount": 1680,
+      "unit": "班／课程包",
+      "durationMinutes": null,
+      "priceKind": "官网推荐班级挂牌价",
+      "sourceDate": "2026-12-16（采集）",
+      "sourceUrl": "https://souke.xdf.cn/item/-4-TKD26H185",
+      "paidVerified": false
+    }
+  ],
+  "candidates": [
+    {
+      "name": "明心",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "格致明心",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "少年志",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "荆楚潮",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "杰豹",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "晓禾",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "如水",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "新东方",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "学而思",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "心田花开",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "高途",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "国子学",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "学大",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "科翰",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "澳邦",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "学而显",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "亲民明德",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "龙门尚学",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "慧泉",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "轻松国文",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "一点通",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "希望多次元",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "好学励勤",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "121",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "未来之星",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "铂金",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "悟道思维",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "荆楚睿翼",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "优学课堂",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "华一博奥",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "荆楚培训",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "太高教育",
+      "segment": "核心学科及综合素养",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "新航道",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "独角兽少儿英语",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "瑞思",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "英孚",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "北外壹佳英语",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "新纪元",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "立森国际少儿英语",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "阿斯顿英语",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "励步儿童成长中心",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "凯特语言中心",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "玛玛洛可",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "理查德英语",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "Nicole English Studio",
+      "segment": "英语",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "芯矩慧",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "卡巴机器人",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "小码王",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "新东方科技",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "高途科技",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "琅琅",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "赢未来",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "算法星球",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "倍琪科创机器人",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "阿童木创想家",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "童程童美",
+      "segment": "科技与AI",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "浩学",
+      "segment": "待消歧",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "小河",
+      "segment": "待消歧",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    },
+    {
+      "name": "小禾",
+      "segment": "待消歧",
+      "evidenceStatus": "项目既有研究候选；以独立主体、校区与来源核验为准"
+    }
+  ],
+  "regulatoryAnomalies": [
+    {
+      "id": "caidian-anomaly-59",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区妙斯艺术培训学校有限公司",
+      "address": "武汉蔡甸区奓山街大东村常福商务中心1栋/单元2层7商号",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更",
+      "originalSerial": 59,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-60",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区星启点艺术教育培训学校有限公司",
+      "address": "武汉市蔡甸区沌口小区海天汽配大世界中区25栋大楼东二楼商铺",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更",
+      "originalSerial": 60,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-61",
+      "district": "蔡甸区",
+      "entityName": "武汉星跃体育发展有限公司",
+      "address": "武汉市蔡甸区知音莲花湖酒店一楼",
+      "rawCategory": "体育",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更",
+      "originalSerial": 61,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-62",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区乐知乐学培训学校有限公司",
+      "address": "武汉市蔡甸区大集街塔尔山村、南湖村人信·千年美丽四期二区1幢/单元1-2",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更",
+      "originalSerial": 62,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-63",
+      "district": "蔡甸区",
+      "entityName": "武汉龙艺艺术教育培训学校有限公司",
+      "address": "新天大道827号",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，更换经营地址，办学许可证尚未变更",
+      "originalSerial": 63,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-64",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区聪睿培训学校有限公司",
+      "address": "武汉蔡甸依山龙郡小区商铺3-106 107 108",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，已无经营",
+      "originalSerial": 64,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-65",
+      "district": "蔡甸区",
+      "entityName": "武汉市点彩九月艺术培训学校有限公司",
+      "address": "武汉市蔡甸区大集街塔尔山村湖墅观止二组团C1栋1层1室、16室、32",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，因二楼没有消防通道",
+      "originalSerial": 65,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-66",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区精灵培训学校有限公司",
+      "address": "武汉市蔡甸区爹山新社区24栋1-2号商铺2楼",
+      "rawCategory": "艺术",
+      "officialRemark": "2025年检不合格，因消防通道被楼下拆除，与楼下沟通多次无果",
+      "originalSerial": 66,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-67",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区超越培训学校",
+      "address": "武汉市蔡甸区大集街莲溪社区文化教育中心三楼",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，社区施工把消防栓的开关封死了",
+      "originalSerial": 67,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-68",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区大仁艺术培训学校有限公司",
+      "address": "武汉市蔡甸区蔡甸街博奇路15附7号丽水新城1栋1单元1楼1号",
+      "rawCategory": "艺术",
+      "officialRemark": "更换经营地址，办学许可证尚未变更",
+      "originalSerial": 68,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-69",
+      "district": "蔡甸区",
+      "entityName": "武汉江尚体育文化发展有限公司",
+      "address": "凤凰路1号",
+      "rawCategory": "体育",
+      "officialRemark": "未落实资金监管要求进驻平台",
+      "originalSerial": 69,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    },
+    {
+      "id": "caidian-anomaly-70",
+      "district": "蔡甸区",
+      "entityName": "武汉市蔡甸区艺启飞扬艺术教育培训学校有限公司",
+      "address": "武汉市蔡甸区枫树一路7号沌口小区11号地一楼06-09室",
+      "rawCategory": "艺术",
+      "officialRemark": "2025未年检，未落实资金监管要求进驻平台",
+      "originalSerial": 70,
+      "sourceDate": "2026-07-07",
+      "sourceUrl": "https://www.caidian.gov.cn/zwgk/xxgkml/zdly/jywh/mbxx/202607/t20260707_2817631.shtml",
+      "evidenceType": "官方异常名录",
+      "status": "anomaly"
+    }
+  ]
+}

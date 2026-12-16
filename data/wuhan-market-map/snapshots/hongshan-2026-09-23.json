@@ -1,0 +1,924 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "hongshan-2026-09-23",
+    "districtCode": "420111",
+    "districtLabel": "洪山区",
+    "scopeType": "district",
+    "authority": "洪山区教育局",
+    "title": "洪山区2026年校外培训机构“白、灰、黑”名单（第三季度）",
+    "sourceDate": "2026-09-23",
+    "publishedAt": "2026-09-23",
+    "url": "https://www.hongshan.gov.cn/xxgk/jbxxgk/shgysy/jyfw/shxx/202609/t20260923_2852987.shtml",
+    "collectedAt": "2026-12-16",
+    "coverage": "partial_transcription",
+    "verification": "白名单1—41、灰名单1—25、黑名单1—38；逐条对照官方HTML；黑名单存在原公告重复第28/30条，按原始序号保留。",
+    "totals": {
+      "white": 169,
+      "gray": 25,
+      "black": 38
+    },
+    "importedTotals": {
+      "white": 41,
+      "gray": 25,
+      "black": 38
+    }
+  },
+  "records": [
+    {
+      "serial": 1,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区心田花开教育培训学校",
+      "address": "武汉市洪山区珞喻路419号清和广场体院培训大楼一层A10号及二层b3号",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区启睿教育培训学校",
+      "address": "武汉市洪山区南湖村南湖名都A区2-1-2-5/6、1-2-2-1/4商铺",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 3,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区亲和教育培训学校",
+      "address": "武汉市洪山区卓刀泉路238号雄楚天地6栋2层商10—14室",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 4,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区梓灵教育培训学校",
+      "address": "武汉市洪山区青菱乡万科金色城市20-2-103室",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 5,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区科翰培训学校",
+      "address": "武汉市洪山区珞狮南路425号泛悦城市奥特莱斯A2A4-3层A2A4-3-12/13",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 6,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区见贤教育培训学校",
+      "address": "武汉市洪山区珞瑜路95号T1栋1单元507号、508号",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 7,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区多维培训学校",
+      "address": "武汉市洪山区北洋桥100号商业C区3楼",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 8,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区卓刀泉亲民明德培训学校",
+      "address": "武汉市洪山区卓刀泉村城投瀚城摩卡公馆7D配套商业幢一层1商室及二层2、3、5商室",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 9,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区华盟教育培训学校",
+      "address": "武汉市洪山区珞狮北路工农湾樱花大厦A单元19层",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 10,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区诗之远文化教育培训学校",
+      "address": "武汉市洪山区白沙四路以南，夹套河路以西商业1幢/单元3层（1）室",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 11,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区好学优课培训学校",
+      "address": "武汉市洪山区和平乡徐东路7#徐东欧洲花园小区6栋A座2楼",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 12,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区科创教育培训学校有限公司",
+      "address": "武汉市洪山区鲁磨路118号国光大厦B座504-1、504-2、503-1号",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 13,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区体特优教育培训学校有限公司",
+      "address": "武汉市洪山区虎泉街91号虎泉时尚中心项目3栋2F5-6-7",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 14,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区渡心教育培训学校有限公司",
+      "address": "武汉市洪山区保利公园九里11栋商铺2楼",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 15,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区红松教育培训学校有限公司",
+      "address": "武汉市洪山区珞瑜路33号银泰百货武汉创意城9层9010号",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 16,
+      "officialStatus": "white",
+      "entityName": "武汉市乐学教育培训学校有限公司",
+      "address": "武汉市洪山区关山大道326号汽标社区教育培训基地1-2层",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 17,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区博仕星教育培训学校有限公司",
+      "address": "武汉市洪山区徐东大街31号新世界百货商场2层L02F134号",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 18,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区博昱培训学校有限公司",
+      "address": "武汉市洪山区珞南街卓刀泉南路10号13栋2层、14栋2层",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 19,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区沐晨鑫教育培训学校有限公司",
+      "address": "武汉市洪山区关山街吴家湾邮科中路民营高科技综合楼1栋6层05、06、07号",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 20,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区英博优学教育培训学校",
+      "address": "武汉市洪山区卓刀泉南路10号",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 21,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区博奥培训学校",
+      "address": "武汉市洪山区鲁巷华乐商务中心五楼",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 22,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区华翊培训学校有限公司",
+      "address": "武汉市洪山区珞南街卓刀泉珞瑜路456号5楼501室",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 23,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区云阔培训学校有限公司",
+      "address": "武汉市洪山区北港村维佳星星大厦1806室",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 24,
+      "officialStatus": "white",
+      "entityName": "武汉科万教育培训学校",
+      "address": "武汉市洪山区鲁磨路6号华中科技大学紫松教师公寓C栋7层2号",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 25,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区听世界外语培训学校",
+      "address": "武汉市洪山区鲁磨路国光大厦B座10楼",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 26,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区赛拓教育培训学校有限公司",
+      "address": "武汉市洪山区珞瑜路10号武汉百脑汇资讯广场1栋6层06-13室",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 27,
+      "officialStatus": "white",
+      "entityName": "武汉平成日本语培训学校",
+      "address": "武汉市洪山区珞狮路14号武汉理工大学孵化楼8楼",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 28,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区魔耳教育培训学校有限公司",
+      "address": "武汉市洪山区烽胜路清江锦城小区1期商铺7_1号",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 29,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区国才教育培训学校",
+      "address": "武汉市洪山区文治街武昌府二期1商业三层302",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 30,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区状元瑞达教育培训学校有限公司",
+      "address": "武汉市洪山区徐东大街31号新世界百货徐东店三楼L03F091号商铺",
+      "rawCategory": "学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 31,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区心之初教育培训学校",
+      "address": "武汉市洪山区书城路46号金地格林小城美茵综合商业一单元2楼201-1室",
+      "rawCategory": "非学科类",
+      "category": "unknown"
+    },
+    {
+      "serial": 32,
+      "officialStatus": "white",
+      "entityName": "武汉市武昌区新东方科技教育培训学校有限公司佰港城分公司（新东方素质成长中心武昌府校区）",
+      "address": "洪山区北港村文治街32号武昌府二期西区5号商业栋1层060号",
+      "rawCategory": "非学科类",
+      "category": "technology"
+    },
+    {
+      "serial": 33,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区高途科技教育培训学校有限公司（高途科技教育培训学校）",
+      "address": "武汉市洪山区野芷湖西路16号武汉创意天地（一期）餐饮主力店栋2层局部",
+      "rawCategory": "非学科类",
+      "category": "technology"
+    },
+    {
+      "serial": 34,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区华一博奥科技教育培训学校有限公司（博奥教育）",
+      "address": "武汉市洪山区关山街道289号逸景华庭二期109栋2层1室36号",
+      "rawCategory": "非学科类",
+      "category": "technology"
+    },
+    {
+      "serial": 35,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区学码科技教育培训学校有限公司（小码王少儿编程徐东店）",
+      "address": "洪山区徐东大街新世界百货2楼",
+      "rawCategory": "非学科类",
+      "category": "technology"
+    },
+    {
+      "serial": 36,
+      "officialStatus": "white",
+      "entityName": "武汉学码教育科技有限公司佰港城分公司（小码王少儿编程南湖店）",
+      "address": "维佳佰港城3楼",
+      "rawCategory": "公司",
+      "category": "technology"
+    },
+    {
+      "serial": 37,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区华一博奥艺术培训学校有限公司",
+      "address": "武汉市洪山区珞喻路716号华乐商务中心1栋5层D（原D、E）号，05号B",
+      "rawCategory": "非学科类",
+      "category": "arts"
+    },
+    {
+      "serial": 38,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区华一博奥教育培训学校有限公司",
+      "address": "武汉市洪山区关山大道289号逸景华庭二期109栋2层1室1/2号商铺（博奥交易城）6号商铺",
+      "rawCategory": "非学科类",
+      "category": "unknown"
+    },
+    {
+      "serial": 39,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区思乐学艺术学校",
+      "address": "武汉市洪山区卓刀泉南路华中师范大学教育培训大楼5楼",
+      "rawCategory": "非学科类",
+      "category": "arts"
+    },
+    {
+      "serial": 40,
+      "officialStatus": "white",
+      "entityName": "武汉市洪山区博昱美育培训学校有限公司",
+      "address": "武汉市洪山区卓刀泉南路10号（HO街内）5栋3层301-2室",
+      "rawCategory": "非学科类",
+      "category": "arts"
+    },
+    {
+      "serial": 41,
+      "officialStatus": "white",
+      "entityName": "武汉市华昇培训学校",
+      "address": "武汉市洪山区珞狮南路425号南国雄楚广场A2、A4单元10层2-6室",
+      "rawCategory": "非学科类",
+      "category": "unknown"
+    },
+    {
+      "serial": 1,
+      "officialStatus": "gray",
+      "entityName": "武汉市洪山区易考文化培训学校有限公司",
+      "address": "武汉市洪山区东方雅园一期5栋一层8-9-10号",
+      "rawCategory": "学科类",
+      "officialRemark": "地址变更中，暂停营业（年检合格）",
+      "category": "academic"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "gray",
+      "entityName": "武汉市小马过河教育培训学校",
+      "address": "湖北省武汉市洪山区珞喻路461亚洲划船培训中心2层",
+      "rawCategory": "学科类",
+      "officialRemark": "地址变更（年检合格）",
+      "category": "academic"
+    },
+    {
+      "serial": 3,
+      "officialStatus": "gray",
+      "entityName": "武汉市洪山区未艾培训学校",
+      "address": "武汉市洪山区卓刀泉路凯乐桂园B座2008",
+      "rawCategory": "学科类",
+      "officialRemark": "地址变更（年检合格）",
+      "category": "academic"
+    },
+    {
+      "serial": 4,
+      "officialStatus": "gray",
+      "entityName": "武汉贝乐咨教育咨询有限公司（科殿人工智能教育）",
+      "address": "洪山区文馨街大华南湖公园世家三期A1栋右侧二层201商铺",
+      "rawCategory": "公司",
+      "officialRemark": "办证中",
+      "category": "technology"
+    },
+    {
+      "serial": 5,
+      "officialStatus": "gray",
+      "entityName": "武汉雄鑫文化传播有限公司（优法机器人）",
+      "address": "洪山区雄楚天地（皇后公园）二楼",
+      "rawCategory": "公司",
+      "officialRemark": "办证中",
+      "category": "technology"
+    },
+    {
+      "serial": 6,
+      "officialStatus": "gray",
+      "entityName": "武汉未来奇想科技有限公司（逻辑城堡）",
+      "address": "文馨街南湖中央广场2层",
+      "rawCategory": "公司",
+      "officialRemark": "办证中",
+      "category": "technology"
+    },
+    {
+      "serial": 7,
+      "officialStatus": "gray",
+      "entityName": "武汉卡众科技有限公司（卡巴青少儿科技活动中心南湖店）",
+      "address": "洪山区丁字桥武昌府花样街",
+      "rawCategory": "公司",
+      "officialRemark": "办证中",
+      "category": "technology"
+    },
+    {
+      "serial": 8,
+      "officialStatus": "gray",
+      "entityName": "武汉乐小博科技有限公司南湖分公司（乐博机器人编程中心南湖校区）",
+      "address": "洪山区丁字桥南路525号维佳体验城4楼",
+      "rawCategory": "公司",
+      "officialRemark": "办证中",
+      "category": "technology"
+    },
+    {
+      "serial": 9,
+      "officialStatus": "gray",
+      "entityName": "武汉市甲壳虫编程科技有限公司洪山第一分公司（CC少儿编程机器人）",
+      "address": "白沙三路龙湖白沙天街B馆2楼",
+      "rawCategory": "公司",
+      "officialRemark": "办证中",
+      "category": "technology"
+    },
+    {
+      "serial": 10,
+      "officialStatus": "gray",
+      "entityName": "武汉慧编未来科技有限公司（武汉慧编程科技成长中心）",
+      "address": "洪山区文治街武昌府二期4#-110A，116A商铺",
+      "rawCategory": "公司",
+      "officialRemark": "办证中",
+      "category": "technology"
+    },
+    {
+      "serial": 11,
+      "officialStatus": "gray",
+      "entityName": "武汉市洪山区教之聪教育培训学校有限公司",
+      "address": "武汉市洪山区汽校三村38栋三层",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "unknown"
+    },
+    {
+      "serial": 12,
+      "officialStatus": "gray",
+      "entityName": "武汉市洪山区佑品培训学校有限公司",
+      "address": "武汉市洪山区洪山街马湖村创意工坊3号402",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "unknown"
+    },
+    {
+      "serial": 13,
+      "officialStatus": "gray",
+      "entityName": "武汉市洪山区新汇童培训学校有限公司",
+      "address": "武汉市洪山区珞狮路59号学府鑫苑1、2栋/单元3层1、2、3、4、5、6、7、8、9、21、22号",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "unknown"
+    },
+    {
+      "serial": 14,
+      "officialStatus": "gray",
+      "entityName": "武汉市洪山区木森艺术培训学校有限公司",
+      "address": "武汉市洪山区卓刀泉南路128号保利大都会三区1栋1单元1层（14）商号、二层（11-15）商铺",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 15,
+      "officialStatus": "gray",
+      "entityName": "武汉市洪山区西西里艺术培训学校有限公司",
+      "address": "武汉市洪山区烽火村K6-1地块保利上城一期第一〖幢〗单元4层商3号房",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 16,
+      "officialStatus": "gray",
+      "entityName": "武汉市洪山区博宏天诚文化艺术培训学校有限公司",
+      "address": "武汉市洪山街马湖村9/10/11栋及商业中心幢10号楼单元15层6室、7室",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 17,
+      "officialStatus": "gray",
+      "entityName": "武汉祺星泉文化传播有限公司",
+      "address": "中国湖北省武汉市洪山区徐东大街31号百货商场叁层L03F070",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "unknown"
+    },
+    {
+      "serial": 18,
+      "officialStatus": "gray",
+      "entityName": "武汉飞冠体育发展有限公司",
+      "address": "洪山区万象新城与白沙一路之间钢结构建住筑房屋",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 19,
+      "officialStatus": "gray",
+      "entityName": "武汉慧之宇文化传媒有限公司",
+      "address": "湖北省武汉市洪山区雄楚大道268号动力中心二层南侧",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 20,
+      "officialStatus": "gray",
+      "entityName": "武汉市洪山区擎苍体育发展有限公司",
+      "address": "武汉理工大学西院网球场",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 21,
+      "officialStatus": "gray",
+      "entityName": "武汉武心志体育文化管理有限公司",
+      "address": "湖北省武汉市洪山区野芷湖西路马湖新村特1号二楼",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 22,
+      "officialStatus": "gray",
+      "entityName": "武汉市洪山区领武者体育教育培训学校有限公司",
+      "address": "武汉市洪山区文荟街76号 南湖星光时代1栋208",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 23,
+      "officialStatus": "gray",
+      "entityName": "武汉极致轮滑文化传播有限公司",
+      "address": "湖北省武汉市洪山区团结大道1049号保利城二期SOHO2F-003、2F-004号",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "unknown"
+    },
+    {
+      "serial": 24,
+      "officialStatus": "gray",
+      "entityName": "武汉集智体育发展有限公司",
+      "address": "湖北省武汉市洪山区张家湾街道光霞路16号白沙天街B馆B-2F-29",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 25,
+      "officialStatus": "gray",
+      "entityName": "武汉英斯锐体体育运动有限公司",
+      "address": "洪山区珞南街珞珈山路19号高科技产业大楼1栋17层1701-01",
+      "rawCategory": "非学科类",
+      "officialRemark": "未年检",
+      "category": "arts"
+    },
+    {
+      "serial": 1,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区乐学堂托育中心（个体工商户）",
+      "address": "湖北省武汉市洪山区保利蓝海郡10栋1单元一楼1号商铺",
+      "rawCategory": "公司",
+      "officialRemark": "无办学许可证",
+      "category": "unknown"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "black",
+      "entityName": "武汉攻博航标教育信息咨询有限公司",
+      "address": "湖北省武汉市洪山区关山街关山大道29号琨瑜国际中心1708",
+      "rawCategory": "公司",
+      "officialRemark": "无办学许可证",
+      "category": "unknown"
+    },
+    {
+      "serial": 3,
+      "officialStatus": "black",
+      "entityName": "武汉文魁锦城教育科技有限公司（文魁成长中心）",
+      "address": "武汉市洪山区张家湾街道烽胜路57号附17毛坦港湾A区主楼二楼2-7号商铺",
+      "rawCategory": "公司",
+      "officialRemark": "无办学许可证",
+      "category": "technology"
+    },
+    {
+      "serial": 4,
+      "officialStatus": "black",
+      "entityName": "京学人才",
+      "address": "湖北信息产业科技大厦3楼",
+      "rawCategory": "公司",
+      "officialRemark": "暴雷",
+      "category": "unknown"
+    },
+    {
+      "serial": 5,
+      "officialStatus": "black",
+      "entityName": "智学成长馆",
+      "address": "城投瀚城璞岸北门西50米",
+      "rawCategory": "公司",
+      "officialRemark": "无办学许可证",
+      "category": "unknown"
+    },
+    {
+      "serial": 6,
+      "officialStatus": "black",
+      "entityName": "武汉市一学通教育科技有限责任公司",
+      "address": "湖北省武汉市洪山区和平街道友谊大道宏昌玲珑汇1栋1单元18层5室",
+      "rawCategory": "公司",
+      "officialRemark": "无办学许可证",
+      "category": "technology"
+    },
+    {
+      "serial": 7,
+      "officialStatus": "black",
+      "entityName": "武汉卡优科技有限公司（卡巴青少儿科技活动中心五环天地店）",
+      "address": "卓刀泉路五环天地2-2-B08-B1",
+      "rawCategory": "公司",
+      "officialRemark": "责令停止办学",
+      "category": "technology"
+    },
+    {
+      "serial": 8,
+      "officialStatus": "black",
+      "entityName": "武汉卡承文化传媒有限公司（卡巴科技活动中心万科金色城市店）",
+      "address": "洪山区万科金色城市武商量贩三楼",
+      "rawCategory": "公司",
+      "officialRemark": "责令停止办学",
+      "category": "technology"
+    },
+    {
+      "serial": 9,
+      "officialStatus": "black",
+      "entityName": "武汉线段树科技有限公司（算法星球）",
+      "address": "洪山区维佳佰港城星星大厦1303",
+      "rawCategory": "公司",
+      "officialRemark": "责令停止办学",
+      "category": "technology"
+    },
+    {
+      "serial": 10,
+      "officialStatus": "black",
+      "entityName": "武汉倍乐琪科技有限责任公司（倍琪科创机器人）",
+      "address": "泰然玫瑰湾一期商铺107号",
+      "rawCategory": "公司",
+      "officialRemark": "责令停止办学",
+      "category": "technology"
+    },
+    {
+      "serial": 11,
+      "officialStatus": "black",
+      "entityName": "武汉柯迈得科技有限公司（卡巴青少儿科技活动中心琨瑜国际店）",
+      "address": "洪山区关山大道琨瑜国际中心205",
+      "rawCategory": "公司",
+      "officialRemark": "仅销课",
+      "category": "technology"
+    },
+    {
+      "serial": 12,
+      "officialStatus": "black",
+      "entityName": "武汉项托科技有限公司（阿童木创想家）",
+      "address": "洪山区星光时代3楼",
+      "rawCategory": "公司",
+      "officialRemark": "责令停止办学",
+      "category": "technology"
+    },
+    {
+      "serial": 13,
+      "officialStatus": "black",
+      "entityName": "武汉童程优客科技有限公司（童程童美少儿编程徐东校区）",
+      "address": "徐东大街8号中商徐东平价广场三楼",
+      "rawCategory": "公司",
+      "officialRemark": "暴雷",
+      "category": "technology"
+    },
+    {
+      "serial": 14,
+      "officialStatus": "black",
+      "entityName": "武汉童创优客科技有限公司第一分公司（童程童美少儿编程南湖校区）",
+      "address": "洪山区文治街维佳点广场3楼305号",
+      "rawCategory": "公司",
+      "officialRemark": "暴雷",
+      "category": "technology"
+    },
+    {
+      "serial": 15,
+      "officialStatus": "black",
+      "entityName": "武汉顽卓体育科技有限公司",
+      "address": "湖北省武汉市洪山区景虹花园刘勇篮球羽毛球馆内",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "technology"
+    },
+    {
+      "serial": 16,
+      "officialStatus": "black",
+      "entityName": "武汉市乐博趣文化传播有限公司",
+      "address": "湖北省武汉市洪山区和平街道和平乡铁机村2号铁机汽车展销中心园区内东区06-1Fa",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 17,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区秦汉胡同培训学校有限公司",
+      "address": "武汉市洪山区徐东大街33号新世界百货3层L03梨园街067商铺",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 18,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区音智艺术培训学校有限责任公司",
+      "address": "武汉市洪山区关山大道29号居住，商业项目华润光谷长动项目一期1栋1单元3层8、9、10、11商号",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "arts"
+    },
+    {
+      "serial": 19,
+      "officialStatus": "black",
+      "entityName": "武汉一彩云体育文化有限公司",
+      "address": "武汉市洪山区徐东杨园南路美林青城小区会馆二楼（彩云国际跆拳道）",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "arts"
+    },
+    {
+      "serial": 20,
+      "officialStatus": "black",
+      "entityName": "武汉市睿思世纪教育培训学校有限公司",
+      "address": "武汉市洪山区仁和路钢花新村3号楼1层2-7商室",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 21,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区华之语教育培训学校",
+      "address": "武汉市洪山区卓刀泉路366号武汉工程大学科技孵化器大楼",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 22,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区满优果教育培训学校有限公司",
+      "address": "武汉市洪山区文治街武昌府二期1#商业第一区二层1#207、208、213、215-217号",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 23,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区博宏天诚文化艺术培训学校有限公司",
+      "address": "武汉市洪山街马湖村9/10/11栋及商业中心幢10号楼单元15层6室、7室",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "arts"
+    },
+    {
+      "serial": 24,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区晨嘉教育培训学校有限公司",
+      "address": "武汉市洪山区和平街铁机路33号丽华苑19-20栋1-2层局部",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 25,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区春粟培训学校有限公司",
+      "address": "武汉市洪山区吴家湾邮科中路民营高科技综合楼1栋1层02号",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 26,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区天芽艺术培训有限公司",
+      "address": "武汉市洪山区珞南街洪达巷9号天下龙岭广场地下栋/单元-1层1号29、30室",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "arts"
+    },
+    {
+      "serial": 27,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区莱可因教育培训学校有限公司",
+      "address": "武汉市洪山区友谊大道徐东村金马凯旋家居项目3层区域",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 28,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区灼灼其华培训学校有限公司",
+      "address": "武汉市洪山区智和路东方雅园1栋1层13/14/15/16号",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 29,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区魅力之源艺术培训学校有限公司",
+      "address": "武汉市洪山区洪山街野芷湖西路16号武汉创意天地三期高层办公3、4、5、6号楼4号楼单元5层2号",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "arts"
+    },
+    {
+      "serial": 30,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区灼灼其华培训学校有限公司",
+      "address": "武汉市洪山区智和路东方雅园1栋1层13/14/15/16号",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 31,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区博苑艺术培训学校有限公司",
+      "address": "武汉市洪山区珞喻路100号广埠屯资讯广场卓刀泉街座二层卓刀泉街005号",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "arts"
+    },
+    {
+      "serial": 32,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区杰之尔培训学校有限公司",
+      "address": "武汉市洪山区杨园南路武铁佳苑西区扩建商业9#、10#、11#商铺2层经营用房",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 33,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区尚乐学培训学校有限公司",
+      "address": "武汉市洪山区张家湾街白沙五路12号湘龙鑫城23-4、23-6商铺",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 34,
+      "officialStatus": "black",
+      "entityName": "武汉市汉阳区筠梅艺术培训学校有限公司南湖分公司",
+      "address": "武汉市洪山区文治街武昌府二期5#商业二层2-017号商铺",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "arts"
+    },
+    {
+      "serial": 35,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区英迈鲸鱼培训学校有限公司",
+      "address": "武汉市洪山区和平街五丰村金地自在城K3地块三楼1号商业体3层洪山街24号—洪山街37号",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 36,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区韵之声艺术培训学校有限公司",
+      "address": "洪山区东方红村东方雅园三期卓刀泉街-3栋1-2层1-5号商铺。",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "arts"
+    },
+    {
+      "serial": 37,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区麦恩格培训学校有限公司",
+      "address": "武汉市洪山区北港村丁字桥南路三元时代广场/栋1单元3层48-50室",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    },
+    {
+      "serial": 38,
+      "officialStatus": "black",
+      "entityName": "武汉市洪山区艾途培训学校有限公司",
+      "address": "武汉市洪山区徐东大街175号中冶南方大厦商业单元关山街区2层",
+      "rawCategory": "非学科类",
+      "officialRemark": "责令停止办学",
+      "category": "unknown"
+    }
+  ]
+}

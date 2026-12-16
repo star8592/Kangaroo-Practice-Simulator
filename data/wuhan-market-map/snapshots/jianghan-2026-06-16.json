@@ -1,0 +1,600 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "jianghan-2026-06-16",
+    "districtCode": "420103",
+    "districtLabel": "江汉区",
+    "scopeType": "district",
+    "authority": "江汉区教育局",
+    "title": "江汉区校外培训机构“白、灰、黑”名单（公示）2026年6月",
+    "sourceDate": "2026-06-16",
+    "publishedAt": "2026-06-16",
+    "url": "https://www.jianghan.gov.cn/zfxxgk/fdzdgknr/gysyjs/jy2/zcxx_69543/202606/t20260616_2777789.shtml",
+    "collectedAt": "2026-12-16",
+    "coverage": "complete_transcription",
+    "verification": "manual transcription from rendered official HTML; source row totals reconciled; independent second pass pending",
+    "totals": {
+      "white": 69,
+      "gray": 1,
+      "black": 2
+    }
+  },
+  "records": [
+    {
+      "serial": 1,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区新航道英语培训学校",
+      "address": "江汉区解放大道358号武汉广场40层8-14室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 2,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区平成语言培训学校",
+      "address": "武汉市江汉区精武路17号越秀国际金融汇T2写字楼地上四层T2-404，T2-405，T2-406",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 3,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区国子学教育培训学校有限公司",
+      "address": "武汉市江汉区单洞三路东侧万科金色家园一期1栋2层8-1、8-2、7-2室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 4,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区慧泉培训学校",
+      "address": "武汉市江汉区万松园路100号4楼2号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 5,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区奥欣名阁文化教育培训学校",
+      "address": "武汉市江汉区常青三路与新湾一路路口金雅大厦五楼",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 6,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区好学励勤教育培训学校",
+      "address": "武汉市江汉区中央商务区泛海国际SOHO城5栋3层3号商铺",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 7,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区亲民文化教育培训学校",
+      "address": "武汉市江汉区中山大道805-807号1-2层",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 8,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区一点通乐思文化教育培训学校",
+      "address": "武汉市江汉区汉兴街辖区内常青南园A1-1-1商铺二楼",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 9,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区睿明培训学校有限公司",
+      "address": "江汉区妙墩路17号天仙大厦2层1号",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 10,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区智慧狐科技教育培训学校有限公司",
+      "address": "湖北省武汉市江汉区唐家墩路197号顶琇国际城C区8、9栋/单元1-2层商4号",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 11,
+      "officialStatus": "white",
+      "entityName": "卡巴机器人新唐万科店",
+      "address": "武汉市江汉区常青一路218号新唐万科广场步行街3层3/7号铺",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 12,
+      "officialStatus": "white",
+      "entityName": "卡巴机器人泛海CBD店",
+      "address": "江汉区中央商务区云彩路198号范湖万达广场三楼",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 13,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区高途趣学科技教育培训学校有限公司",
+      "address": "江汉区解放大道1381号大洋中心3楼",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 14,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区荟育人博学培训学校有限公司",
+      "address": "武汉市江汉区前进四路160号(现86号)2层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 15,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区莱亚赫拉艺术培训学校有限公司",
+      "address": "武汉市江汉区解放大道循礼门1381号F2层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 16,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区英孚培训学校",
+      "address": "武汉市江汉区唐家墩路5号武汉菱角湖广场3F-A室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 17,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区优你可培训学校有限公司",
+      "address": "武汉市江汉区新华下路183号中央锦城A栋2F",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 18,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区启明尚智培训学校有限公司",
+      "address": "武汉市江汉区妙墩路17号天仙大厦4层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 19,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区赫德森培训学校有限公司",
+      "address": "武汉市江汉区解放大道686号世贸广场三楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 20,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区云顶教育培训学校有限公司",
+      "address": "武汉市江汉区中央商务区泛海国际SOHO城（一期）商业1、2、7栋3层6室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 21,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区西瓜绘培训学校有限公司",
+      "address": "武汉市江汉区航空路汉口新界广场4号楼/单元1层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 22,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区莫林艺树家艺术培训学校有限公司",
+      "address": "武汉市江汉区中央商务区泛海国际居住区桂海园2号商业栋/单元1-2层商11号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 23,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区臻萃艺术培训学校有限公司",
+      "address": "武汉市江汉区航空路汉口新界广场4号楼2层19-23号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 24,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区米娜培训学校有限责任公司",
+      "address": "武汉市江汉区常青一路88号金色雅园C区06栋02号一、二层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 25,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区司梵艺术培训学校有限责任公司",
+      "address": "武汉市江汉区新湾路9号中国水电-盛世江城项目一期A栋商业/单元1-2层（4）（6）（8）（9）（12）（13）（15）商号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 26,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区黄大维教育培训学校有限公司",
+      "address": "武汉市新华下路园丁苑7#，9A,9B,11#一层3-1室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 27,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区酷酷熊艺学培训学校有限公司",
+      "address": "武汉市江汉区姑嫂树路12号A-2层A-2F-059、A-2F-058单元2-85号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 28,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区哆来咪艺术培训学校有限公司",
+      "address": "武汉市江汉区常青一路88号金色雅园C区5栋2层1室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 29,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区望之向艺术培训学校有限公司",
+      "address": "武汉市江汉区姑嫂树路8号新华家园A区3层1室3121-3122商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 30,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区祺星嬡艺术培训学校有限公司",
+      "address": "武汉市江汉区新华路与常青一路交汇处K3地块商业楼2层15号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 31,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区曼步艺术培训学校有限责任公司",
+      "address": "武汉市江汉区姑嫂树村常青南园三期C-1栋1-2层商1",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 32,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区拓之维艺术培训学校有限公司",
+      "address": "武汉市江汉区姑嫂树村常青南园三期C-2栋1-2层商1",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 33,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区诗意艺术培训学校有限公司",
+      "address": "武汉市江汉区姑嫂树路8号新华家园A区3层1室3108商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 34,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区飞舞时光艺术教育培训学校有限公司",
+      "address": "武汉市江汉区姑嫂树9号季佳荟•新华家园AXH1F3109-3110号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 35,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区新汇熠艺术教育培训学校有限公司",
+      "address": "武汉市江汉区新华路129号远东花苑商铺1层110房及2楼局部",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 36,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区新汇雅艺术教育培训学校有限公司",
+      "address": "武汉市江汉区姑嫂树路8号季佳·荟新华家园AXH1F3116商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 37,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区朵兰创意艺术教育培训学校有限责任公司",
+      "address": "武汉市江汉区精武路越秀国际金融汇A地块第3栋第1-2层商4、5号房",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 38,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区章桐艺术教育培训学校有限责任公司",
+      "address": "武汉市江汉区泛海国际居住区·樱海园1.2栋\\单元1-2层17室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 39,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区安卡尔艺术培训学校有限公司",
+      "address": "武汉市江汉区精武路1号越秀国金天地三层L3017号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 40,
+      "officialStatus": "white",
+      "entityName": "武汉市爱思教育咨询有限责任公司",
+      "address": "江汉区姑嫂树村常青南园三期第A-1、A-2、A-3裙楼1-2层12号房",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 41,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区朵兰爱创艺术教育培训学校有限责任公司",
+      "address": "武汉市江汉区新华街精武路10号附1号越秀·国际金融汇二期10栋/单元1-2层（5）商号、（6）商号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 42,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区星声代艺术教育培训学校有限公司",
+      "address": "武汉市江汉区常青一路218号武汉新唐万科广场第MA栋L3层03-02号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 43,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区诞诗艺术培训学校有限公司",
+      "address": "武汉市江汉区福星华府K3地块1幢1单元1-2层17、18号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 44,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区笔墨间艺术培训学校有限公司",
+      "address": "武汉市江汉区常青一路218号新唐万科广场第MA栋，第L2层02-03号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 45,
+      "officialStatus": "white",
+      "entityName": "江汉区乐音树下艺术教育培训学校有限公司",
+      "address": "湖北省武汉市江汉区京汉大道661号4栋2层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 46,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区童声园培训学校有限公司",
+      "address": "武汉市江汉区新湾二路48号金色雅园商铺（长港路地铁E口二楼）",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 47,
+      "officialStatus": "white",
+      "entityName": "湖北省长江广电艺术培训学校有限公司",
+      "address": "武汉市江汉区解放大道686号武汉世界贸易大厦三层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 48,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区森炎鑫艺术培训学校有限公司",
+      "address": "武汉市江汉区常青一路210号学林华府3栋1-2层商4室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 49,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区欣舞动七彩光艺术教育培训学校有限公司",
+      "address": "武汉市江汉区唐家墩路5号武汉菱角湖广场A区3层次主2室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 50,
+      "officialStatus": "white",
+      "entityName": "武汉市武昌区新东方艺术教育培训学校有限公司循礼门分公司",
+      "address": "武汉市江汉区解放大道1381号大洋晶典A馆A-2F-04、A-2F-05",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 51,
+      "officialStatus": "white",
+      "entityName": "武汉市武昌区新东方艺术教育培训学校有限公司新唐万科分公司",
+      "address": "武汉市江汉区常青一路218号新唐万科广场三层16、17号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 52,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区悦舞闪亮星艺术培训学校有限公司",
+      "address": "武汉市江汉区淮海南路401号泛海生活广场5层L5-2/3号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 53,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区柏恩贝俐艺术培训学校有限公司",
+      "address": "武汉市江汉区北湖西路6号西北湖凤凰城1号楼商网2层7室、8室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 54,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区酷酷熊美学艺术培训学校有限公司",
+      "address": "武汉市江汉区唐家墩路5号武汉菱角湖万达广场2F08,2F-17商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 55,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉区水龙吟培训学校有限公司",
+      "address": "武汉市江汉区浩海小区特一号一楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 56,
+      "officialStatus": "white",
+      "entityName": "永尚剑乐汇（湖北）体育文化有限公司（击剑）",
+      "address": "江汉区新华路468号CFD时代财富中心商号3楼QL-3-1号",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 57,
+      "officialStatus": "white",
+      "entityName": "武汉智体跬步体育文化发展有限公司",
+      "address": "江汉区江达路22号常青公园智体跬步网球馆",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 58,
+      "officialStatus": "white",
+      "entityName": "武汉鸿瑞翔航空运动发展有限公司江汉分公司",
+      "address": "新华路17号新华路体育中心14门一层005-006",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 59,
+      "officialStatus": "white",
+      "entityName": "武汉市全明星滑冰体育文化有限公司",
+      "address": "江汉区解放大首690号6层",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 60,
+      "officialStatus": "white",
+      "entityName": "武汉汉兴体育发展有限公司",
+      "address": "江汉区常青三路65号附1号",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 61,
+      "officialStatus": "white",
+      "entityName": "武汉市江汉武术学校",
+      "address": "江汉区新华路体育场14号门对面原幼儿园二屋、三屋部分教室及舞蹈室",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 62,
+      "officialStatus": "white",
+      "entityName": "武汉砾行体育运动服务有限公司",
+      "address": "武汉市江汉区新华路体育场17号新华路体育中心12门2楼",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 63,
+      "officialStatus": "white",
+      "entityName": "武汉海德体育管理有限公司",
+      "address": "江汉区红旗渠路88号金色雅园一期会所",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 64,
+      "officialStatus": "white",
+      "entityName": "湖北千百尚体育文化发展有限公司",
+      "address": "江汉区江达路22号常青公园内办公室一层",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 65,
+      "officialStatus": "white",
+      "entityName": "乐球体育俱乐部（武汉）有限公司",
+      "address": "范湖菱角湖万达广场-1楼B1F-次主7",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 66,
+      "officialStatus": "white",
+      "entityName": "武汉标靶体育文化发展有限公司",
+      "address": "武汉市江汉区香港路390号",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 67,
+      "officialStatus": "white",
+      "entityName": "武汉敏杰体育发展有限公司",
+      "address": "武汉市江汉区菱角湖万达A区2F-23-2号商铺",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 68,
+      "officialStatus": "white",
+      "entityName": "武汉市铳毅堂国际体育发展有限公司",
+      "address": "湖北省武汉市江汉区新华路247号汉口文体中心B座四楼03号",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 69,
+      "officialStatus": "white",
+      "entityName": "泛海物业管理武汉有限公司一分公司",
+      "address": "武汉市江汉区泛海国际居住区桂海园商业栋/单元-1-2层1号-1",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 1,
+      "officialStatus": "gray",
+      "entityName": "武汉铭勇体适能泛海运营管理有限公司",
+      "address": "武汉市江汉区中央商务区泛海国际居住区·樱海园4栋1层1-1室1号",
+      "rawCategory": "体 育 类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 1,
+      "officialStatus": "black",
+      "entityName": "武汉悦学悦悦学教育咨询有限公司",
+      "address": "江汉区常宏里2号1幢三层",
+      "rawCategory": "托管服务",
+      "officialRemark": ""
+    },
+    {
+      "serial": 2,
+      "officialStatus": "black",
+      "entityName": "武汉市江汉区尖锋睿博培训学校有限公司",
+      "address": "武汉市江汉区武汉市江汉区常青一路88号金色雅园C区8栋1层1室、2层1-2室、3室",
+      "rawCategory": "文化艺术",
+      "officialRemark": ""
+    }
+  ]
+}

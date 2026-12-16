@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "jiangxia-2026-09-30",
+    "districtCode": "420115",
+    "districtLabel": "江夏区",
+    "scopeType": "district",
+    "authority": "武汉市江夏区教育局",
+    "title": "江夏区校外培训机构“白、灰、黑”名单公示（截止日期2026年9月30日）",
+    "sourceDate": "2026-09-30",
+    "publishedAt": "2026-09-30",
+    "url": "https://www.jiangxia.gov.cn/xxgk_22343/xxgkml_22349/zdlyxxgk_22437/jyly/202609/t20260930_2856358.shtml",
+    "attachmentUrl": "https://www.jiangxia.gov.cn/xxgk_22343/xxgkml_22349/zdlyxxgk_22437/jyly/202609/P020260930584774388952.pdf",
+    "collectedAt": "2026-12-16",
+    "coverage": "partial_transcription",
+    "verification": "白名单选录1—10、18、22、99；灰名单1—10；黑名单1—23；PDF页码和原始序号已保留；未全量导入。",
+    "totals": {
+      "white": 112,
+      "gray": 100,
+      "black": 23
+    },
+    "importedTotals": {
+      "white": 13,
+      "gray": 10,
+      "black": 23
+    }
+  },
+  "records": [
+    {
+      "serial": 1,
+      "officialStatus": "white",
+      "entityName": "武汉市江夏区北艺明日培训学校有限公司",
+      "address": "武汉市江夏区藏龙岛梁山头村光谷藏龙岛商业街阳光时尚1、2、3地下室栋3层12-14室",
+      "rawCategory": "高中学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "white",
+      "entityName": "武汉江夏区常飞文化培训学校有限责任公司",
+      "address": "江夏区纸坊街江夏大道花山小区3-3号",
+      "rawCategory": "高中学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 3,
+      "officialStatus": "white",
+      "entityName": "武汉市优选教育培训学校有限公司",
+      "address": "武汉市江夏区江夏大道谢家湾东一路1，2号门面",
+      "rawCategory": "高中学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 4,
+      "officialStatus": "white",
+      "entityName": "武汉思贤德斯培训学校有限公司",
+      "address": "江夏区纸坊街兴新街原自来水公司",
+      "rawCategory": "高中学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 5,
+      "officialStatus": "white",
+      "entityName": "武汉蒙博院培训学校有限公司",
+      "address": "武汉市江夏区经济开发区大桥新区大桥村兴邦华庭A1-A3室",
+      "rawCategory": "高中学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 6,
+      "officialStatus": "white",
+      "entityName": "武汉市国园文化艺术培训有限责任公司",
+      "address": "武汉市江夏区藏龙岛开发区杨桥湖大道15号拓创产业园拓创公寓A区B段一层",
+      "rawCategory": "高中学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 7,
+      "officialStatus": "white",
+      "entityName": "武汉市江夏区优倍个性学教育培训学校有限公司",
+      "address": "武汉市江夏区大桥新区武昌大道8090商业街二楼15-17.49-57商室",
+      "rawCategory": "高中学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 8,
+      "officialStatus": "white",
+      "entityName": "武汉市江夏区欣博文化培训学校有限公司",
+      "address": "武汉市江夏区纸坊街道兴新街219号宜家广场3楼",
+      "rawCategory": "高中学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 9,
+      "officialStatus": "white",
+      "entityName": "武汉市江夏区乐学百成教育文化培训学校有限公司",
+      "address": "武汉市江夏区纸坊首席生态家园3栋2层A1号",
+      "rawCategory": "高中学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 10,
+      "officialStatus": "white",
+      "entityName": "武汉市江夏区龙门尚学培训学校有限公司",
+      "address": "武汉市江夏区纸坊街熊廷弼路鸿发世纪城1期3栋1-2层112、113室",
+      "rawCategory": "高中学科类",
+      "category": "academic"
+    },
+    {
+      "serial": 18,
+      "officialStatus": "white",
+      "entityName": "新博喻喻才（武汉）培训学校有限公司",
+      "address": "武汉市江夏区纸坊街复江道313号",
+      "rawCategory": "美术、书法、编程、钢琴、古筝",
+      "category": "technology"
+    },
+    {
+      "serial": 22,
+      "officialStatus": "white",
+      "entityName": "武汉市江夏区德普施培训学校",
+      "address": "武汉市江夏区纸坊兴新街224号新华大厦2楼",
+      "rawCategory": "美术、舞蹈、戏曲表演、音乐、编程",
+      "category": "technology"
+    },
+    {
+      "serial": 99,
+      "officialStatus": "white",
+      "entityName": "武汉新融媒艺术教育培训学校有限公司",
+      "address": "武汉市江夏区纸坊江夏大道179号融媒体中心办公楼2楼",
+      "rawCategory": "美术、播音、主持",
+      "category": "arts"
+    },
+    {
+      "serial": 1,
+      "officialStatus": "gray",
+      "entityName": "武汉初鸣艺术培训学校有限公司",
+      "address": "江夏区纸坊街新兴街52号（区房地产交易管理所）1栋/单元1-2层1室",
+      "rawCategory": "美术、书法、舞蹈",
+      "category": "arts"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "gray",
+      "entityName": "武汉市子思艺术教育培训学校有限公司",
+      "address": "武汉市江夏区藏龙岛阳光100商业街四期53栋A区2层209-211",
+      "rawCategory": "音乐",
+      "category": "arts"
+    },
+    {
+      "serial": 3,
+      "officialStatus": "gray",
+      "entityName": "武汉市凡嘉艺术教育培训学校有限公司",
+      "address": "江夏区大桥新区当代君悦湾三期S1商业幢1-2层14商号房",
+      "rawCategory": "音乐、美术",
+      "category": "arts"
+    },
+    {
+      "serial": 4,
+      "officialStatus": "gray",
+      "entityName": "武汉市天美艺术培训有限公司",
+      "address": "江夏区藏龙岛长咀村兆麟育龙湾B区6栋8室、1-2层9室",
+      "rawCategory": "美术、书法",
+      "category": "arts"
+    },
+    {
+      "serial": 5,
+      "officialStatus": "gray",
+      "entityName": "武汉静墨轩艺术教育培训学校有限公司",
+      "address": "江夏区纸坊街西交路商业街长安楼1-2层7室",
+      "rawCategory": "书法",
+      "category": "arts"
+    },
+    {
+      "serial": 6,
+      "officialStatus": "gray",
+      "entityName": "武汉市心悦艺术教育培训学校有限公司",
+      "address": "江夏区纸坊街齐心村江夏府9栋2层13-15号商铺",
+      "rawCategory": "舞蹈",
+      "category": "arts"
+    },
+    {
+      "serial": 7,
+      "officialStatus": "gray",
+      "entityName": "武汉市海澈希望艺术教育培训学校有限公司",
+      "address": "大桥新区澎湖湾一期1、3、5栋一层15号，二层15、16、17、19号商铺",
+      "rawCategory": "美术",
+      "category": "arts"
+    },
+    {
+      "serial": 8,
+      "officialStatus": "gray",
+      "entityName": "武汉市纯和艺术教育培训学校有限公司",
+      "address": "五里界梁子湖大道150号",
+      "rawCategory": "美术",
+      "category": "arts"
+    },
+    {
+      "serial": 9,
+      "officialStatus": "gray",
+      "entityName": "武汉市绘玩童画艺术培训学校有限公司",
+      "address": "江夏区藏龙岛杨桥湖大道2号阳光100大湖第七期56栋1-2层27室",
+      "rawCategory": "美术、书法",
+      "category": "arts"
+    },
+    {
+      "serial": 10,
+      "officialStatus": "gray",
+      "entityName": "武汉市江夏区善智鹿鸣艺术教育培训学校有限公司",
+      "address": "江夏区藏龙岛保利清能西海岸南区G33幢1层30、31商号房",
+      "rawCategory": "音乐",
+      "category": "arts"
+    },
+    {
+      "serial": 1,
+      "officialStatus": "black",
+      "entityName": "武汉花之漾文化传媒有限公司",
+      "address": "庙山产业园江夏大道73号庙山大花山社区建设项目S6栋1-2层商1号",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "black",
+      "entityName": "黑白键琴行(保利·海上五月花2期店)",
+      "address": "庙山保利海上五月花二期1幢一层3商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 3,
+      "officialStatus": "black",
+      "entityName": "美院童画艺术馆（雅居乐校区）",
+      "address": "雅居乐国际花园三期3栋1单元20号商铺",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 4,
+      "officialStatus": "black",
+      "entityName": "美院童画（五月花校区）",
+      "address": "庙山开发区保利海上五月花二期三栋一层",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 5,
+      "officialStatus": "black",
+      "entityName": "武汉妙音艺术文化有限公司",
+      "address": "庙山办事处阳光大道泰驰伊顿阳光5栋1层11室",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 6,
+      "officialStatus": "black",
+      "entityName": "初艺艺术中心",
+      "address": "栗苗路兰园商铺26号",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 7,
+      "officialStatus": "black",
+      "entityName": "精舞门",
+      "address": "藏龙岛办事处保利清能西海岸南区G37栋商铺S06-S07",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 8,
+      "officialStatus": "black",
+      "entityName": "俏舞娘舞蹈艺术中心",
+      "address": "藏龙岛栗庙新村929号",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 9,
+      "officialStatus": "black",
+      "entityName": "玩美睿童美术",
+      "address": "绿城兰园门面商铺",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 10,
+      "officialStatus": "black",
+      "entityName": "星艺舞蹈美术",
+      "address": "栗庙社区栗庙广场A226-1一楼门面",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 11,
+      "officialStatus": "black",
+      "entityName": "武汉市童艺天空教育科技有限公司",
+      "address": "纸坊街沙羡街东72附16二楼204—1",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 12,
+      "officialStatus": "black",
+      "entityName": "武汉靖雅文化传播有限公司",
+      "address": "弘志街（东湖路）鑫诚源小区1栋C-2-102",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 13,
+      "officialStatus": "black",
+      "entityName": "武汉芊艺雅学艺术有限公司(银河之星艺校)",
+      "address": "纸坊街文化路以西楚天大厦7层办公2-7室",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 14,
+      "officialStatus": "black",
+      "entityName": "武汉市江夏区鼓典艺术培训中心",
+      "address": "纸坊街东湖村立交桥80号",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 15,
+      "officialStatus": "black",
+      "entityName": "武汉市江夏区楚之乐琴行",
+      "address": "纸坊街98号威思顿时尚广场A区2层13、14室",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 16,
+      "officialStatus": "black",
+      "entityName": "江夏初蘭亭书画工作室",
+      "address": "纸坊街东华路1号阳光100上东坊一期底商1-103-2",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 17,
+      "officialStatus": "black",
+      "entityName": "武汉市江夏墨艺堂书画培训中心",
+      "address": "复江道202附232号",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 18,
+      "officialStatus": "black",
+      "entityName": "江夏区金云艺术培训中心",
+      "address": "郑店街郑新路198号",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 19,
+      "officialStatus": "black",
+      "entityName": "追光艺术中心",
+      "address": "大桥产业园黄家湖大道22号保利军运村东区一期21幢/单元1层6商铺号房",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 20,
+      "officialStatus": "black",
+      "entityName": "弘艺书院",
+      "address": "环湖路2号当代君悦湾（一期）住宅、商业、及地下等1栋/单元1层12号",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 21,
+      "officialStatus": "black",
+      "entityName": "江夏区艺美积美学艺术馆",
+      "address": "大桥现代产业园军运村25-S6、S7",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 22,
+      "officialStatus": "black",
+      "entityName": "岭香书房",
+      "address": "大桥新区办事处红旗村南车花园G5栋1层1室-1",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    },
+    {
+      "serial": 23,
+      "officialStatus": "black",
+      "entityName": "一朵美术培训学校",
+      "address": "纸坊街谭鑫培路17号万豪世纪天街A3商铺",
+      "rawCategory": "文化艺术类",
+      "category": "arts"
+    }
+  ]
+}
