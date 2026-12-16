@@ -1,0 +1,1137 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "qiaokou-2026-03-20",
+    "districtCode": "420104",
+    "districtLabel": "硚口区",
+    "scopeType": "district",
+    "authority": "武汉市硚口区教育局",
+    "title": "硚口区校外培训机构“白、灰、黑”名单更新",
+    "sourceDate": "2026-03-18",
+    "publishedAt": "2026-03-20",
+    "url": "https://www.qiaokou.gov.cn/qkxw/tzgg/202603/P020260320328748796886.pdf",
+    "pageUrl": "https://www.qiaokou.gov.cn/qkxw/tzgg/202603/t20260320_2742649.shtml",
+    "collectedAt": "2026-12-17",
+    "coverage": "partial_transcription",
+    "verification": "官方PDF逐行转录白名单1—123；灰名单9条和黑名单51条待转录。PDF署名日期2026-03-18，网页发布2026-03-20。",
+    "totals": {
+      "white": 123,
+      "gray": 9,
+      "black": 51
+    },
+    "importedTotals": {
+      "white": 123,
+      "gray": 0,
+      "black": 0
+    }
+  },
+  "records": [
+    {
+      "serial": 1,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区亿方圆培训学校有限公司",
+      "address": "解放大道667号二层2-22号",
+      "rawCategory": "科技类",
+      "category": "technology",
+      "officialRemark": "区经科局"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区卡旭科技教育培训学校有限公司",
+      "address": "武汉市硚口区中山大道星汇维港购物中心A馆3楼A3012",
+      "rawCategory": "科技类",
+      "category": "technology",
+      "officialRemark": "区经科局"
+    },
+    {
+      "serial": 3,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区荆楚培训学校",
+      "address": "武汉市硚口区崇仁路256-258号AB栋2层1号—1",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 4,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区虎翼培训学校",
+      "address": "硚口区古田路41号东方花城会所二楼二档",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 5,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区楚韵峰林培训学校",
+      "address": "武汉市硚口区古田五路8号武汉洺悦府6栋/单元2层2-3商号",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 6,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区楚之学培训学校",
+      "address": "硚口区解放大道612号3楼",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 7,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区优学课堂培训学校",
+      "address": "硚口区古田四路199号",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 8,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区百年育人博才学校",
+      "address": "武汉市硚口区汉西一路综合楼18层",
+      "rawCategory": "高中段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 9,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区飞舟培训学校",
+      "address": "武汉市硚口区京汉大道111号4区409A2'409A-3",
+      "rawCategory": "高中段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 10,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区经典优道教育培训学校",
+      "address": "武汉市硚口区京汉大道111号六区",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 11,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区熊莎培训学校",
+      "address": "武汉市硚口区京汉大道111号",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 12,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区好学佳茗培训学校",
+      "address": "南大天地2门s3-4商铺",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 13,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区菁华源培训学校",
+      "address": "武汉市硚口区解放大道576、578号中御公馆2栋1-8号",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 14,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区心田花开培训学校",
+      "address": "硚口区硚口路160号武汉城市广场商铺单元3层2号",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 15,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区常臻培训学校",
+      "address": "硚口区解放大道586号同馨花园（二期三组团）16栋1层1号*6号",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 16,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区双馨优才培训学校",
+      "address": "武汉市硚口区京汉大道370号长华玉带家园1栋3层9号*10号",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 17,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区荆楚睿翼培训学校",
+      "address": "武汉市硚口区京汉大道528号汉口中心嘉园1栋1单元4楼",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 18,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区智学领航培训学校",
+      "address": "硚口区武胜路101.103号武胜人信汇国际文化城一期北区3.4.6栋6号楼1层6-11号",
+      "rawCategory": "高中段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 19,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区学乐思培训学校",
+      "address": "武汉市硚口区中山大道555号1-2栋5楼518号",
+      "rawCategory": "高中段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 20,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区博优思培训学校",
+      "address": "武汉市硚口区古田五路8号武汉洺悦府5栋/单元2层1-3商号",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 21,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区楚天精英培训学校",
+      "address": "硚口区解放大道建一路2号融侨锦江三期商业街10栋1单元2层商18-20",
+      "rawCategory": "义务段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 22,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区嘉倍优培训学校",
+      "address": "武汉市硚口区区解放大道612号4楼部分",
+      "rawCategory": "高中段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 23,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区状元郎培训学校",
+      "address": "硚口区解放大道612号二楼",
+      "rawCategory": "高中段学科类",
+      "category": "academic",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 24,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区有鱼培训学校",
+      "address": "硚口区汉西村华鼎·尚都国际北区K5地块（华鼎·丽都国际）7.8号楼/单元2层1商号*2商号",
+      "rawCategory": "成人类",
+      "category": "unknown",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 25,
+      "officialStatus": "white",
+      "entityName": "武汉新科教育培训中心",
+      "address": "硚口区中山大道226号万安国际5层",
+      "rawCategory": "成人类",
+      "category": "unknown",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 26,
+      "officialStatus": "white",
+      "entityName": "武汉春晖文化艺术培训学校",
+      "address": "硚口区集贤路特1号（青少年宫东楼）",
+      "rawCategory": "成人类",
+      "category": "unknown",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 27,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区英卓教育培训学校",
+      "address": "武汉市硚口区南泥湾大道115号中民·幸福里5栋/单元1-2层（1）商号二层部分房屋",
+      "rawCategory": "成人类",
+      "category": "unknown",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 28,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区华盟培训学校",
+      "address": "硚口区汉西村华鼎·尚都国际北区K5地块（华鼎·丽都国际）7.8号楼/单元2层12商号",
+      "rawCategory": "成人类",
+      "category": "unknown",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 29,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区寄为课堂培训学校",
+      "address": "武汉市硚口区汉西村华鼎·尚都国际北区K5地块（华鼎·丽都国际）7、8号楼/单元2层7-1商号",
+      "rawCategory": "成人类",
+      "category": "unknown",
+      "officialRemark": "区教育局"
+    },
+    {
+      "serial": 30,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区亿百分春晖培训学校有限公司",
+      "address": "硚口区解放大道669号二期经济适用房10栋/单元1-2层1-3商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 31,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区博昱逸格培训学校有限公司",
+      "address": "硚口区建1路融侨锦江三期商业10栋/单元2层商26号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 32,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区邦德求索培训学校有限公司",
+      "address": "硚口区长升路4栋2楼2-1室",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 33,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区中易润和培训学校有限公司",
+      "address": "硚口区韩家墩街云鹤社区云鹤四村特1号3层",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 34,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区一心培训学校有限公司",
+      "address": "武汉市硚口区京汉大道111号六区613A-2*614A-2",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 35,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区星之舞培训学校有限公司",
+      "address": "武汉市硚口区星汇维港购物中心A区3013号商铺",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 36,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区飞舞龙腾培训学校有限公司",
+      "address": "武汉市硚口区中山大道555号美奇国际广场520",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 37,
+      "officialStatus": "white",
+      "entityName": "武汉鸿升未来艺术培训学校有限公司",
+      "address": "武汉市硚口区解放大道586号同馨花园二期四组团21号楼/单元3层（1）商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 38,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区爱而普培训学校有限公司",
+      "address": "武汉市硚口区硚口路185号第39栋一楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 39,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区邦德树人培训学校有限公司",
+      "address": "武汉市硚口区长升路4栋1-1室",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 40,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区星启慧培训学校有限公司",
+      "address": "硚口区解放大道387号西汇城市广场二期V座第3层第21-1号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 41,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区兴舞动七彩光培训学校有限公司",
+      "address": "硚口区解放大道18号凯德广场西城商场2层43-44号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 42,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区舞动七彩光培训学校有限公司",
+      "address": "武汉市硚口区解放大道387号西汇二期3层V-F3-061-062号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 43,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区大墨蒲公英恒奕培训学校有限公司",
+      "address": "硚口区解放大道233号237号联发九都府2栋3层310室311室",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 44,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区崇智堂江湾培训学校有限公司",
+      "address": "硚口区古田路68号广电江湾新城161-1号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 45,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区点金美艺培训学校有限责任公司",
+      "address": "解放大道586号同馨花园二期25栋1层1号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 46,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区艺源音美培训学校有限公司",
+      "address": "武汉市硚口区长风路团结佳兴园商业街, 武汉市硚口区长风路团结佳兴园商业街",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 47,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区音斯艺培训学校有限公司",
+      "address": "解放大道387号西汇二期V-F3-022-023/050号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 48,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区鸿升翰林培训学校",
+      "address": "武汉市硚口区解放大道170号1栋1单元1、2层1号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 49,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区引一航培训学校有限公司",
+      "address": "硚口区崇仁路B栋（1-2）层二楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 50,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区求知若渴培训学校有限公司",
+      "address": "广电江湾新城5栋1层9室",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 51,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区葵木星乙培训学校有限公司",
+      "address": "武汉市硚口区古田路41号东方花城会所三楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 52,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区拓维优课培训学校有限公司",
+      "address": "京汉大道372号长华玉带家园限价商品房2栋单元3层4.5.6.7.8.9商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 53,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区华童星培训学校有限公司",
+      "address": "武汉市硚口区长丰城华路6号华润长丰村改造K10地块5号楼/单元1-2层1*2*3商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 54,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区睿尓丫丫培训学校有限公司",
+      "address": "硚口区京汉大道370号玉带家园一栋二楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 55,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区天空之语培训学校有限公司",
+      "address": "武汉市硚口区民意四路33号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 56,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区晴琪培训学校有限公司",
+      "address": "武汉市硚口区华润长丰村城中村改造K10地块第5号楼/单元1-2层18（部分）*19号）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 57,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区七彩墨轩培训学校有限公司",
+      "address": "翰林珑城3栋1-2层2室",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 58,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区罗芳礼乐培训学校有限公司",
+      "address": "武汉市硚口区华生汉口城市广场四期一区",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 59,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区鸿升博学培训学校",
+      "address": "解放大道725号硚房·翰林珑城3栋1-2层4室*5室（2楼）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 60,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区至诚向善培训学校有限公司",
+      "address": "解放大道329号沿街商铺1-2层4,5,6号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 61,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区泽清培训学校有限公司",
+      "address": "武汉市硚口区中山大道1号星汇维港购物中心A3014号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 62,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区英孚青少儿文化艺术培训有限公司",
+      "address": "武汉市硚口区解放大道18号凯德西城3层18/19号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 63,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区优音美艺培训学校有限公司",
+      "address": "硚口区解放大道586号同馨花园二期三组团16栋1层5号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 64,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区壹合培训学校有限责任公司",
+      "address": "硚口路葛洲坝城市花园二期12栋/单元3层S3-8商铺",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 65,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区莱雅曼培训学校有限责任公司",
+      "address": "硚口路葛洲坝城市花园二期12栋/单元3层S3-3号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 66,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区斐悦课堂培训学校有限公司",
+      "address": "武汉轨道交通1号线硚口综合维修基地QK6B105",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 67,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区起航乐学培训学校有限公司",
+      "address": "武汉市硚口区解放大道128号2层3号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 68,
+      "officialStatus": "white",
+      "entityName": "武汉七色花艺术培训学校",
+      "address": "武汉体育馆西厅一楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 69,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区天籁之声培训学校有限公司",
+      "address": "武汉市硚口区解放大道725号硚口翰林龙城3栋1-2层3室",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 70,
+      "officialStatus": "white",
+      "entityName": "武汉市九艺思古艺术培训学校有限公司",
+      "address": "硚口区汉水桥街道解放大道282号B-2栋/单元4（商业三层）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 71,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区松果朵拉培训学校有限公司",
+      "address": "汉西三路育古田五路交汇处洺悦府1栋2层3商号*4商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 72,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区红蓝培训学校有限公司",
+      "address": "武汉市硚口区解放大道233、237号联发九都府2栋3层303号304号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 73,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区贰零玖美育培训学校有限公司",
+      "address": "硚口区解放大道387号泛悦MALL-西汇店（二期）V-F1-023号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 74,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区萤火虫培训学校有限公司",
+      "address": "武汉市硚口区长丰村城中村改造K8地块第1幢2层",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 75,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区鸿升同馨培训学校有限公司",
+      "address": "解放大道586号(同馨花园二期一组团)27栋1-3层A1号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 76,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区班达培训学校有限公司",
+      "address": "长丰大道天勤花园10栋1层1-3号附2室",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 77,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区靓宝贝培训学校有限公司",
+      "address": "汇丰企业天地4栋2层202号-1号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 78,
+      "officialStatus": "white",
+      "entityName": "武汉市雅文优加艺术培训学校有限公司",
+      "address": "硚口区解放大道109号4号楼B区4单元1-2层3号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 79,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区柒音苑培训学校有限公司",
+      "address": "硚口区新华书店常码头综合楼A栋一层,",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 80,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区乐曦培训学校有限公司",
+      "address": "硚口区宝丰路天骄国际大厦16楼1604",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 81,
+      "officialStatus": "white",
+      "entityName": "武汉市武昌区新东方艺术教育培训学校有限公司星汇维港分公司",
+      "address": "武汉市硚口区中山大道1号硚口金三角地块A地块6号楼、购物中心2层7商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 82,
+      "officialStatus": "white",
+      "entityName": "武汉市艺典乐学教育培训学校有限公司",
+      "address": "武汉市硚口区长丰大道长云路特一号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 83,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区至美艺术教育培训学校有限公司",
+      "address": "硚口区长丰村华生汉口城市广场（北区）幼儿园1层部分",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 84,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区乐学无忧艺术教育培训学校有限公司",
+      "address": "硚口区解放大道536号中建御景星城C地块商业街2层",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 85,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区英之孚文化艺术培训学校有限公司",
+      "address": "硚口区中山大道238号凯德广场3楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 86,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区七彩墨轩培训学校有限公司宗关分店",
+      "address": "硚口区海城路中建御景星城商业铺南区二楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 87,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区东唐叁店艺术教育培训学校",
+      "address": "武汉市硚口区解放大道387号泛悦南国广场B馆3层VF3-018号商铺",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 88,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区琴笙艺术教育培训学校",
+      "address": "武汉市硚口区解放大道387号泛悦南国广场B馆3层V-F3-033*V-F3-034单元",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 89,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区舞形星耀艺术教育培训学校",
+      "address": "武汉市硚口区建荣村广电兰亭荣荟商",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 90,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区恩赛桑尼培训学校有限公司",
+      "address": "武汉市硚口区古田路19号江湾国际二期A栋/单元1-2层20*21商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 91,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区北艺未来艺术培训学校有限公司",
+      "address": "硚口区古田二路7栋4-3号（汇丰企业总部）",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 92,
+      "officialStatus": "white",
+      "entityName": "湖北省长江广电艺术培训学校有限公司凯德分公司",
+      "address": "武汉市硚口区解放大道18号凯德西城3层07号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 93,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区大舞威扬培训学校有限公司",
+      "address": "硚口区解放大道古田艺术商品城1.2栋1号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 94,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区艺梦达培训学校有限公司",
+      "address": "硚口区利济路202号狮子楼2楼1室",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 95,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区旭子培训学校有限公司",
+      "address": "荣华花园B栋2层13室",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 96,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区橘梓培训学校有限公司",
+      "address": "硚口区解放大道586号同鑫花园二期28栋3单元二层8号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 97,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区英格艾嘉培训学校有限公司",
+      "address": "硚口区京汉大道528号1栋1单元1层1号,",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 98,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区探艺培训学校",
+      "address": "硚口区韩家墩街古田五路8号武汉洺悦府5栋/单元2层5商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 99,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区楚江培训学校有限公司",
+      "address": "武汉市硚口区崇仁路168号B栋1楼8号、2楼1号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 100,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区凡思艺培训学校有限公司",
+      "address": "武汉市硚口区京汉大道370号长华玉带家园1栋3层16号*17号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 101,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区如水培训学校有限公司",
+      "address": "武汉市硚口区崇仁路168号A栋",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 102,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区学成优品培训学校有限公司",
+      "address": "硚口区古田五路8号武汉洺悦府1栋1单元1-2层4商号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 103,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区乐艺广思培训学校有限公司",
+      "address": "硚口区古田三路车站附属楼二层",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 104,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区授渔培训学校有限公司",
+      "address": "解放大道古田四路联发九都府商业街二楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 105,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区学而显艺术教育培训学校有限公司",
+      "address": "放大道387号泛悦南国广场B馆3层V-F3-052单元",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 106,
+      "officialStatus": "white",
+      "entityName": "武汉字杰艺术培训学校有限公司",
+      "address": "硚口区解放大道586号同馨花园二期三组团16栋1层（3）铺-1室",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 107,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区艾兔艺术培训学校有限公司",
+      "address": "武汉市硚口区解放大道387号泛悦南国广场B馆3层",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 108,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区可乐堂艺术教育培训学校有限公司中心嘉园分公司",
+      "address": "湖北省武汉市硚口区京汉大道528号1栋1单元2层1号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 109,
+      "officialStatus": "white",
+      "entityName": "武汉市武昌区新东方艺术教育培训学校有限公司越秀分公司",
+      "address": "湖北省武汉市硚口区中山大道1号星汇维港购物中心A馆三层A3009-2单元",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 110,
+      "officialStatus": "white",
+      "entityName": "武汉艾馨之乐艺术培训学校有限责任公司",
+      "address": "硚口区汉中街道中山大道238号武胜路凯德广场2楼",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 111,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区奕海围棋培训学校",
+      "address": "解放大道1045号宝丰时代10楼1001",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 112,
+      "officialStatus": "white",
+      "entityName": "武汉卓承体育文化传播有限公司",
+      "address": "武汉市军队离休退休干部第六服务管理中心",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 113,
+      "officialStatus": "white",
+      "entityName": "武汉动源体育文化发展有限公司",
+      "address": "解放大道18号凯德西城2楼",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 114,
+      "officialStatus": "white",
+      "entityName": "武汉起止滑体育发展有限责任公司",
+      "address": "解放大道18号凯德西城3楼",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 115,
+      "officialStatus": "white",
+      "entityName": "武汉童跃体育发展有限公司",
+      "address": "解放大道18号凯德西城3楼",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 116,
+      "officialStatus": "white",
+      "entityName": "湖北鑫悦动体育发展有限责任公司",
+      "address": "硚口区崇仁路253号",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 117,
+      "officialStatus": "white",
+      "entityName": "武汉市巨顿体育文化发展有限公司（武汉汇星击剑俱乐部）",
+      "address": "崇仁路253号崇仁培训中心院内",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 118,
+      "officialStatus": "white",
+      "entityName": "武汉添天体育运动有限公司",
+      "address": "武汉市硚口区武胜西街8号游泳池2层",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 119,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区汉江湾体育公园全民健身中心",
+      "address": "武汉市硚口区古田三路闸口",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 120,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区赵家军培训学校有限责任公司",
+      "address": "古田四路47号江城壹号文化创意园15A#205室",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 121,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区尚武堂培训学校有限公司",
+      "address": "硚口区长丰街城华路6号华润长丰城中村改造K10地块4号楼2层205*206-207号※",
+      "rawCategory": "体育类",
+      "category": "sports",
+      "officialRemark": "区体育局"
+    },
+    {
+      "serial": 122,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区艺加艺术培训学校有限公司",
+      "address": "武汉市硚口区解放大道188号6栋/单元2层商1号2号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    },
+    {
+      "serial": 123,
+      "officialStatus": "white",
+      "entityName": "武汉市硚口区大卫百图艺术教育培训学校有限公司",
+      "address": "武汉市硚口区中山大道238号凯德广场·武胜03层17/18号",
+      "rawCategory": "文化艺术类",
+      "category": "arts",
+      "officialRemark": "区文旅局"
+    }
+  ]
+}
