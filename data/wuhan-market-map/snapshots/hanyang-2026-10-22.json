@@ -1,0 +1,1597 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "hanyang-2026-10-22",
+    "districtCode": "420105",
+    "districtLabel": "汉阳区",
+    "scopeType": "district",
+    "authority": "汉阳区教育局",
+    "title": "汉阳区校外培训机构“白、灰、黑”名单（2026年三季度）",
+    "sourceDate": "2026-10-22",
+    "publishedAt": "2026-10-22",
+    "url": "https://www.hanyang.gov.cn/zwgk_38/xxgkml/qtzdgknr/hygq/202610/t20261022_2866477.shtml",
+    "collectedAt": "2026-12-17",
+    "coverage": "complete_transcription",
+    "verification": "从汉阳区政府官网渲染的官方HTML逐行转录；白134、灰47、黑15共196条，序号连续；独立复核尚待完成。第25条原网页显示的名称与地址均疑似截断，按原显示保留，不自行补全。",
+    "totals": {
+      "white": 134,
+      "gray": 47,
+      "black": 15
+    },
+    "importedTotals": {
+      "white": 134,
+      "gray": 47,
+      "black": 15
+    }
+  },
+  "records": [
+    {
+      "serial": 1,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区希望多次元教育培训学校有限公司四新分公司",
+      "address": "武汉市汉阳区四新北路太子水榭1-2层1-7号局部、1-8号局部",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 2,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区希望多次元教育培训学校有限公司王家湾分公司",
+      "address": "武汉市汉阳区二桥路28号3f010",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 3,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区希望多次元教育培训学校有限公司",
+      "address": "武汉市汉阳区马沧湖路15号名流公馆nk2地块1栋1-2层(1)商室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 4,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区多次元培训学校",
+      "address": "武汉市汉阳区锦绣长江街(路、巷)C3地块号栋单元1-2楼A6室(村组号)",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 5,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区捷思培训学校",
+      "address": "湖北省武汉市汉阳区玫瑰街108号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 6,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区鸿升教育培训学校有限公司",
+      "address": "武汉市汉阳区鹦鹉大道27号万顺广场（铜锣湾广场）三层2-3室11#",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 7,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区学而显教育培训学校有限公司",
+      "address": "汉市汉阳区汉阳大道726号新建“数码港”及汽车用品市场4层4F-17室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 8,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区新学程培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道139号2栋18层07、10、11、12室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 9,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区荆楚潮文化教育培训学校",
+      "address": "武汉市汉阳区汉阳大道726号新建数码港及汽车用品市场1楼17号商室08-09号商铺",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 10,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区德慧智教育培训学校有限公司",
+      "address": "武汉市汉阳区马鹦路街9号7号楼2层6、7、8号商铺",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 11,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区汇卓扬教育培训学校有限公司",
+      "address": "武汉市汉阳区鹦鹉大道197号1栋3楼18-19号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 12,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区育博教育培训学校有限公司",
+      "address": "汉市汉阳区二桥路28号3层1室006",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 13,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区飞越睿启教育培训学校有限公司",
+      "address": "汉市汉阳区二桥街琴台大道519号锦绣汉江5#6#7#楼1-2楼",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 14,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区前方教育培训学校",
+      "address": "武汉市汉阳区汉阳大道140号闽东国际西区商业街3楼6-9室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 15,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区兴育才教育培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道139号2栋9层4室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 16,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区同心教育培训学校",
+      "address": "武汉市汉阳区汉阳大道(路巷)139号D栋单元3楼7室(村组号)",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 17,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区龙门尚学教育培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道140号闽东国际城商业区家乐福3楼313室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 18,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区开益教育培训学校",
+      "address": "汉市汉阳区鹦鹉大道504、506号（瑶琦园小区1、2栋1层商业网点）2层3室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 19,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区智易佳教育培训学校有限公司",
+      "address": "武汉市汉阳区世茂锦绣长江C3地块二期9单元2-3楼1室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 20,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区初心筑梦教育培训学校",
+      "address": "湖北省武汉市汉阳区琴台村21-28号1室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 21,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区大瑜教育培训学校",
+      "address": "武汉市汉阳区汉阳大道726号新建“数码港”及汽车用品市场3层3F-05号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 22,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区亲民明德教育培训学校",
+      "address": "武汉市汉阳区拦江路193号鹦鹉花园49-1号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 23,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区星美教育培训学校",
+      "address": "武汉市汉阳区江城大道与四新南路交叉和昌都汇华府二期办公楼2层201-202室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 24,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区博引教育培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道140号闽东国际城商业西区3层10号",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 25,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区百世之师教育培训学校有限公司崇",
+      "address": "武汉市汉阳区新五里地区武汉国博新城C区C3地块第6幢2层(A214A216)商",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 26,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区一鸣超益教育培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道258号华中信息商务技工学校四楼",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 27,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区精英汇聚教育培训学校有限公司",
+      "address": "武汉市汉阳区四新北路601号武汉绿地凤凰湾A地块2栋A座单元1-4层办公1号302室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 28,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区少年心志艺术培训学校有限公司",
+      "address": "武汉市汉阳区鹦鹉洲地区世茂锦绣长江c3地块一期二标段6b商业栋2-3层6室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 29,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区阳美艺术培训学校有限公司",
+      "address": "武汉市汉阳区梅东路19号华发四季二期7栋1层7104号、2层7201—7204号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 30,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区明阳妙数培训学校有限公司",
+      "address": "武汉市汉阳区倒口南村特1号2楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 31,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区斯玛特艺术培训学校有限公司",
+      "address": "武汉市汉阳区马鹦路名流公馆",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 32,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区可儿文化艺术培训有限公司",
+      "address": "武汉市汉阳区江堤中路江博社区209栋03商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 33,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区丽扬艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉桥城中花园D区季佳里汉桥小镇H3-S3-2-3",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 34,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区嘉树亲浅培训学校有限公司",
+      "address": "武汉市汉阳区江城大道288号招商公园1872项目A2地块9栋2层商10号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 35,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区心学培训学校有限公司",
+      "address": "武汉市汉阳区锦绣汉江街琴台大道519号二楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 36,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区爱智荟艺术培训学校有限公司",
+      "address": "武汉市汉阳区二桥路28号2层2室二楼024、025、026、A9-1",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 37,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区博奥智趣培训学校有限公司",
+      "address": "武汉市汉阳区桥西村77-1号边",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 38,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区早阳花艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉商银座D座2楼6室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 39,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区聆音旋律艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道726号新建数码港及汽车用品市场2层3-4商室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 40,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区麦顿艺术培训学校有限公司",
+      "address": "武汉市汉阳区龙阳大道58号汉阳人信汇7栋1-4层商业B馆7-116",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 41,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区创一小行星艺术培训学校有限公司",
+      "address": "武汉市汉阳区连通港西路新力琥珀园商铺创一小行星",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 42,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区宏阳睿知培训学校有限公司",
+      "address": "武汉市汉阳区翠微路特1号第13层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 43,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区小白鲸艺术培训学校有限公司",
+      "address": "武汉市汉阳区江城大道368号和昌都会华府2栋1层商10、2层商10-11",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 44,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区精英荟萃艺术培训学校有限公司",
+      "address": "武汉市汉阳区四新北路601号武汉绿地凤凰湾A地块2栋A座单元1-4层办公1号301室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 45,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区麦垛儿艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道726号新建数码港及汽车用品市场2层01-02号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 46,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区米沙艺术培训学校有限公司",
+      "address": "武汉市汉阳区江堤街道梅林六街恒大翡翠华庭17栋201",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 47,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区腾跃培训学校有限公司",
+      "address": "武汉市汉阳区四新北路星光国际商业楼三楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 48,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区必舞艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道726号新建数码港及汽车用品市场4层7商室5号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 49,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区睿智小数点培训学校有限公司",
+      "address": "武汉市汉阳区鹦鹉大道世茂锦绣长江四期商业栋6B2楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 50,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区一柬培训学校有限公司",
+      "address": "武汉市汉阳区鹦鹉大道27号万顺广场三层301-1",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 51,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区桑尼美语培训学校有限公司",
+      "address": "武汉市汉阳区玫瑰园东路特8号香格里都3楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 52,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区明阳六元审美培训学校有限公司",
+      "address": "武汉市汉阳区琴台村街21-28号（老号40号）1栋1层3室-1",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 53,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区迷字艺术教育培训学校有限公司",
+      "address": "湖北省武汉市汉阳区汉阳大道726号海天欢乐购二楼5-16室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 54,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区妙趣艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉阳人信汇C馆",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 55,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区羿加同行培训学校有限公司",
+      "address": "武汉市汉阳区琴台大道519号锦绣汉江5#6#7#楼裙楼琴台建材家居广场二楼e3号铺位",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 56,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区星辰新起点艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道140号闽东国际城商业西区2层10室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 57,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区北美伯恩培训学校有限公司",
+      "address": "武汉市汉阳区江城大道368号和昌都汇华府二期办公楼4层1,2,6号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 58,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区乐之声艺术培训学校有限公司",
+      "address": "武汉市汉阳区五龙路60号名流公馆NK4地块4栋3层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 59,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区孚乐绘艺术培训学校有限公司",
+      "address": "武汉市汉阳区龙阳大道56号汉阳人信汇商业广场第十幢二层C214、215",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 60,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区岑熙培训学校有限公司",
+      "address": "武汉市汉阳区四新街金地城J7地块S1A栋一单元1层1号房、8号房",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 61,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区博奥艺美培训学校有限公司",
+      "address": "武汉市汉阳区墨水湖路5号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 62,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区麦田美育艺术培训学校有限公司",
+      "address": "武汉市汉阳区龙阳大道58号汉阳人信汇商业广场B馆二层商铺号7-212A",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 63,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区博昱启新教育培训学校有限公司",
+      "address": "武汉市汉阳区马鹦路7号枫华国际2栋2层18、19号铺位",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 64,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区智学上知培训学校有限公司",
+      "address": "武汉市汉阳区江城大道与四新南路交汇处华发未来荟二期s4#楼1f,2F层54105、S4201-4204、S4206-4218号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 65,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区含菀树培训学校有限公司",
+      "address": "武汉市汉阳区芳草路73号南国明珠1、2栋1-2层商1号第14号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 66,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区科翰品美艺术培训学校有限公司",
+      "address": "武汉市汉阳区琴台大道521号锦绣汉江四区1、2、3、4栋1-3层（1）商室2楼S215",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 67,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区极地之星艺术教育培训学校有限公司",
+      "address": "武汉市汉阳区万科翡翠滨江二期1层商2号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 68,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区黄紫橙艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道139号人信汉商银座F栋5层501室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 69,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区奕海教育培训学校有限公司",
+      "address": "武汉市汉阳区龙阳大道48号万隆城市广场4层9-10室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 70,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区伊顿学园艺术培训学校有限公司",
+      "address": "武汉市汉阳区国博新城2期商铺S1-S3栋2层25号-30号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 71,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区理查培训学校有限公司",
+      "address": "武汉市汉阳区隆祥街26号悦城Lake街区9栋2层1-7室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 72,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区半亩方糖艺术培训学校有限公司",
+      "address": "武汉汉阳区汉阳大道140号闽东国际城商业东区2层1号306——308",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 73,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区平生艺术教育培训学校有限公司",
+      "address": "武汉市汉阳区晴川街110号晴川电信机房二层1号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 74,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区星美百树培训学校有限公司",
+      "address": "武汉市汉阳区梅林东路288号广电兰亭时代S2栋1单元1-2层9号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 75,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区启智优课培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道512号（新号）乾能大厦1-2楼,",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 76,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区萌优佳沁培训学校有限公司",
+      "address": "武汉市汉阳区高龙路江欣苑5期商业街15-1-2,",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 77,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区纳川艺术培训学校有限公司",
+      "address": "武汉市汉阳区铜锣湾广场3楼3号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 78,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区独角兽壹号文化艺术培训有限公司",
+      "address": "武汉市汉阳区邹家湾68号园内1号楼2层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 79,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区大小余艺术培训学校有限公司",
+      "address": "武汉市汉阳区世茂锦绣长江三期9栋2层8室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 80,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区舞朵朵艺术培训学校有限公司",
+      "address": "武汉市汉阳区芳草路99号十里铺城中村二期改造K10地块纽宾凯国际社区锦城二期5栋2层33-48商号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 81,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区艾思莎蒂艺术培训学校有限公司",
+      "address": "武汉市汉阳区连通港西路109号15栋单元2楼1-2室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 82,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区星美艺术培训学校有限公司",
+      "address": "武汉市汉阳区江城大道368号和昌都汇华府二期办公楼3层办公室3号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 83,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区赛恩斯艺术教育培训学校有限责任公司",
+      "address": "湖北省武汉市汉阳区汉阳大道697号（王家湾中央生活区）10栋二层商1、2、3、4、5商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 84,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区易佰分艺术培训学校有限公司",
+      "address": "武汉市汉阳区江城大道388号金地城D10、D11-107、108、109商号房",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 85,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区小马瑞丁培训学校有限公司",
+      "address": "武汉市汉阳区建港路1号复地新港城C地块1栋2层8、10、12-14商号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 86,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区书香源培训学校有限公司",
+      "address": "武汉市汉阳区墨水湖北路303号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 87,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区瑞奇堡艺术培训学校有限公司",
+      "address": "武汉市汉阳区江城大道288号招商公园2项目A4块地2号商5、6、7、8、9号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 88,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区大马哈鱼艺术培训学校",
+      "address": "武汉市汉阳区知音大道7号,琴台大剧院4楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 89,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区唐糖艺术培训学校有限公司",
+      "address": "武汉市汉阳区平山正街16号人信汉商银座ABC座栋1层4号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 90,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区悦澜尚博培训学校有限公司",
+      "address": "武汉市汉阳区江城大道288号招商公园1872项目C1地块怡府11栋二层A203-A204",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 91,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区几米艺术培训学校有限公司",
+      "address": "武汉市汉阳区墨水湖南岸招商公园1872商业第B1-S3栋2-7号房,",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 92,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区欧客优学培训学校有限公司",
+      "address": "武汉市汉阳区康达街名仕华府商业街二楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 93,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区缤果俊梦艺术培训学校有限公司",
+      "address": "武汉市汉阳区连通港西路47号新力琥珀园S2栋1-2层商15号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 94,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区新云章艺术培训学校有限公司",
+      "address": "武汉市汉阳区车友路5.5医药产业大厦2楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 95,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区瑞格田园艺术培训学校有限公司",
+      "address": "武汉市汉阳区龙珠路20号汉城花园12栋2楼东",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 96,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区吖咪艺术培训学校有限公司",
+      "address": "武汉市汉阳区龙阳大道58号汉阳人信汇7栋2层7-207A",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 97,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区之知国学艺术培训学校有限公司",
+      "address": "武汉市汉阳区江堤街江城明珠社区四新南路199号1号楼DT51-2-1029号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 98,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区博雅思艺术培训学校有限公司",
+      "address": "武汉市汉阳区龙兴东街4-5号三楼3-3号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 99,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区妮可艺术培训学校有限公司",
+      "address": "武汉市汉阳区滨江万科里3楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 100,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区明阳致知培训学校有限公司",
+      "address": "武汉市汉阳区江堤街三里坡路江欣苑5期B区商铺18-2-2、18-3-2、18-4-2号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 101,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区舞之蓝教育培训学校有限公司",
+      "address": "武汉市汉阳区连通港西路鲤跃龙门西门舞之蓝艺术中心12栋27号1-2层商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 102,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区顿可优体体育培训有限公司",
+      "address": "汉阳区永丰街一号",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 103,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区华笛足球俱乐部",
+      "address": "湖北省武汉市汉阳区徐家大湾372号汉阳区青少年业余体育学校青少年活动中心二楼202室",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 104,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区引力空间体育培训有限公司",
+      "address": "汉阳区洲头街道江英路向阳体育公园二期篮球场NB3",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 105,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区桐鑫网球俱乐部",
+      "address": "武汉市汉阳区洲头街江英路6号向阳体育公园W1",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 106,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区新星乒乓球俱乐部",
+      "address": "武汉市汉阳区滨江大道194号世茂锦绣长江C1地块1号商业1单元306、307商号",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 107,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区贝卡舞蹈培训有限责任公司",
+      "address": "武汉市汉阳区人信汇商业广场C馆3层C-312B-313-314",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 108,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区随风奔跑体育培训有限公司",
+      "address": "武汉市江堤街道兰玉街与老关路交叉口",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 109,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区康之泉体育健身有限责任公司",
+      "address": "武汉市汉阳区龙阳大道123号欧亚达家居汉阳国际广场7楼A7-3号",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 110,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区江城文胜武术摔跤跆拳道俱乐部",
+      "address": "湖北省武汉市汉阳区江堤社区马鹦路101号C1座三层C1-308-1号",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 111,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区穆清体育培训有限责任公司",
+      "address": "武汉市汉阳区鹦鹉街道夹河路迈科威文体中心1-1号商铺",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 112,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区奇技体育培训有限公司",
+      "address": "武汉市汉阳区江城大道288号招商公园1872项目A2地块8栋22层14室-1",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 113,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区卓希足球俱乐部",
+      "address": "武汉市汉阳区江英路6号",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 114,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区美美青少年足球俱乐部",
+      "address": "武汉市汉阳江滩公园足球场",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 115,
+      "officialStatus": "white",
+      "entityName": "武汉睿翔博捷体育文化发展有限公司",
+      "address": "武汉市汉阳区滨江大道61号汉阳江滩足球场",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 116,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区汉昇赋能体育培训有限公司",
+      "address": "武汉市汉阳区江城大道288号体育馆一层1-25",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 117,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区鑫琴台围棋培训有限公司",
+      "address": "武汉市汉阳区汉阳大道134-139号钟家村汉商银座D座地上第三层1室002号、003号",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 118,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区京新武体育培训有限公司",
+      "address": "湖北省武汉市汉阳区汉阳大道726号海天欢乐购3层1商室",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 119,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区弈园围棋培训有限公司",
+      "address": "武汉市汉阳区红卫村、丰收村、渔业村4号地块御水华城4号地块建设项目20、21、22栋3层33-34号",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 120,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区迈科威体育培训有限公司",
+      "address": "武汉市汉阳区芳草路四新体育公园游泳馆",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 121,
+      "officialStatus": "white",
+      "entityName": "湖北省武汉市汉阳区提球体育培训有限公司",
+      "address": "汉阳区杨家岭88号零醒足球场",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 122,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区鹿鸣云汉体育培训有限公司",
+      "address": "武汉市汉阳区鲤鱼洲路3号向阳村城中村改造2号产业用地1栋21-1房",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 123,
+      "officialStatus": "white",
+      "entityName": "武汉市泓弈青少年棋类体育俱乐部",
+      "address": "武汉市汉阳区汉阳大道139号人信汉商银座D座栋3层1室001",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 124,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区玉米体育培训有限公司",
+      "address": "武汉市汉阳区芳草路四新体育公园羽毛球馆",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 125,
+      "officialStatus": "white",
+      "entityName": "湖北优爱动体育产业发展有限公司",
+      "address": "武汉市汉阳区汉水玫瑰乐园内",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 126,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区环宜网球俱乐部",
+      "address": "武汉市汉阳区江城大道288号招商公园1872项目A2地块",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 127,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区向阳游泳俱乐部",
+      "address": "武汉市汉阳区江英路6号向阳体育公园内",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 128,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区知音乒乓球俱乐部",
+      "address": "汉阳区汉阳大道140号闽东国际城商业东区3层1号30B02号",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 129,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区伯明顿体育培训有限公司",
+      "address": "汉阳区隆祥街12号",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 130,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区翰艺体育培训有限公司",
+      "address": "汉阳区夹河路95号1层4号",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 131,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区奕海围棋培训有限公司",
+      "address": "汉阳区龙阳大道48号万隆城市广场410",
+      "rawCategory": "体育类机构",
+      "officialRemark": ""
+    },
+    {
+      "serial": 132,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区爱达科技教育培训学校有限公司",
+      "address": "武汉市汉阳区龙阳大道56号汉阳人信汇C馆207-208",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 133,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区维度创意科技培训有限公司",
+      "address": "武汉市汉阳区龙阳大道6号武汉摩尔城一期B座3层L3-054、05号",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 134,
+      "officialStatus": "white",
+      "entityName": "武汉市汉阳区高途远行科技教育培训学校有限公司",
+      "address": "湖北省武汉市汉阳区江城大道288号(招商公园1872项目地块怡府)C1-11号楼2层，编号为A208、A211、A212",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 135,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区楚江春晓教育培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道626号七里香苑经济适用房2栋1层9室、2层8室、2层9室",
+      "rawCategory": "学科类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 136,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区启之语艺术培训学校有限公司",
+      "address": "武汉市汉阳区五龙路60号名流公馆NK4地块4栋2层6-8商户",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 137,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区金未来培训学校有限公司",
+      "address": "原：武汉市汉阳区汉阳大道98号都市兰亭1栋201、202；新：汉商银座4楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 138,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区星悦动艺术教育培训学校有限公司",
+      "address": "武汉市汉阳区汉桥村路95号城中花园c区1-2号楼12、13、14商铺地上一层（不含2层）",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 139,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区银海艺术培训学校",
+      "address": "汉阳大道630号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 140,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区卓桥艺考艺术教育培训学校有限公司",
+      "address": "地址变更，无实际办学地址",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 141,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区阳光喔博垚培训学校有限公司王家湾分公司",
+      "address": "现地址：汉阳大道726号海天欢乐购1层7商室23号商铺；原地址未作变更",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 142,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳琴台艺术培训中心",
+      "address": "汉阳区知音大道7号琴台大剧院5楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 143,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区优姿艺术培训学校有限公司",
+      "address": "武汉市汉阳区琴台大道820号宝安山水琴台6栋1-2层7室-2",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 144,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区思儿美艺术培训学校有限公司钟家村分公司",
+      "address": "武汉市汉阳区汉阳大道139号汉商银座购物中心B座5楼5F-01",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 145,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区思儿美艺术培训学校有限公司",
+      "address": "汉阳区龙阳大道特6号摩尔城1期A座栋3层L3A-010号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 146,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区弘毅之星艺术培训学校有限公司",
+      "address": "武汉市汉阳区紫荆路1号紫荆嘉苑3栋1、3层（5）商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 147,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区优而学培训学校有限公司",
+      "address": "武汉市汉阳区琴台大道以南、赫山路以西汀澜公馆1层8、13号，2层10、11、13号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 148,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区轩宁艺术培训学校有限公司",
+      "address": "武汉市汉阳区龙阳湖健康谷悦城创新街区2号楼2层201-207号房",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 149,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区云世文化艺术培训有限公司",
+      "address": "武汉市汉阳区桃花岛城市花园一期综合楼一层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 150,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区艺达默升艺术培训学校有限公司",
+      "address": "武汉市汉阳区永丰路1号2号楼一楼，3号楼一楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 151,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区佳美音艺术培训学校有限公司",
+      "address": "武汉市汉阳区总港路以东、四新北路以南武汉绿地凤凰湾B地块第12号楼1-21206、1207",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 152,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区两只小阳艺术培训学校有限公司",
+      "address": "武汉市汉阳区江城大道388号金地城J7地块S1B区1层1商业号、2层2商业号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 153,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区叁树艺术培训学校有限公司",
+      "address": "武汉市汉阳区玫瑰街铁桥广场3楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 154,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区阳光喔博垚培训学校有限公司",
+      "address": "武汉市汉阳区琴台村25号栋单元1楼2-3室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 155,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区恐龙先生艺术培训学校有限公司",
+      "address": "武汉市汉阳区江欣苑五期B区1-2楼1931、1932、1942、1952室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 156,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区予之以墨培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道726号新建数码港及汽车用品市场四层4F-01-1号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 157,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区童之舞艺术培训学校有限公司",
+      "address": "武汉市汉阳大道726号新建数码港及汽车用品市场2F08-09（王家湾海天欢乐购二楼）",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 158,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区小里元青艺术培训学校有限公司",
+      "address": "武汉市汉阳区世贸锦绣长江C3地块二期7A商业幢/单元2-3层4室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 159,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区翎尚艺术培训学校有限公司",
+      "address": "武汉市汉阳区江城大道288号招商公园1872项目C1地块怡府11栋二层A203-A204",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 160,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区瑞杰文冲培训学校有限公司",
+      "address": "武汉市汉阳区江城大道368号和昌都汇华府二期办公楼6层办公室5-6号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 161,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区壹周学培训学校有限公司",
+      "address": "武汉市汉阳区龙阳大道人信汇地块二期第七幢",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 162,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区大笃艺术培训学校有限公司",
+      "address": "武汉市汉阳区知音大道257号中海琴台华府办公楼栋/单元1层（4）、（5）商号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 163,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区星启悦艺术培训有限公司",
+      "address": "湖北省武汉市汉阳区琴台大道1058号、1060号万科新世纪翡翠滨江K2地块二期2、3号商业栋2号商业单元3层商1号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 164,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区番茄匠艺术培训学校有限公司",
+      "address": "武汉市汉阳区四新中路与四新南路交叉口B地块（新城璟棠）4幢1层6-9商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 165,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区酷酷熊艺术培训学校有限公司",
+      "address": "武汉市汉阳区龙阳大道特6号摩尔城一期3栋c座3层c区l3c-66",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 166,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区荟育人智学艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道577号二栋三楼B区",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 167,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区晨翊艺术培训学校有限公司",
+      "address": "武汉市汉阳区龙阳大道125号武汉红星美凯龙环球家居广场六楼f8112、f8113、f8115、f8116",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 168,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区缘从舞起艺术培训学校有限公司",
+      "address": "武汉市汉阳区人信汇商业广场",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 169,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区奕星艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道646号1楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 170,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区星迪海韵艺术培训学校有限公司",
+      "address": "武汉市汉阳区五里墩万科未来中心3层308-309B商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 171,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区百世之师教育培训学校有限公司汉城分公司",
+      "address": "武汉市汉阳区龙阳街汉城社区汉城花园小区12号楼3层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 172,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区巨跃培训学校有限公司王家湾分公司",
+      "address": "武汉市汉阳区汉阳大道577号21世纪购物中心3楼1P",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 173,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区七音阶艺术培训学校有限公司",
+      "address": "武汉市汉阳区四新大道中铁世纪金桥二期A4地块6栋4层1号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 174,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区华师妙笔培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道139号3栋单元B座4楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 175,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区麦瑞艺术培训有限公司",
+      "address": "武汉市汉阳区江腾苑A-71（2），A2-68、69、70号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 176,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区东唐贰店艺术教育培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道139号汉商银座购物中心B座3楼302号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 177,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区梦摇子篮艺术培训学校有限公司",
+      "address": "武汉市汉阳区琴台大道521号锦绣汉江1、2、3、4栋1-3层（1）商号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 178,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区唯学培训学校有限公司",
+      "address": "武汉市汉阳区江城大道368号和昌中心601室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 179,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区睿扬艺术培训学校有限公司",
+      "address": "武汉市汉阳区汉阳大道626号七里香苑1栋1-2层2室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 180,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区众优培训学校有限公司",
+      "address": "武汉市汉阳区米粮路1号当代万国城MOMA2-A栋1-2层2-3商号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 181,
+      "officialStatus": "gray",
+      "entityName": "武汉市汉阳区甲壳虫二号科技培训有限公司（CC编程）",
+      "address": "湖北省武汉市汉阳区龙阳大道58号汉阳人信汇7栋人信汇商业广场B馆三层7-312B",
+      "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 182,
+      "officialStatus": "black",
+      "entityName": "武汉市汉阳区艺周园艺术培训学校有限公司",
+      "address": "武汉市汉阳区车友路20号仙山村城中村改造K11地块（保利香颂）G8栋1层（9）号商业",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 183,
+      "officialStatus": "black",
+      "entityName": "武汉鲸鲤跳跃文化管理有限公司汉阳分店",
+      "address": "汉阳区汉桥村钰龙旭辉半岛三期5栋B1层",
+      "rawCategory": "游泳类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 184,
+      "officialStatus": "black",
+      "entityName": "武汉乐心悦动体育文化传媒有限公司（星小七舞蹈、星艺术）",
+      "address": "汉阳区琴台大道1058号、1060号万科新世纪翡翠滨江K2地块二期2、3号商业栋3号商业单元2层商3号-1",
+      "rawCategory": "体育类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 185,
+      "officialStatus": "black",
+      "entityName": "武汉乾景教育科技有限公司（趣无二）",
+      "address": "汉阳区芳草路97号纽宾凯国际社区蜜城20号楼211室",
+      "rawCategory": "综合类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 186,
+      "officialStatus": "black",
+      "entityName": "武汉非凡领创文化艺术传播有限公司",
+      "address": "市汉阳区龙阳大道125号武汉红星美凯龙环球家居广场综合楼F6楼F8108、F8109",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 187,
+      "officialStatus": "black",
+      "entityName": "武汉市汉阳区艺二三艺术培训学校有限公司",
+      "address": "武汉市汉阳区纽宾凯锦城商业街17-201",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 188,
+      "officialStatus": "black",
+      "entityName": "武汉起跑线体育有限公司",
+      "address": "汉阳区马鹦路117号江腾国际广场2号楼3层C3021A、C3021B",
+      "rawCategory": "体育类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 189,
+      "officialStatus": "black",
+      "entityName": "汉阳区嘟哒放克舞蹈咨询工作室（特别团体）",
+      "address": "武汉市汉阳区龙阳大道125号武汉红星美凯龙环球家居广场综合馆F6楼F8117、F8118、F8119标准展位",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 190,
+      "officialStatus": "black",
+      "entityName": "武汉星之冉文化艺术有限公司",
+      "address": "汉阳区四新北路606号观澜国际1期2栋1-2层商9、商10、商11室2层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 191,
+      "officialStatus": "black",
+      "entityName": "武汉市时光里艺术文化有限公司",
+      "address": "汉阳区洲头街道江英路6号向阳体育公园内C1-3、C1-4",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 192,
+      "officialStatus": "black",
+      "entityName": "武汉市卓跃星体育科技有限公司（卓跃星少儿篮球运动馆）",
+      "address": "汉阳区四新大道梅林三街武汉光明中心三楼",
+      "rawCategory": "体育类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 193,
+      "officialStatus": "black",
+      "entityName": "湖北天腾健身服务有限公司（壹号游泳馆）",
+      "address": "湖北省武汉市汉阳区芳草路59号水墨清华二期S1商场1层1号商铺-2",
+      "rawCategory": "体育类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 194,
+      "officialStatus": "black",
+      "entityName": "武汉盛汉体育发展有限公司",
+      "address": "湖北省武汉市汉阳区江堤街江城明珠社区四新南路199号6楼DT51-6-1012号（一照多址）",
+      "rawCategory": "体育类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 195,
+      "officialStatus": "black",
+      "entityName": "武汉弓喜商业管理有限公司（万科未来中心羿龙射箭馆）",
+      "address": "武汉市汉阳区汉阳大道408号万科未来中心商场4层L4-31号",
+      "rawCategory": "体育类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 196,
+      "officialStatus": "black",
+      "entityName": "武汉天辉体育发展有限公司（游泳馆）",
+      "address": "汉阳区百灵路2号铁桥广场（铁桥村产业用地C3地块）2座3层B315",
+      "rawCategory": "体育类",
+      "officialRemark": ""
+    }
+  ]
+}
