@@ -15,7 +15,7 @@ const researchIndex = fs.readFileSync("src/components/WuhanResearchIndex.tsx", "
 
 assert.equal(WUHAN_DISTRICT_SHAPES.length, 13, "Wuhan district map must contain 13 administrative districts");
 assert.equal(OFFICIAL_LIST_SOURCES.length, 10, "Register ten official snapshots: nine districts and one development zone");
-assert.equal(INSTITUTION_RECORDS.length, 550, "Structured sample count changed; update the project documentation with the data");
+assert.equal(INSTITUTION_RECORDS.length, 693, "Structured sample count changed; update the project documentation with the data");
 assert.equal(new Set(INSTITUTION_RECORDS.map((record) => record.id)).size, INSTITUTION_RECORDS.length, "Institution IDs must be unique");
 
 const districtCodes = new Set(WUHAN_DISTRICT_SHAPES.map((district) => district.code));
@@ -38,7 +38,7 @@ const expectedCounts = new Map([
   ["420106", 20],
   ["420107", 6],
   ["420103", 72],
-  ["420102", 33],
+  ["420102", 176],
   ["420111", 104],
   ["420115", 46],
   ["420114", 58],
@@ -57,7 +57,7 @@ const statusTotals = INSTITUTION_RECORDS.reduce(
   },
   { white: 0, gray: 0, black: 0 } satisfies Record<OfficialStatus, number>
 );
-assert.deepEqual(statusTotals, { white: 372, gray: 91, black: 87 });
+assert.deepEqual(statusTotals, { white: 495, gray: 104, black: 94 });
 
 const economicSource = OFFICIAL_LIST_SOURCES.find((source) => source.id === "whkfq-2026-q3");
 assert.deepEqual(economicSource?.totals, { white: 72, gray: 10, black: 2 });
@@ -140,6 +140,7 @@ for (const id of ["jianghan-2026-06-16", "jiangan-2026-10-08"]) {
   const mapped = INSTITUTION_RECORDS.filter((record) => record.sourceId === id);
   assert.equal(mapped.length, snapshot.records.length);
   if (id === "hanyang-2026-10-22") assert.equal(snapshot.records.length, 196);
+  if (id === "jiangan-2026-10-08") assert.equal(snapshot.records.length, 176);
   for (const row of snapshot.records) {
     const entry = mapped.find((record) => record.originalSerial === row.serial && record.officialStatus === row.officialStatus);
     assert.ok(entry, "Missing original source row " + id + ":" + row.serial);
@@ -167,7 +168,7 @@ for (const campus of projectResearch.campusLeads) {
 }
 assert.ok(client.includes("<WuhanResearchIndex />"), "Research index must be mounted on the map");
 
-for (const id of ["hongshan-2026-09-23", "jiangxia-2026-09-30", "hanyang-2026-10-22"]) {
+for (const id of ["hongshan-2026-09-23", "jiangxia-2026-09-30", "hanyang-2026-10-22", "jiangan-2026-10-08"]) {
   const snapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/" + id + ".json", "utf8"));
   const mapped = INSTITUTION_RECORDS.filter((record) => record.sourceId === id);
   assert.equal(mapped.length, snapshot.records.length);
@@ -181,6 +182,17 @@ for (const id of ["hongshan-2026-09-23", "jiangxia-2026-09-30", "hanyang-2026-10
   }
 }
 
+const jianganSnapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/jiangan-2026-10-08.json", "utf8"));
+assert.deepEqual(jianganSnapshot.source.totals, { white: 156, gray: 13, black: 7 });
+assert.deepEqual(jianganSnapshot.source.importedTotals, { white: 156, gray: 13, black: 7 });
+for (const [status, expected] of [["white", 156], ["gray", 13], ["black", 7]] as const) {
+  const serials = jianganSnapshot.records.filter((row: { officialStatus: string }) => row.officialStatus === status).map((row: { serial: number }) => row.serial);
+  assert.deepEqual(serials, Array.from({ length: expected }, (_, index) => index + 1), "Jiang'an " + status + " source serials must be continuous");
+}
+const jianganMapped = INSTITUTION_RECORDS.filter((record) => record.sourceId === "jiangan-2026-10-08");
+assert.equal(jianganMapped.length, 176);
+assert.equal(jianganMapped.filter((record) => record.officialStatus === "gray").length, 13);
+assert.equal(jianganMapped.filter((record) => record.officialStatus === "black").length, 7);
 const hanyangSnapshot = JSON.parse(fs.readFileSync("data/wuhan-market-map/snapshots/hanyang-2026-10-22.json", "utf8"));
 assert.deepEqual(hanyangSnapshot.source.totals, { white: 134, gray: 47, black: 15 });
 for (const [status, expected] of [["white", 134], ["gray", 47], ["black", 15]] as const) {
