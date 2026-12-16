@@ -7,6 +7,8 @@ test("Wuhan map supports zoom, pan, district focus and reset", async ({ page, co
   const zoomOut = page.getByRole("button", { name: "缩小地图", exact: true });
   const reset = page.getByRole("button", { name: "重置地图", exact: true });
   const scale = page.getByLabel("当前地图缩放倍率");
+  const focus = page.getByRole("button", { name: "聚焦当前行政区", exact: true });
+  await expect(focus).toBeDisabled();
   await expect(map).toHaveAttribute("viewBox", "0 0 1000 760");
   await expect(scale).toHaveText("100%");
   await zoomIn.click();
@@ -46,13 +48,15 @@ test("Wuhan map supports zoom, pan, district focus and reset", async ({ page, co
     await map.press("+");
     await expect(scale).toHaveText("125%");
   }
+  await expect(focus).toBeDisabled(); // dragging and pinching must not select a district
   await reset.click();
   await expect(map).toHaveAttribute("viewBox", "0 0 1000 760");
   const district = map.getByRole("button", { name: "筛选武昌区", exact: true });
   // Keyboard selection avoids ambiguous overlapping paths on the small mobile viewport.
   await district.focus();
   await district.press("Enter");
-  await page.getByRole("button", { name: "聚焦当前行政区" }).click();
+  await expect(focus).toBeEnabled();
+  await focus.click();
   await expect(scale).not.toHaveText("100%");
   await reset.click();
   await expect(map).toHaveAttribute("viewBox", "0 0 1000 760");
