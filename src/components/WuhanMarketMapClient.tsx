@@ -73,8 +73,9 @@ export default function WuhanMarketMapClient() {
   useEffect(() => {
     if (!expanded) return;
     const previousOverflow = document.body.style.overflow;
+    const expandButton = expandButtonRef.current;
     document.body.style.overflow = "hidden";
-    expandButtonRef.current?.focus({ preventScroll: true });
+    expandButton?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -97,7 +98,7 @@ export default function WuhanMarketMapClient() {
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
-      expandButtonRef.current?.focus({ preventScroll: true });
+      expandButton?.focus({ preventScroll: true });
     };
   }, [expanded]);
   const svgRef = useRef<SVGSVGElement>(null);
