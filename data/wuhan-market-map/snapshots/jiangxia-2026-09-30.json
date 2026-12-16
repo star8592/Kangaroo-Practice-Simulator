@@ -312,7 +312,8 @@
       "entityName": "武汉市江夏区金音艺术培训学校",
       "address": "武汉市江夏区纸坊街道古驿道105号（总校）",
       "rawCategory": "艺术、体育教育培训",
-      "category": "arts"
+      "category": "unknown",
+      "officialRemark": "原始类别同时含艺术与体育培训，未强行归入单一类别，映射为待核实。"
     },
     {
       "serial": 37,
@@ -504,7 +505,8 @@
       "entityName": "武汉市欢艺众诚艺术培训学校有限公司",
       "address": "庙山江夏大道88号保利海上五月花二期09栋商业楼3层303号铺",
       "rawCategory": "舞蹈、主持、音乐、体育",
-      "category": "arts"
+      "category": "unknown",
+      "officialRemark": "原始类别同时含舞蹈、主持、音乐、体育，未强行归入单一类别，映射为待核实。"
     },
     {
       "serial": 61,
@@ -888,7 +890,8 @@
       "entityName": "武汉市江夏区九全嘉弈佳围棋培训有限公司",
       "address": "武汉市江夏区九全嘉国际广场二楼212A",
       "rawCategory": "围棋",
-      "category": "arts"
+      "category": "unknown",
+      "officialRemark": "原始类别为围棋；本项目分类体系不将棋类自动归入体育或学科，暂映射为待核实。"
     },
     {
       "serial": 109,
@@ -904,7 +907,8 @@
       "entityName": "武汉市弈佳围棋有限公司",
       "address": "武汉市江夏区熊廷弼路98号威斯顿时尚广场D区三楼",
       "rawCategory": "围棋",
-      "category": "arts"
+      "category": "unknown",
+      "officialRemark": "原始类别为围棋；本项目分类体系不将棋类自动归入体育或学科，暂映射为待核实。"
     },
     {
       "serial": 111,
