@@ -283,9 +283,9 @@ export default function KeaiDashboard() {
           {accessType === "guest" && (
             <section className={styles.accessPanel}>
               <strong>临时体验档案</strong>
-              <span>当前记录只属于此临时会话，不会显示可爱的家庭学习数据。输入家长分享的陪练授权码即可切换到正式档案。</span>
+              <span>当前记录只属于此临时会话，不会显示可爱的家庭学习数据。输入家长分享的陪练或教师授权码即可切换到相应档案。</span>
               <form onSubmit={(event) => { event.preventDefault(); void redeemAccess(); }}>
-                <input value={accessToken} onChange={(event) => setAccessToken(event.target.value)} aria-label="陪练授权码" placeholder="粘贴家长分享的陪练授权码" />
+                <input value={accessToken} onChange={(event) => setAccessToken(event.target.value)} aria-label="陪练或教师授权码" placeholder="粘贴家长分享的陪练或教师授权码" />
                 <button type="submit" disabled={accessBusy || accessToken.trim().length < 40}>{accessBusy ? "验证中……" : "验证授权"}</button>
               </form>
               {accessMessage && <small>{accessMessage}</small>}
