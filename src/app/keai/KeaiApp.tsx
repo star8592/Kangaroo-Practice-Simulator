@@ -46,6 +46,35 @@ const GAME_TIPS: Record<GameId, string> = {
   rhythm: "听完再选，不需要抢答；可以请孩子轻轻跟着拍手。",
 };
 
+
+const VOICE_CLIPS: Record<string, string> = {
+  "每个苹果，只数一次": "/keai/voice/b-v1/goal-count.mp3",
+  "按数量完成小订单": "/keai/voice/b-v1/goal-collect.mp3",
+  "向前走，也向后退": "/keai/voice/b-v1/goal-path.mp3",
+  "找出藏起来的数字": "/keai/voice/b-v1/goal-detect.mp3",
+  "把数量放进格子里": "/keai/voice/b-v1/goal-frames.mp3",
+  "听一听，有几下？": "/keai/voice/b-v1/goal-rhythm.mp3",
+  "每个苹果只数一次，最后说出一共有几个。": "/keai/voice/b-v1/goal-daily-count.mp3",
+  "听到数量后，拿出一样多的水果。": "/keai/voice/b-v1/goal-daily-collect.mp3",
+  "从熟悉的数字开始，向后退一步。": "/keai/voice/b-v1/goal-daily-path.mp3",
+  "找到了，真不错！": "/keai/voice/b-v1/found.mp3",
+  "没关系，再观察一下。我们慢慢来。": "/keai/voice/b-v1/retry-generic.mp3",
+  "篮子里好像还少几个，再数一数。": "/keai/voice/b-v1/retry-collect-fewer.mp3",
+  "篮子里好像多了一些，拿回几个试试。": "/keai/voice/b-v1/retry-collect-more.mp3",
+  "还有几个格子需要放积木，再看一看。": "/keai/voice/b-v1/retry-frames-fewer.mp3",
+  "我们把多出来的积木拿下来吧。": "/keai/voice/b-v1/retry-frames-more.mp3",
+  "苹果都点过啦，一共有几个？": "/keai/voice/b-v1/apple-question.mp3",
+  "仔细听一听": "/keai/voice/b-v1/listen-carefully.mp3",
+  "有几下鼓声？": "/keai/voice/b-v1/beat-question.mp3",
+  "今天的探险完成啦！": "/keai/voice/b-v1/finish.mp3",
+  "从小兔子站着的数字开始，向后退一格。": "/keai/voice/b-v1/hint-path.mp3",
+  "从左往右读一遍，想想中间应该接哪个数字。": "/keai/voice/b-v1/hint-detect.mp3",
+  "每个苹果只点一次，可以从左边开始慢慢数。": "/keai/voice/b-v1/hint-count.mp3",
+  "把篮子里的水果排成一排，再一个一个点数。": "/keai/voice/b-v1/hint-collect.mp3",
+  "每个格子放一个积木，填好以后再数一遍。": "/keai/voice/b-v1/hint-frames.mp3",
+  "可以再听一次鼓声，不用着急。": "/keai/voice/b-v1/hint-rhythm.mp3",
+};
+
 const DEFAULT_PLAN: Plan = {
   stage: "数感起步 · 1～5",
   note: "每天短时练习即可。完成质量比题量和速度更重要。",
@@ -150,6 +179,8 @@ export default function KeaiApp() {
   const [beat, setBeat] = useState(0);
   const [syncState, setSyncState] = useState<"ready" | "saved" | "offline">("ready");
   const audioRef = useRef<AudioContext | null>(null);
+  const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
+  const voiceCacheRef = useRef<Map<string, HTMLAudioElement>>(new Map());
   const timerRefs = useRef<number[]>([]);
 
   useEffect(() => {
@@ -158,6 +189,11 @@ export default function KeaiApp() {
       .then((response) => response.ok ? response.json() as Promise<Plan> : null)
       .then((value) => { if (active && value?.tasks?.length) setPlan(value); })
       .catch(() => undefined);
+    for (const url of new Set(Object.values(VOICE_CLIPS))) {
+      const audio = new Audio(url);
+      audio.preload = "auto";
+      voiceCacheRef.current.set(url, audio);
+    }
     void flushQueuedEvents();
     const onOnline = () => { void flushQueuedEvents(); };
     window.addEventListener("online", onOnline);
@@ -169,6 +205,9 @@ export default function KeaiApp() {
 
   useEffect(() => () => {
     timerRefs.current.forEach((timer) => window.clearTimeout(timer));
+    voiceCacheRef.current.forEach((audio) => { audio.pause(); audio.src = ""; });
+    voiceCacheRef.current.clear();
+    voiceAudioRef.current = null;
     audioRef.current?.close().catch(() => undefined);
   }, []);
 
@@ -195,14 +234,19 @@ export default function KeaiApp() {
   }
 
   function speak(text: string) {
-    if (!soundEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (!soundEnabled || typeof window === "undefined") return;
+    const url = VOICE_CLIPS[text];
+    if (!url) return;
     try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "zh-CN";
-      utterance.rate = 0.88;
-      utterance.pitch = 1.04;
-      window.speechSynthesis.speak(utterance);
+      const current = voiceAudioRef.current;
+      if (current) {
+        current.pause();
+        current.currentTime = 0;
+      }
+      const audio = voiceCacheRef.current.get(url) || new Audio(url);
+      audio.currentTime = 0;
+      voiceAudioRef.current = audio;
+      void audio.play().catch(() => undefined);
     } catch {}
   }
 
@@ -353,7 +397,8 @@ export default function KeaiApp() {
   function goHome() {
     timerRefs.current.forEach((timer) => window.clearTimeout(timer));
     timerRefs.current = [];
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    voiceAudioRef.current?.pause();
+    if (voiceAudioRef.current) voiceAudioRef.current.currentTime = 0;
     setScreen("home");
     setRound(null);
     setRhythmPlaying(false);
@@ -385,7 +430,13 @@ export default function KeaiApp() {
           <span><strong>小小数字探险家</strong><small>LITTLE NUMBER LAB</small></span>
         </a>
         <div className={styles.topActions}>
-          <button className={styles.soundButton} onClick={() => { setSoundEnabled((value) => !value); if (!soundEnabled) tone(560, 0.1); }} aria-pressed={soundEnabled}>
+          <button className={styles.soundButton} onClick={() => {
+            if (soundEnabled) {
+              voiceAudioRef.current?.pause();
+              if (voiceAudioRef.current) voiceAudioRef.current.currentTime = 0;
+            }
+            setSoundEnabled((value) => !value);
+          }} aria-pressed={soundEnabled}>
             {soundEnabled ? "🔊 声音开" : "🔇 声音关"}
           </button>
           <button className={styles.adultLink} onClick={() => { window.location.href = "/keai/dashboard"; }}>大人入口 ↗</button>
