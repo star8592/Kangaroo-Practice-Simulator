@@ -505,11 +505,7 @@ impl KeaiStore {
             skills
                 .iter()
                 .find(|item| item.skill_id == skill_id)
-                .is_some_and(|item| {
-                    item.rounds >= 5
-                        && item.practice_days >= 2
-                        && item.independent_rate.is_some_and(|rate| rate >= 0.8)
-                })
+                .is_some_and(skill_is_stable)
         };
         let weakest = skills
             .iter()
@@ -566,10 +562,10 @@ impl KeaiStore {
                 } else {
                     "小兔子倒着走".into()
                 },
-                goal: if config.path_direction == "forward" {
-                    "从熟悉的数字开始，向前走一步。".to_string()
-                } else {
-                    "从熟悉的数字开始，向后退一步。".to_string()
+                goal: match config.path_direction.as_str() {
+                    "forward" => "从熟悉的数字开始，向前走一步。".to_string(),
+                    "mixed" => "向前或向后各走一步，观察数字怎样变化。".to_string(),
+                    _ => "从熟悉的数字开始，向后退一步。".to_string(),
                 },
                 duration_minutes: 3,
                 range_max: path_range,
@@ -702,6 +698,12 @@ impl KeaiStore {
         }
         Ok(result)
     }
+}
+
+fn skill_is_stable(item: &SkillStat) -> bool {
+    item.independent + item.assisted >= 5
+        && item.practice_days >= 2
+        && item.independent_rate.is_some_and(|rate| rate >= 0.8)
 }
 
 fn valid_config(config: &TeachingConfig) -> bool {
@@ -1180,6 +1182,34 @@ mod tests {
         let token = store.create_session(KeaiRole::Caregiver).unwrap();
         assert_eq!(store.role_from_session(&token), Some(KeaiRole::Caregiver));
         assert_eq!(store.role_from_session(&(token + "x")), None);
+    }
+
+    #[test]
+    fn adaptive_promotion_ignores_skipped_rounds() {
+        let mostly_skipped = SkillStat {
+            game_id: "count".into(),
+            game_title: "点点数数".into(),
+            skill_id: "one_to_one".into(),
+            skill_label: "一一对应与点数".into(),
+            rounds: 7,
+            independent: 3,
+            assisted: 0,
+            skipped: 4,
+            independent_rate: Some(1.0),
+            error_count: 0,
+            practice_days: 3,
+            last_played_at: None,
+        };
+        assert!(!skill_is_stable(&mostly_skipped));
+        let mastered = SkillStat {
+            rounds: 6,
+            independent: 5,
+            assisted: 1,
+            skipped: 0,
+            practice_days: 2,
+            ..mostly_skipped
+        };
+        assert!(skill_is_stable(&mastered));
     }
 
     #[test]
