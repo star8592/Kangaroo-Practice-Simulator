@@ -71,6 +71,7 @@ struct EventInput {
     visible_count: Option<i32>,
     review_of_session_id: Option<String>,
     review_day_offset: Option<i32>,
+    response_times_ms: Option<Vec<i64>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -111,6 +112,8 @@ struct KeaiEvent {
     review_of_session_id: Option<String>,
     #[serde(default)]
     review_day_offset: Option<i32>,
+    #[serde(default)]
+    response_times_ms: Vec<i64>,
     error_type: Option<String>,
     created_at: i64,
 }
@@ -449,6 +452,19 @@ impl KeaiStore {
         if wrong_answers.len() > 8 || wrong_answers.iter().any(|value| !(0..=20).contains(value)) {
             return Err("INVALID_WRONG_ANSWERS".into());
         }
+        let response_times_present = input.response_times_ms.is_some();
+        let response_times_ms = input.response_times_ms.unwrap_or_default();
+        if response_times_present
+            && (response_times_ms.len() > 12
+                || response_times_ms.len() > attempts as usize
+                || response_times_ms
+                    .iter()
+                    .any(|value| !(0..=duration_ms).contains(value))
+                || response_times_ms.windows(2).any(|pair| pair[0] > pair[1])
+                || (!skipped && response_times_ms.len() != attempts as usize))
+        {
+            return Err("INVALID_RESPONSE_TIMELINE".into());
+        }
         let correct = !skipped && input.answer == Some(input.expected);
         let independent = correct && attempts == 1 && hint_level == 0;
         let error_type = if skipped {
@@ -480,6 +496,7 @@ impl KeaiStore {
             duration_ms,
             interaction_count,
             wrong_answers,
+            response_times_ms,
             range_max,
             direction,
             sequence_length,
@@ -1491,6 +1508,7 @@ fn recent_view(event: &KeaiEvent, role: KeaiRole) -> Value {
             "correct": event.correct, "independent": event.independent,
             "assisted": event.assisted, "skipped": event.skipped,
             "attempts": event.attempts, "hintLevel": event.hint_level,
+            "responseTimesMs": event.response_times_ms,
             "rangeMax": event.range_max, "direction": event.direction,
             "sequenceLength": event.sequence_length,
             "materialId": event.material_id, "arrangement": event.arrangement,
@@ -1724,6 +1742,7 @@ mod tests {
             duration_ms: 1200,
             interaction_count: 2,
             wrong_answers: if correct { vec![] } else { vec![1] },
+            response_times_ms: vec![],
             range_max,
             direction: direction.map(str::to_string),
             sequence_length: if skill_id == "number_sequence" && direction == Some("forward") {
@@ -1844,6 +1863,78 @@ mod tests {
         assert_eq!(events[0].sequence_length, 1);
         assert_eq!(events[0].error_type.as_deref(), Some("undercount"));
         assert!(events[0].assisted);
+        // Older clients remain readable and simply have no response timeline.
+        assert!(events[0].response_times_ms.is_empty());
+    }
+
+    #[test]
+    fn response_timeline_is_bounded_monotonic_and_teacher_visible() {
+        let store = temp_store();
+        let input: EventInput = serde_json::from_value(json!({
+            "sessionId": "session-response-001",
+            "gameId": "count",
+            "expected": 3,
+            "answer": 3,
+            "attempts": 2,
+            "hintLevel": 1,
+            "durationMs": 5300,
+            "interactionCount": 3,
+            "wrongAnswers": [2],
+            "skipped": false,
+            "rangeMax": 4,
+            "responseTimesMs": [1800, 5300]
+        }))
+        .unwrap();
+        store.append_event(input).unwrap();
+        let events = store.read_events().unwrap();
+        assert_eq!(events[0].response_times_ms, vec![1800, 5300]);
+        let teacher = recent_view(&events[0], KeaiRole::Teacher);
+        assert_eq!(teacher["responseTimesMs"], json!([1800, 5300]));
+
+        let invalid: EventInput = serde_json::from_value(json!({
+            "sessionId": "session-response-invalid",
+            "gameId": "count",
+            "expected": 3,
+            "answer": 3,
+            "attempts": 2,
+            "hintLevel": 1,
+            "durationMs": 5300,
+            "interactionCount": 3,
+            "wrongAnswers": [2],
+            "skipped": false,
+            "rangeMax": 4,
+            "responseTimesMs": [5300, 1800]
+        }))
+        .unwrap();
+        assert_eq!(
+            store.append_event(invalid).unwrap_err(),
+            "INVALID_RESPONSE_TIMELINE"
+        );
+
+        let caregiver = recent_view(&events[0], KeaiRole::Caregiver);
+        let parent = recent_view(&events[0], KeaiRole::Parent);
+        assert!(caregiver.get("responseTimesMs").is_none());
+        assert!(parent.get("responseTimesMs").is_none());
+
+        let oversized: EventInput = serde_json::from_value(json!({
+            "sessionId": "session-response-oversized",
+            "gameId": "count",
+            "expected": 3,
+            "answer": 3,
+            "attempts": 12,
+            "hintLevel": 3,
+            "durationMs": 5300,
+            "interactionCount": 12,
+            "wrongAnswers": [2, 2, 2, 2, 2, 2, 2, 2],
+            "skipped": false,
+            "rangeMax": 4,
+            "responseTimesMs": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300]
+        }))
+        .unwrap();
+        assert_eq!(
+            store.append_event(oversized).unwrap_err(),
+            "INVALID_RESPONSE_TIMELINE"
+        );
     }
 
     #[test]

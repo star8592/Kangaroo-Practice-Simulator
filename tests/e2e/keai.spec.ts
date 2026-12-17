@@ -348,6 +348,25 @@ test("parent sees progress summary without detailed error evidence", async ({ pa
   expect(settingsAttempt.status()).toBe(403);
 });
 
+test("teacher evidence preserves answer timing and displays first-response and retry intervals", async ({ page }) => {
+  await grantKeaiAccess(page, "all");
+  const saved = await page.request.post("/api/keai/events", {
+    data: {
+      sessionId: "response-trace-session", gameId: "count", expected: 3, answer: 3,
+      attempts: 2, hintLevel: 1, durationMs: 5300, interactionCount: 3,
+      wrongAnswers: [2], skipped: false, rangeMax: 4, responseTimesMs: [1800, 5300],
+    },
+  });
+  expect(saved.status()).toBe(201);
+  const data = await (await page.request.get("/api/keai/dashboard?role=teacher")).json();
+  const evidence = data.evidence.find((item: { sessionId: string }) => item.sessionId === "response-trace-session");
+  expect(evidence.responseTimesMs).toEqual([1800, 5300]);
+  await page.goto("/keai/dashboard");
+  await page.getByRole("button", { name: "老师", exact: true }).click();
+  await expect(page.getByText("作答节奏")).toBeVisible();
+  await expect(page.getByText("1.8秒 → +3.5秒", { exact: true })).toBeVisible();
+});
+
 test("teacher can inspect evidence and adjust the adaptive plan only with a parent-issued teacher grant", async ({ page }) => {
   await grantKeaiAccess(page, "teacher");
   await page.goto("/keai/dashboard");
