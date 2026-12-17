@@ -24,6 +24,7 @@ type Round = {
   direction?: "backward" | "forward";
   sequence?: number[];
   hiddenIndex?: number;
+  pathSteps?: number[];
 };
 type Stage = "action" | "answer" | "complete";
 function clockNow() { return Date.now(); }
@@ -31,7 +32,7 @@ function clockNow() { return Date.now(); }
 const GAME_META: Array<{ id: GameId; icon: string; title: string; sub: string; color: string }> = [
   { id: "count", icon: "🍎", title: "点点数数", sub: "每个苹果，只数一次", color: "peach" },
   { id: "collect", icon: "🧺", title: "小小商店", sub: "按数量完成小订单", color: "mint" },
-  { id: "path", icon: "🐇", title: "数字小路", sub: "向前走，也向后退", color: "blue" },
+  { id: "path", icon: "🐇", title: "数字小路", sub: "先学会从中间接着往前数", color: "blue" },
   { id: "detect", icon: "🔎", title: "数字侦探", sub: "找出藏起来的数字", color: "lilac" },
   { id: "frames", icon: "🧩", title: "数字积木", sub: "把数量放进格子里", color: "yellow" },
   { id: "rhythm", icon: "🥁", title: "节奏乐队", sub: "听一听，有几下？", color: "pink" },
@@ -40,7 +41,7 @@ const GAME_META: Array<{ id: GameId; icon: string; title: string; sub: string; c
 const GAME_TIPS: Record<GameId, string> = {
   count: "让孩子自己点物品，不要替她报数；数完再问一共有几个。",
   collect: "拿错时先请她重新摆一排，再慢慢点数验证。",
-  path: "从熟悉的数字开始，边走边数；不追求速度。",
+  path: "先从孩子熟悉的数字开始向前走一格；倒数暂缓，不追求速度。",
   detect: "先从左到右读一遍，再看看哪个位置空了。",
   frames: "把每个格子看作一个位置，填好后再数一数。",
   rhythm: "听完再选，不需要抢答；可以请孩子轻轻跟着拍手。",
@@ -56,7 +57,7 @@ const VOICE_CLIPS: Record<string, string> = {
   "听一听，有几下？": "/keai/voice/b-v1/goal-rhythm.mp3",
   "每个苹果只数一次，最后说出一共有几个。": "/keai/voice/b-v1/goal-daily-count.mp3",
   "听到数量后，拿出一样多的水果。": "/keai/voice/b-v1/goal-daily-collect.mp3",
-  "从熟悉的数字开始，向后退一步。": "/keai/voice/b-v1/goal-daily-path.mp3",
+  "从熟悉的数字开始，向前走一步。": "/keai/voice/b-v1/goal-path.mp3",
   "找到了，真不错！": "/keai/voice/b-v1/found.mp3",
   "没关系，再观察一下。我们慢慢来。": "/keai/voice/b-v1/retry-generic.mp3",
   "篮子里好像还少几个，再数一数。": "/keai/voice/b-v1/retry-collect-fewer.mp3",
@@ -67,6 +68,7 @@ const VOICE_CLIPS: Record<string, string> = {
   "仔细听一听": "/keai/voice/b-v1/listen-carefully.mp3",
   "有几下鼓声？": "/keai/voice/b-v1/beat-question.mp3",
   "今天的探险完成啦！": "/keai/voice/b-v1/finish.mp3",
+  "从小兔子站着的数字开始，向前走一格。": "/keai/voice/b-v1/goal-path.mp3",
   "从小兔子站着的数字开始，向后退一格。": "/keai/voice/b-v1/hint-path.mp3",
   "从左往右读一遍，想想中间应该接哪个数字。": "/keai/voice/b-v1/hint-detect.mp3",
   "每个苹果只点一次，可以从左边开始慢慢数。": "/keai/voice/b-v1/hint-count.mp3",
@@ -76,12 +78,12 @@ const VOICE_CLIPS: Record<string, string> = {
 };
 
 const DEFAULT_PLAN: Plan = {
-  stage: "数感起步 · 1～5",
-  note: "每天短时练习即可。完成质量比题量和速度更重要。",
+  stage: "数感重建 · 1～3",
+  note: "先从1–3把一一对应、总量理解和从中间接数练稳；基线会观察到4，只有证据稳定后才扩大范围。",
   tasks: [
-    { id: "count", gameId: "count", title: "苹果点点名", goal: "每个苹果只数一次，最后说出一共有几个。", durationMinutes: 3, rangeMax: 5, caregiverTip: GAME_TIPS.count },
-    { id: "collect", gameId: "collect", title: "水果小订单", goal: "听到数量后，拿出一样多的水果。", durationMinutes: 3, rangeMax: 5, caregiverTip: GAME_TIPS.collect },
-    { id: "path", gameId: "path", title: "小兔子倒着走", goal: "从熟悉的数字开始，向后退一步。", durationMinutes: 3, rangeMax: 5, direction: "backward", caregiverTip: GAME_TIPS.path },
+    { id: "count", gameId: "count", title: "苹果点点名", goal: "每个苹果只数一次，最后说出一共有几个。", durationMinutes: 3, rangeMax: 3, caregiverTip: GAME_TIPS.count },
+    { id: "collect", gameId: "collect", title: "水果小订单", goal: "听到数量后，拿出一样多的水果。", durationMinutes: 3, rangeMax: 3, caregiverTip: GAME_TIPS.collect },
+    { id: "path", gameId: "path", title: "小兔子接数小路", goal: "从熟悉的数字开始，向前走一步。", durationMinutes: 3, rangeMax: 4, direction: "forward", caregiverTip: GAME_TIPS.path },
   ],
 };
 
@@ -92,7 +94,7 @@ function shuffled<T>(values: T[]) {
   return [...values].sort(() => Math.random() - 0.5);
 }
 function answerChoices(answer: number, max: number) {
-  const distractors = shuffled([...new Set([answer - 1, answer + 1, answer - 2, answer + 2].filter((n) => n >= 0 && n <= max))]).slice(0, 2);
+  const distractors = shuffled([...new Set([answer - 1, answer + 1, answer - 2, answer + 2].filter((n) => n >= 1 && n <= max))]).slice(0, 2);
   return shuffled([answer, ...distractors]);
 }
 function makeRound(gameId: GameId, rangeMax: number, direction?: "backward" | "forward"): Round {
@@ -101,23 +103,35 @@ function makeRound(gameId: GameId, rangeMax: number, direction?: "backward" | "f
     return { expected, rangeMax, objects: expected };
   }
   if (gameId === "collect") {
-    const expected = randomInt(2, Math.min(10, rangeMax));
+    const expected = randomInt(1, Math.min(10, rangeMax));
     return { expected, rangeMax, objects: 12 };
   }
   if (gameId === "path") {
-    const dir = direction || (Math.random() < 0.72 ? "backward" : "forward");
-    const start = dir === "backward" ? randomInt(2, Math.max(3, rangeMax)) : randomInt(1, Math.max(2, rangeMax - 1));
-    return { expected: dir === "backward" ? start - 1 : start + 1, rangeMax, objects: 0, start, direction: dir };
+    const dir = direction || "forward";
+    if (dir === "backward") {
+      const start = randomInt(2, Math.max(2, Math.min(3, rangeMax)));
+      const pathSteps = [start - 1];
+      return { expected: pathSteps[pathSteps.length - 1], rangeMax, objects: 0, start, direction: dir, pathSteps };
+    }
+    const start = rangeMax >= 4 ? randomInt(2, Math.max(2, rangeMax - 2)) : 1;
+    const stepCount = Math.min(2, Math.max(1, rangeMax - start));
+    const pathSteps = Array.from({ length: stepCount }, (_, index) => start + index + 1);
+    return { expected: pathSteps[pathSteps.length - 1], rangeMax, objects: 0, start, direction: dir, pathSteps };
+  }
+  if (gameId === "detect" && rangeMax >= 20) {
+    const start = randomInt(16, 17);
+    const sequence = [start, start + 1, start + 2];
+    return { expected: sequence[1], rangeMax, objects: 0, sequence, hiddenIndex: 1 };
   }
   if (gameId === "detect") {
-    const length = Math.min(5, rangeMax);
+    const length = Math.min(4, rangeMax);
     const start = randomInt(1, Math.max(1, rangeMax - length + 1));
     const sequence = Array.from({ length }, (_, index) => start + index);
     const hiddenIndex = randomInt(1, Math.max(1, length - 2));
     return { expected: sequence[hiddenIndex], rangeMax, objects: 0, sequence, hiddenIndex };
   }
   if (gameId === "frames") {
-    return { expected: randomInt(1, Math.min(10, rangeMax)), rangeMax, objects: 10 };
+    return { expected: randomInt(1, Math.min(10, rangeMax)), rangeMax, objects: rangeMax <= 5 ? 5 : 10 };
   }
   return { expected: randomInt(1, Math.min(5, rangeMax)), rangeMax, objects: 0 };
 }
@@ -288,6 +302,9 @@ export default function KeaiApp() {
       hintLevel,
       durationMs: Math.max(0, clockNow() - startedAt),
       interactionCount,
+      rangeMax: round.rangeMax,
+      direction: round.direction,
+      sequenceLength: round.pathSteps?.length || 1,
       wrongAnswers,
       skipped,
     };
@@ -319,6 +336,30 @@ export default function KeaiApp() {
     if (!round || stage !== "answer") return;
     if (answer === round.expected) complete(answer, interactionCount);
     else retry(answer, "没关系，再观察一下。我们慢慢来。");
+  }
+
+  function choosePathStep(answer: number) {
+    if (!round || gameId !== "path" || stage !== "answer") return;
+    const steps = round.pathSteps || [round.expected];
+    const expectedStep = steps[picked.length];
+    if (answer !== expectedStep) {
+      retry(
+        answer,
+        round.direction === "backward"
+          ? "没关系，先看看小兔子站在哪个数字上，再向后退一格。"
+          : "没关系，先看看小兔子站在哪个数字上，再向前走一格。",
+      );
+      return;
+    }
+    const next = [...picked, answer];
+    setPicked(next);
+    tone(560 + next.length * 55, 0.11);
+    if (next.length >= steps.length) {
+      complete(answer, next.length);
+      return;
+    }
+    setFeedback("真棒！现在从" + answer + "开始，再向前走一步。");
+    speak("从小兔子站着的数字开始，向前走一格。");
   }
 
   function checkCollection() {
@@ -411,8 +452,9 @@ export default function KeaiApp() {
   }
 
   const game = GAME_META.find((item) => item.id === gameId) || GAME_META[0];
+  const freePlayRange = plan.tasks.find((item) => item.gameId === "count")?.rangeMax || 4;
   const hint = wrongAnswers.length
-    ? gameId === "path" ? "从小兔子站着的数字开始，向后退一格。" :
+    ? gameId === "path" ? round?.direction === "backward" ? "从小兔子站着的数字开始，向后退一格。" : "从小兔子站着的数字开始，向前走一格。" :
       gameId === "detect" ? "从左往右读一遍，想想中间应该接哪个数字。" :
       gameId === "count" ? "每个苹果只点一次，可以从左边开始慢慢数。" :
       gameId === "collect" ? "把篮子里的水果排成一排，再一个一个点数。" :
@@ -506,8 +548,8 @@ export default function KeaiApp() {
               {GAME_META.map((item) => (
                 <button key={item.id} className={styles.gameCard + " " + styles[item.color]} onClick={() => beginTask({
                   id: "free-" + item.id, gameId: item.id, title: item.title, goal: item.sub,
-                  durationMinutes: 3, rangeMax: item.id === "detect" ? 10 : 5, caregiverTip: GAME_TIPS[item.id],
-                  direction: item.id === "path" ? "backward" : undefined,
+                  durationMinutes: 3, rangeMax: item.id === "detect" ? 20 : item.id === "path" ? Math.max(4, freePlayRange) : freePlayRange, caregiverTip: GAME_TIPS[item.id],
+                  direction: item.id === "path" ? "forward" : undefined,
                 })}>
                   <span className={styles.gameIcon}>{item.icon}</span>
                   <span className={styles.gameText}><strong>{item.title}</strong><small>{item.sub}</small></span>
@@ -594,18 +636,38 @@ export default function KeaiApp() {
 
                 {gameId === "path" && (
                   <div className={styles.pathStage}>
-                    <div className={styles.pathDirection}>{round.direction === "backward" ? "🐇 小兔子向后退一步" : "🐇 小兔子向前走一步"}</div>
-                    <div className={styles.numberPath}>
-                      {Array.from({ length: round.rangeMax + 1 }, (_, number) => (
-                        <div key={number} className={styles.pathCell + (number === round.start ? " " + styles.pathCurrent : "")}>
-                          {number === round.start && <span className={styles.pathBunny}>🐇</span>}
-                          <b>{number}</b>
-                        </div>
-                      ))}
+                    <div className={styles.pathDirection}>
+                      {round.direction === "backward"
+                        ? "🐇 小兔子向后退一步"
+                        : "🐇 从起点出发，接着往前数"}
                     </div>
-                    <div className={styles.answerPrompt}>下一步会踩在哪个数字上？</div>
-                    <div className={styles.answerChoices}>
-                      {answerChoices(round.expected, round.rangeMax).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}
+                    <div className={styles.numberPath}>
+                      {Array.from({ length: round.rangeMax }, (_, index) => index + 1).map((number) => {
+                        const current = picked.length ? picked[picked.length - 1] : (round.start || 1);
+                        const isCurrent = number === current;
+                        const isVisited = number === round.start || picked.includes(number);
+                        const isBehind = round.direction === "backward" ? number >= current : number <= current;
+                        return (
+                          <button
+                            type="button"
+                            key={number}
+                            className={styles.pathCell + (isCurrent ? " " + styles.pathCurrent : isVisited ? " " + styles.pathVisited : "")}
+                            onClick={() => choosePathStep(number)}
+                            disabled={isBehind}
+                            aria-label={"数字 " + number}
+                          >
+                            {isCurrent && <span className={styles.pathBunny}>🐇</span>}
+                            <b>{number}</b>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className={styles.answerPrompt}>
+                      {round.direction === "backward"
+                        ? "小兔子现在站在 " + (round.start || 1) + "，向后退一格。"
+                        : picked.length === 0
+                          ? "从 " + (round.start || 1) + " 开始，按顺序点出后面的 " + (round.pathSteps?.length || 1) + " 个数字。"
+                          : "已经走到 " + picked[picked.length - 1] + "，再向前走一步。"}
                     </div>
                   </div>
                 )}
@@ -628,9 +690,9 @@ export default function KeaiApp() {
 
                 {gameId === "frames" && (
                   <div className={styles.framesStage}>
-                    <div className={styles.tenFrame}>
-                      {Array.from({ length: 10 }, (_, index) => (
-                        <button key={index} className={styles.frameCell + (picked.includes(index) ? " " + styles.frameFilled : "")} onClick={() => togglePicked(index, 10)} aria-label={"第" + (index + 1) + "格"}>
+                    <div className={styles.tenFrame + (round.objects === 5 ? " " + styles.fiveFrame : "")}>
+                      {Array.from({ length: round.objects }, (_, index) => (
+                        <button key={index} className={styles.frameCell + (picked.includes(index) ? " " + styles.frameFilled : "")} onClick={() => togglePicked(index, round.objects)} aria-label={"第" + (index + 1) + "格"}>
                           {picked.includes(index) ? "✦" : ""}
                         </button>
                       ))}

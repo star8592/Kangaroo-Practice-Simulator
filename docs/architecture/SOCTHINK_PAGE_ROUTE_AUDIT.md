@@ -126,7 +126,7 @@
 | `/wuhan-map` | 独立研究项目 | `/` | 独立研究项目 noindex | SchoolThink 独立子目录；项目立项书 `docs/wuhan-market-map/PROJECT_CHARTER.md`；不进入主导航、Sitemap，不接入学生账户或支付 |
 
 | `/keai` | 独立研究项目 | `/` | 受控学习工具 | K-A01 Little Number Lab 儿童互动端；免登录直接进入，学习事件写入 Rust 学习档案。 |
-| `/keai/curriculum` | 独立研究项目 | `/keai/dashboard` | 独立课程地图 noindex | 成长中心“课程地图”入口；展示 SOC THINK 全球数学课程蓝图和 K-A01 试点，不承载学生学习记录。 |
+| `/keai/curriculum` | 独立研究项目 | `/keai/dashboard` | 独立课程地图 noindex | 成长中心“课程地图”入口；仅展示启蒙、幼小衔接、小学一年级课程和 K-A01 可爱个性化路径，不承载学生学习记录。 |
 | `/keai/dashboard` | 独立研究项目 | `/` | 受控管理 | 阿姨、家长、教师分角色访问；教师可查看任务级证据并调整自适应训练参数。 |
 
 ## 3. 逐层汇总与不变约束

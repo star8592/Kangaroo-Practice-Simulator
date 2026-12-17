@@ -6,13 +6,13 @@ import styles from "./dashboard.module.css";
 type Role = "caregiver" | "parent" | "teacher";
 type Skill = {
   gameId: string; gameTitle: string; skillId: string; skillLabel: string;
-  rounds: number; independent: number; assisted: number; skipped: number;
+  rounds: number; independent: number; assisted: number; skipped: number; maxRange?: number; practiceDays?: number;
   independentRate: number | null; errorCount: number; lastPlayedAt: number | null;
 };
 type Recent = {
   id: string; gameId: string; gameTitle: string; skillLabel?: string; expected?: number;
   answer?: number | null; correct: boolean; independent?: boolean; assisted?: boolean;
-  skipped: boolean; attempts?: number; hintLevel?: number; durationMs?: number;
+  skipped: boolean; attempts?: number; hintLevel?: number; durationMs?: number; rangeMax?: number; direction?: string | null; sequenceLength?: number;
   errorType?: string | null; errorLabel?: string | null; createdAt: number;
 };
 type Task = {
@@ -32,7 +32,7 @@ type Dashboard = {
   trend?: Array<{ date: string; rounds: number; independent: number }>;
   errors?: Array<{ id: string; label: string; count: number }>;
   evidence?: Recent[];
-  settings?: { rangeLimit: "auto" | "5" | "10"; pathDirection: "backward" | "forward" | "mixed" };
+  settings?: { rangeLimit: "auto" | "3" | "4" | "5" | "10"; pathDirection: "backward" | "forward" };
 };
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -62,8 +62,8 @@ export default function KeaiDashboard() {
   const [role, setRole] = useState<Role>("caregiver");
   const [data, setData] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(true);
-  const [rangeLimit, setRangeLimit] = useState<"auto" | "5" | "10">("auto");
-  const [pathDirection, setPathDirection] = useState<"backward" | "forward" | "mixed">("backward");
+  const [rangeLimit, setRangeLimit] = useState<"auto" | "3" | "4" | "5" | "10">("auto");
+  const [pathDirection, setPathDirection] = useState<"backward" | "forward">("forward");
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState("");
 
@@ -225,17 +225,18 @@ export default function KeaiDashboard() {
                 <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>TEACHING CONTROLS</span><h2>下一阶段教学设置</h2></div></div>
                 <div className={styles.settingsPanel}>
                   <label>训练数字范围
-                    <select value={rangeLimit} onChange={(event) => setRangeLimit(event.target.value as "auto" | "5" | "10")}>
-                      <option value="auto">自动调整（根据独立掌握情况）</option>
-                      <option value="5">先固定在 1～5</option>
+                    <select value={rangeLimit} onChange={(event) => setRangeLimit(event.target.value as "auto" | "3" | "4" | "5" | "10")}>
+                      <option value="auto">自动调整（1–4 → 1–5 → 1–10）</option>
+                      <option value="3">固定 1～3（当前训练起点）</option>
+                      <option value="4">固定 1～4（当前基线）</option>
+                      <option value="5">固定 1～5</option>
                       <option value="10">老师指定 1～10</option>
                     </select>
                   </label>
                   <label>数字小路方向
-                    <select value={pathDirection} onChange={(event) => setPathDirection(event.target.value as "backward" | "forward" | "mixed")}>
-                      <option value="backward">倒数优先</option>
-                      <option value="forward">顺数优先</option>
-                      <option value="mixed">顺数与倒数混合</option>
+                    <select value={pathDirection} onChange={(event) => setPathDirection(event.target.value as "backward" | "forward")}>
+                      <option value="forward">顺数优先（当前）</option>
+                      <option value="backward">小范围倒数（3以内，仅教师观察）</option>
                     </select>
                   </label>
                   <button onClick={saveTeachingSettings} disabled={settingsBusy}>{settingsBusy ? "保存中……" : "保存教学设置"}</button>
@@ -255,12 +256,12 @@ export default function KeaiDashboard() {
                     <article className={styles.skillCard} key={skill.skillId}>
                       <div className={styles.skillHead}><strong>{skill.skillLabel}</strong><span>{skill.rounds ? percent(skill.independentRate) : EMPTY_LABEL}</span></div>
                       <div className={styles.bar}><i style={{ width: (skill.independentRate === null ? 0 : skill.independentRate * 100) + "%" }} /></div>
-                      <p>{"回合 " + skill.rounds + " · 独立 " + skill.independent + " · 提示 " + skill.assisted + " · 错误/跳过 " + skill.errorCount}</p>
+                      <p>{"回合 " + skill.rounds + " · 独立 " + skill.independent + " · 提示 " + skill.assisted + " · 错误/跳过 " + skill.errorCount + (skill.maxRange ? " · 范围1–" + skill.maxRange : "") + (skill.practiceDays ? " · " + skill.practiceDays + "天" : "")}</p>
                       <small>{skill.lastPlayedAt ? "最近练习 " + timeLabel(skill.lastPlayedAt) : "尚无练习记录"}</small>
                     </article>
                   ))}
                 </div>
-                <p className={styles.note}>至少积累多个日期、多个游戏情境的证据后，再判断是否掌握；单次正确不作为升级依据。</p>
+                <p className={styles.note}>基线观察覆盖1–4，日常训练从1–3开始；至少覆盖3个日期、点数与按数取物两种游戏，并达到独立完成标准后，才逐步扩展。顺数和数量关系稳定前，不安排大范围倒数。</p>
               </section>
               <section className={styles.sectionGrid}>
                 <article className={styles.panel}>
@@ -278,11 +279,11 @@ export default function KeaiDashboard() {
                 <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>TASK-LEVEL EVIDENCE</span><h2>最近任务记录</h2></div></div>
                 <div className={styles.tableWrap}>
                   <table>
-                    <thead><tr><th>时间</th><th>游戏 / 能力</th><th>目标 / 作答</th><th>结果</th><th>尝试</th><th>提示</th><th>用时</th><th>诊断</th></tr></thead>
+                    <thead><tr><th>时间</th><th>游戏 / 能力</th><th>目标 / 作答</th><th>数域 / 方向</th><th>步骤</th><th>结果</th><th>尝试</th><th>提示</th><th>用时</th><th>诊断</th></tr></thead>
                     <tbody>
                       {(data.evidence || []).map((item) => <tr key={item.id}>
                         <td>{timeLabel(item.createdAt)}</td><td><strong>{item.gameTitle}</strong><small>{item.skillLabel}</small></td>
-                        <td>{item.expected ?? "—"} / {item.answer ?? "—"}</td>
+                        <td>{item.expected ?? "—"} / {item.answer ?? "—"}</td><td>{item.rangeMax ? "1–" + item.rangeMax : "—"}{item.direction ? " · " + (item.direction === "forward" ? "顺数" : "倒数") : ""}</td><td>{item.gameId === "path" ? (item.sequenceLength ?? 1) + "步" : "—"}</td>
                         <td>{item.skipped ? "跳过" : item.independent ? "独立" : item.assisted ? "提示后" : "未完成"}</td>
                         <td>{item.attempts ?? "—"}</td><td>{item.hintLevel ?? "—"}</td><td>{item.durationMs === undefined ? "—" : duration(item.durationMs)}</td><td>{item.errorLabel || "—"}</td>
                       </tr>)}
