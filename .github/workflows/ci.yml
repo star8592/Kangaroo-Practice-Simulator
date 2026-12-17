@@ -63,8 +63,8 @@ jobs:
       - name: Public quality gate
         run: npm run verify:public
 
-  # Separate GitHub runners keep desktop/mobile browser state, the synthetic
-  # student fixture and their local Next servers isolated. Run concurrently.
+  # Separate GitHub runners keep desktop/mobile browser state and their local
+  # Next/Rust services isolated. Run concurrently.
   browser-e2e-shard:
     if: github.event_name == 'pull_request'
     name: Browser E2E (${{ matrix.project }})
@@ -99,7 +99,7 @@ jobs:
           curl -fsS 'http://127.0.0.1:37871/v1/catalog/resources?limit=100' | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["total"]==2, "isolated metadata fixture must contain two rows"; print("RUST_CI_BROWSER_FIXTURE=PASS rows=2")'
       - name: Build candidate Web app
         run: npm run build
-      - name: Browser click and login-gate E2E
+      - name: Password-free child and dashboard E2E
         env:
           E2E_ALLOW_SYNTHETIC_FIXTURE: "1"
         run: npx playwright test --project="${{ matrix.project }}"

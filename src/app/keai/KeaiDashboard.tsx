@@ -59,70 +59,34 @@ function duration(value: number) {
 }
 
 export default function KeaiDashboard() {
-  const [role, setRole] = useState<Role | null>(null);
+  const [role, setRole] = useState<Role>("caregiver");
   const [data, setData] = useState<Dashboard | null>(null);
-  const [code, setCode] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [rangeLimit, setRangeLimit] = useState<"auto" | "5" | "10">("auto");
   const [pathDirection, setPathDirection] = useState<"backward" | "forward" | "mixed">("backward");
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState("");
 
-  async function loadDashboard() {
-    const response = await fetch("/api/keai/dashboard", { cache: "no-store" });
+  async function loadDashboard(nextRole: Role = role) {
+    const response = await fetch("/api/keai/dashboard?role=" + nextRole, { cache: "no-store" });
     if (!response.ok) {
-      setRole(null);
       setData(null);
       return;
     }
     const value = await response.json() as Dashboard;
-    setRole(value.role);
     setData(value);
     if (value.settings) { setRangeLimit(value.settings.rangeLimit); setPathDirection(value.settings.pathDirection); }
   }
 
   useEffect(() => {
-    fetch("/api/keai/access", { cache: "no-store" })
-      .then((response) => response.json())
-      .then(async (value: { authenticated?: boolean; role?: Role }) => {
-        if (value.authenticated && value.role) await loadDashboard();
-      })
-      .catch(() => undefined)
-      .finally(() => setLoading(false));
+    let active = true;
+    fetch("/api/keai/dashboard?role=caregiver", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() as Promise<Dashboard> : null)
+      .then((value) => { if (active && value) setData(value); })
+      .catch(() => { if (active) setData(null); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
-
-  async function login(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!code.trim()) return;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch("/api/keai/access", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Keai-Client": "little-number-lab" },
-        body: JSON.stringify({ code: code.trim() }),
-      });
-      const value = await response.json() as { error?: string; role?: Role };
-      if (!response.ok || !value.role) {
-        setError(value.error || "访问码验证失败");
-        return;
-      }
-      setCode("");
-      await loadDashboard();
-    } catch {
-      setError("暂时无法连接，请检查网络后重试。");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function logout() {
-    await fetch("/api/keai/access", { method: "DELETE", headers: { "X-Keai-Client": "little-number-lab" } }).catch(() => undefined);
-    setRole(null);
-    setData(null);
-  }
 
   async function saveTeachingSettings() {
     setSettingsBusy(true);
@@ -153,25 +117,26 @@ export default function KeaiDashboard() {
         <a href="/keai/" className={styles.brand}><span>✿</span><strong>可爱数学成长中心</strong><small>LITTLE NUMBER LAB</small></a>
         <div className={styles.headerActions}>
           <a href="/keai/" className={styles.backLink}>← 返回孩子端</a>
-          {role && <button onClick={logout}>退出</button>}
+          <div className={styles.viewSwitch} aria-label="切换查看视角">
+            {(["caregiver", "parent", "teacher"] as Role[]).map((view) => (
+              <button
+                key={view}
+                type="button"
+                aria-pressed={role === view}
+                className={role === view ? styles.viewActive : ""}
+                onClick={() => { setRole(view); void loadDashboard(view); }}
+              >
+                {view === "caregiver" ? "阿姨" : view === "parent" ? "家长" : "老师"}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
-      {loading ? <section className={styles.loading}>正在打开学习档案……</section> : !role || !data ? (
-        <section className={styles.loginWrap}>
-          <section className={styles.loginCard}>
-            <span className={styles.loginIcon}>🔐</span>
-            <span className={styles.eyebrow}>FAMILY & TEACHER SPACE</span>
-            <h1>可爱的学习档案</h1>
-            <p>请输入分配给你的专属访问码。不同角色会看到不同的学习信息。</p>
-            <form onSubmit={login}>
-              <label htmlFor="keai-access-code">专属访问码</label>
-              <input id="keai-access-code" type="password" value={code} onChange={(event) => setCode(event.target.value)} placeholder="请输入访问码" autoComplete="off" />
-              {error && <div className={styles.error}>{error}</div>}
-              <button disabled={busy || !code.trim()}>{busy ? "正在验证……" : "进入学习档案 →"}</button>
-            </form>
-            <div className={styles.loginFoot}>访问码由项目负责人分别交给阿姨、家长和老师。</div>
-          </section>
+      {loading ? <section className={styles.loading}>正在打开学习档案……</section> : !data ? (
+        <section className={styles.loading}>
+          学习档案暂时无法加载。
+          <button type="button" onClick={() => void loadDashboard(role)}>重新加载</button>
         </section>
       ) : (
         <section className={styles.main}>
