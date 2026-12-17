@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   createFamilyPracticeSessionToken,
   createKeaiShareToken,
+  createSessionToken,
+  createStudent,
   familyPracticeScopeId,
   keaiShareGrantFromToken,
   SESSION_COOKIE,
@@ -124,8 +126,23 @@ export async function handleKeaiPost(req: NextRequest) {
 async function e2eAuth(req: NextRequest) {
   if (process.env.KEAI_E2E_AUTH_SECRET !== "local-keai-e2e-only") return notFound();
   const role = req.nextUrl.searchParams.get("role") || "caregiver";
-  if (!["caregiver", "parent", "teacher", "all"].includes(role)) return denied("invalid role", 400);
+  if (!["caregiver", "parent", "teacher", "all", "student"].includes(role)) return denied("invalid role", 400);
   const nonce = crypto.randomBytes(10).toString("hex");
+  if (role === "student") {
+    const student = createStudent({
+      username: "keai-e2e-" + nonce,
+      candidateNo: "KEAI-E2E-" + nonce,
+      name: "Keai E2E Student",
+      grade: 1,
+      school: "E2E fixture",
+      pin: "123456",
+    });
+    const response = NextResponse.json({ ok: true, role }, { headers: privateHeaders });
+    response.cookies.set(SESSION_COOKIE, createSessionToken(student.id), {
+      httpOnly: true, sameSite: "strict", secure: req.nextUrl.protocol === "https:", path: "/", maxAge: 7 * 24 * 60 * 60,
+    });
+    return response;
+  }
   const parent = createParent({
     email: "keai-e2e-" + nonce + "@example.test",
     name: "Keai E2E Family",

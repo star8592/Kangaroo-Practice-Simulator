@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { NextRequest } from "next/server";
 import {
   familySessionBelongsToParent,
+  guestUserFromSessionToken,
   keaiShareGrantFromToken,
   SESSION_COOKIE,
   userFromRequest,
@@ -56,8 +57,7 @@ export function keaiDashboardScope(req: NextRequest, role: KeaiDashboardRole): s
   if (family) return family.scopeId;
   if (share) return null;
   if (parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value)) return null;
-  const user = userFromRequest(req);
-  return user && user.role === "student" ? user.id : null;
+  return guestUserFromSessionToken(req.cookies.get(SESSION_COOKIE)?.value)?.id ?? null;
 }
 
 export function keaiTeacherScope(req: NextRequest): string | null {
@@ -69,18 +69,17 @@ export function keaiAccessStatus(req: NextRequest) {
   const roles = new Set<KeaiDashboardRole>();
   const share = shareGrant(req);
   const family = parentFamilyScope(req);
-  const user = userFromRequest(req);
+  const guest = guestUserFromSessionToken(req.cookies.get(SESSION_COOKIE)?.value);
+  const parent = parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
   if (share?.role === "caregiver") roles.add("caregiver");
   if (share?.role === "teacher") roles.add("teacher");
   if (family) {
     roles.add("caregiver");
     roles.add("parent");
-  } else if (!share && !parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value) && user && user.role === "student") {
+  } else if (!share && !parent && guest) {
     roles.add("caregiver");
   }
-  const accessType = family ? "family" : share ? "shared"
-    : parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value) ? "none"
-    : user ? "guest" : "none";
+  const accessType = family ? "family" : share ? "shared" : parent ? "none" : guest ? "guest" : "none";
   return {
     roles: Array.from(roles),
     accessType,

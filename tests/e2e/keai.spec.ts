@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-async function grantKeaiAccess(page: Page, role: "caregiver" | "parent" | "teacher" | "all") {
+async function grantKeaiAccess(page: Page, role: "caregiver" | "parent" | "teacher" | "all" | "student") {
   const response = await page.request.get("/api/keai/e2e-auth?role=" + role);
   expect(response.status()).toBe(200);
 }
@@ -207,6 +207,22 @@ test("dashboard opens directly and switches only between explicitly authorized v
   await expect(page.getByText("能力观察画像")).toBeVisible();
   await expect(page.getByText("延迟保持与迁移证据")).toBeVisible();
   await expect(page.getByText("下一阶段教学设置")).toBeVisible();
+});
+
+test("an ordinary student session can play but cannot open adult dashboard roles", async ({ page }) => {
+  await grantKeaiAccess(page, "student");
+  await page.goto("/keai");
+  await expect(page.getByRole("heading", { name: /探险吧/ })).toBeVisible();
+  expect((await page.request.get("/api/keai/plan")).status()).toBe(200);
+  const status = await page.request.get("/api/keai/access/status");
+  expect((await status.json()).roles).toEqual([]);
+  expect((await page.request.get("/api/keai/dashboard?role=caregiver")).status()).toBe(403);
+  expect((await page.request.get("/api/keai/dashboard?role=parent")).status()).toBe(403);
+  expect((await page.request.get("/api/keai/dashboard?role=teacher")).status()).toBe(403);
+  const event = await page.request.post("/api/keai/events", {
+    data: { sessionId: "ordinary-student-session", gameId: "count", expected: 1, answer: 1, attempts: 1, hintLevel: 0, durationMs: 700, interactionCount: 1, wrongAnswers: [], skipped: false },
+  });
+  expect(event.status()).toBe(201);
 });
 
 test("parent-issued caregiver and teacher grants are scoped, expire, and can be revoked independently", async ({ page }) => {
