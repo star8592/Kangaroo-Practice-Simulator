@@ -170,3 +170,75 @@ test("teacher can inspect evidence and adjust the adaptive plan without a passwo
   const restoredPlan = await page.evaluate(async () => await (await fetch("/api/keai/plan")).json());
   expect(restoredPlan.tasks.find((task: { gameId: string }) => task.gameId === "path").direction).toBe("backward");
 });
+
+test("child voice uses the approved Qwen3 B audio clips, never browser speech synthesis", async ({ page, request }) => {
+  await page.addInitScript(() => {
+    const state = window as Window & {
+      __keaiSpeechCalls?: number;
+      __keaiAudioPlays?: string[];
+      __keaiLastAudio?: HTMLMediaElement | null;
+    };
+    state.__keaiSpeechCalls = 0;
+    state.__keaiAudioPlays = [];
+    state.__keaiLastAudio = null;
+
+    if ("speechSynthesis" in window) {
+      const synth = window.speechSynthesis;
+      const originalSpeak = synth.speak.bind(synth);
+      synth.speak = ((utterance: SpeechSynthesisUtterance) => {
+        state.__keaiSpeechCalls = (state.__keaiSpeechCalls || 0) + 1;
+        originalSpeak(utterance);
+      }) as typeof synth.speak;
+    }
+
+    const originalPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      state.__keaiAudioPlays?.push(this.currentSrc || this.src);
+      state.__keaiLastAudio = this;
+      return originalPlay.call(this);
+    };
+  });
+
+  const manifestResponse = await request.get("/keai/voice/b-v1/manifest.json");
+  expect(manifestResponse.status()).toBe(200);
+  const manifest = await manifestResponse.json() as {
+    model: string;
+    method: string;
+    reference_sha256: string;
+    clips: Array<{ file: string; sha256: string; text: string }>;
+  };
+  expect(manifest.model).toBe("Qwen/Qwen3-TTS-12Hz-1.7B-Base");
+  expect(manifest.method).toContain("ICL voice clone");
+  expect(manifest.reference_sha256).toBe("4b27fcf81bdec8af39163c641a596a3b22e977c59eb79ebd43285188b30b98c8");
+  expect(manifest.clips).toHaveLength(25);
+
+  const assetChecks = await Promise.all(manifest.clips.map(async (clip) => {
+    const response = await request.get("/keai/voice/b-v1/" + clip.file);
+    return { status: response.status(), contentType: response.headers()["content-type"] };
+  }));
+  expect(assetChecks.every((item) => item.status === 200 && item.contentType?.includes("audio/mpeg"))).toBe(true);
+
+  await page.goto("/keai");
+  await expect(page.getByRole("heading", { name: /探险吧/ })).toBeVisible();
+  await page.getByRole("button", { name: /开始今天的探险/ }).click();
+  await expect.poll(async () => page.evaluate(() => {
+    const state = window as Window & { __keaiAudioPlays?: string[] };
+    return state.__keaiAudioPlays?.some((url) => url.includes("goal-daily-count.mp3")) || false;
+  })).toBe(true);
+  const playback = await page.evaluate(() => {
+    const state = window as Window & {
+      __keaiSpeechCalls?: number;
+      __keaiLastAudio?: HTMLMediaElement | null;
+    };
+    return {
+      browserSpeechCalls: state.__keaiSpeechCalls || 0,
+      currentSrc: state.__keaiLastAudio?.currentSrc || "",
+      paused: state.__keaiLastAudio?.paused ?? true,
+      readyState: state.__keaiLastAudio?.readyState ?? 0,
+    };
+  });
+  expect(playback.browserSpeechCalls).toBe(0);
+  expect(playback.currentSrc).toContain("goal-daily-count.mp3");
+  expect(playback.readyState).toBeGreaterThanOrEqual(1);
+  expect(playback.paused).toBe(false);
+});
