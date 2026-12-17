@@ -117,7 +117,6 @@ export default function KeaiDashboard() {
         <a href="/keai/" className={styles.brand}><span>✿</span><strong>可爱数学成长中心</strong><small>LITTLE NUMBER LAB</small></a>
         <div className={styles.headerActions}>
           <a href="/keai/curriculum" className={styles.backLink}>课程地图</a>
-          <a href="/keai/" className={styles.backLink}>← 返回孩子端</a>
           <div className={styles.viewSwitch} aria-label="切换查看视角">
             {(["caregiver", "parent", "teacher"] as Role[]).map((view) => (
               <button
