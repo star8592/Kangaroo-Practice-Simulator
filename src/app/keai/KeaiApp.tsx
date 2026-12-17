@@ -42,7 +42,7 @@ type Round = {
   reviewDayOffset?: 2 | 3;
 };
 type Stage = "action" | "answer" | "complete";
-function clockNow() { return Date.now(); }
+function clockNow() { return typeof performance !== "undefined" ? performance.now() : Date.now(); }
 
 const GAME_META: Array<{ id: GameId; icon: string; title: string; sub: string; color: string }> = [
   { id: "count", icon: "🍎", title: "点点数数", sub: "换一换物品和摆法，再数一数", color: "peach" },
@@ -275,6 +275,7 @@ export default function KeaiApp() {
   const [beat, setBeat] = useState(0);
   const [syncState, setSyncState] = useState<"ready" | "saved" | "offline">("ready");
   const audioRef = useRef<AudioContext | null>(null);
+  const responseTimesRef = useRef<number[]>([]);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
   const voiceCacheRef = useRef<Map<string, HTMLAudioElement>>(new Map());
   const timerRefs = useRef<number[]>([]);
@@ -359,6 +360,7 @@ export default function KeaiApp() {
     setFeedback("");
     setBeat(0);
     setRhythmPlaying(false);
+    responseTimesRef.current = [];
     setStartedAt(clockNow());
   }
 
@@ -373,7 +375,12 @@ export default function KeaiApp() {
     speak(nextTask.goal);
   }
 
-  async function recordRound(answer: number | null, interactionCount: number, skipped = false) {
+  async function recordRound(
+    answer: number | null,
+    interactionCount: number,
+    skipped = false,
+    responseTimesMs: number[] = responseTimesRef.current,
+  ) {
     if (!round) return;
     const payload = {
       sessionId,
@@ -382,8 +389,9 @@ export default function KeaiApp() {
       answer,
       attempts,
       hintLevel,
-      durationMs: Math.max(0, clockNow() - startedAt),
+      durationMs: Math.max(0, Math.round(clockNow() - startedAt)),
       interactionCount,
+      responseTimesMs: responseTimesMs.slice(0, 12),
       rangeMax: round.rangeMax,
       direction: round.direction,
       sequenceLength: round.pathSteps?.length || 1,
@@ -401,8 +409,17 @@ export default function KeaiApp() {
     setSyncState(saved ? "saved" : "offline");
   }
 
+  function pushResponseTime(elapsed: number) {
+    const previous = responseTimesRef.current;
+    const next = [...previous, Math.max(previous[previous.length - 1] ?? 0, elapsed)];
+    responseTimesRef.current = next.length > 12 ? [next[0], ...next.slice(-11)] : next;
+    return responseTimesRef.current;
+  }
+
   function complete(answer: number, interactionCount: number) {
     if (!round || stage === "complete") return;
+    const elapsed = Math.max(0, Math.round(clockNow() - startedAt));
+    const responseTimesMs = pushResponseTime(elapsed);
     setStage("complete");
     setFeedback(gameId === "frames" && round.frameMode === "hidden"
       ? `一共${round.totalCount}个，看到${round.visibleCount}个，藏起来${round.expected}个！`
@@ -410,11 +427,13 @@ export default function KeaiApp() {
     tone(660, 0.12);
     window.setTimeout(() => tone(820, 0.18), 100);
     speak("找到了，真不错！");
-    void recordRound(answer, interactionCount);
+    void recordRound(answer, interactionCount, false, responseTimesMs);
   }
 
   function retry(answer: number, message: string) {
     if (stage === "complete") return;
+    const elapsed = Math.max(0, Math.round(clockNow() - startedAt));
+    pushResponseTime(elapsed);
     setWrongAnswers((current) => [...current, answer].slice(-8));
     setAttempts((current) => Math.min(12, current + 1));
     setHintLevel((current) => Math.min(3, current + 1));
@@ -514,7 +533,7 @@ export default function KeaiApp() {
     if (!round || stage === "complete") return;
     setStage("complete");
     setFeedback("我们先休息一下，下一次再来探索。");
-    void recordRound(null, tapped.length + picked.length, true);
+    void recordRound(null, tapped.length + picked.length, true, responseTimesRef.current);
   }
 
   function nextRound() {

@@ -14,6 +14,7 @@ type Recent = {
   answer?: number | null; correct: boolean; independent?: boolean; assisted?: boolean;
   skipped: boolean; attempts?: number; hintLevel?: number; durationMs?: number; rangeMax?: number; direction?: string | null; sequenceLength?: number;
   errorType?: string | null; errorLabel?: string | null; createdAt: number;
+  responseTimesMs?: number[];
   sessionId?: string; materialId?: string | null; arrangement?: string | null;
   frameMode?: string | null; totalCount?: number | null; visibleCount?: number | null;
   reviewOfSessionId?: string | null; reviewDayOffset?: number | null; actualDelayDays?: number | null;
@@ -67,6 +68,13 @@ function timeLabel(value: number) {
 function duration(value: number) {
   if (!value) return "—";
   return value < 60_000 ? Math.max(1, Math.round(value / 1000)) + "秒" : Math.round(value / 60_000) + "分钟";
+}
+function responseTrace(values?: number[]) {
+  if (!values?.length) return "—";
+  return values.map((value, index) => {
+    const interval = index === 0 ? value : Math.max(0, value - (values[index - 1] ?? 0));
+    return (index === 0 ? "" : "+") + (interval / 1000).toFixed(1) + "秒";
+  }).join(" → ");
 }
 function materialLabel(value?: string | null) {
   const labels: Record<string, string> = { apple: "苹果", duck: "小鸭子", flower: "小花", star: "星星", strawberry: "草莓", orange: "橘子", banana: "香蕉", pear: "梨子", grape: "葡萄", toy: "小玩具", block: "积木", shell: "贝壳" };
@@ -486,13 +494,17 @@ export default function KeaiDashboard() {
                 <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>TASK-LEVEL EVIDENCE</span><h2>最近任务记录</h2></div></div>
                 <div className={styles.tableWrap}>
                   <table>
-                    <thead><tr><th>时间</th><th>游戏 / 能力</th><th>目标 / 作答</th><th>数域 / 方向</th><th>材料 / 排列</th><th>结构 / 复测</th><th>步骤</th><th>结果</th><th>尝试</th><th>提示</th><th>用时</th><th>诊断</th></tr></thead>
+                    <thead><tr><th>时间</th><th>游戏 / 能力</th><th>目标 / 作答</th><th>数域 / 方向</th><th>材料 / 排列</th><th>结构 / 复测</th><th>步骤</th><th>结果</th><th>尝试</th><th>提示</th><th>用时</th><th title="首答耗时；之后为每次重试间隔">作答节奏</th><th>诊断</th></tr></thead>
                     <tbody>
                       {(data.evidence || []).map((item) => <tr key={item.id}>
                         <td>{timeLabel(item.createdAt)}</td><td><strong>{item.gameTitle}</strong><small>{item.skillLabel}</small></td>
-                        <td>{item.expected ?? "—"} / {item.answer ?? "—"}</td><td>{item.rangeMax ? "1–" + item.rangeMax : "—"}{item.direction ? " · " + (item.direction === "forward" ? "顺数" : "倒数") : ""}</td><td>{item.gameId === "path" ? (item.sequenceLength ?? 1) + "步" : "—"}</td>
+                        <td>{item.expected ?? "—"} / {item.answer ?? "—"}</td><td>{item.rangeMax ? "1–" + item.rangeMax : "—"}{item.direction ? " · " + (item.direction === "forward" ? "顺数" : "倒数") : ""}</td>
+                        <td>{materialLabel(item.materialId)} / {arrangementLabel(item.arrangement)}</td>
+                        <td>{item.frameMode === "hidden" ? "五格阵遮挡" : item.reviewDayOffset ? "第" + item.reviewDayOffset + "天复测" : "常规"}</td>
+                        <td>{item.gameId === "path" ? (item.sequenceLength ?? 1) + "步" : "—"}</td>
                         <td>{item.skipped ? "跳过" : item.independent ? "独立" : item.assisted ? "提示后" : "未完成"}</td>
-                        <td>{item.attempts ?? "—"}</td><td>{item.hintLevel ?? "—"}</td><td>{item.durationMs === undefined ? "—" : duration(item.durationMs)}</td><td>{item.errorLabel || "—"}</td>
+                        <td>{item.attempts ?? "—"}</td><td>{item.hintLevel ?? "—"}</td>
+                        <td>{item.durationMs === undefined ? "—" : duration(item.durationMs)}</td><td>{responseTrace(item.responseTimesMs)}</td><td>{item.errorLabel || "—"}</td>
                       </tr>)}
                     </tbody>
                   </table>
