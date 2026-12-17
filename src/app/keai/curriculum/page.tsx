@@ -62,7 +62,7 @@ export default function KeaiCurriculumPage() {
   }>;
   const pilot = curriculum.pilot;
   return (
-    <main className={styles.root}>
+    <div className={styles.root}>
       <header className={styles.header}>
         <a href="/keai/" className={styles.brand}><span>✿</span><strong>SOC THINK 数学课程</strong><small>GLOBAL MATH CURRICULUM</small></a>
         <nav>
@@ -147,6 +147,6 @@ export default function KeaiCurriculumPage() {
 
         <footer className={styles.footer}>SOC THINK · GLOBAL MATHEMATICS CURRICULUM · V1.0.0</footer>
       </div>
-    </main>
+    </div>
   );
 }
