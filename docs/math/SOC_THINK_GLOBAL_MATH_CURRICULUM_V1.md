@@ -14,7 +14,7 @@
 
 ## 2. 新加坡数学参考框架
 
-参考新加坡教育部《Mathematics Syllabus: Primary One to Six》（2025 年 10 月更新版）：
+参考新加坡教育部《Mathematics Syllabus: Primary One to Six》（2025 年 10 月更新版）。该版说明 2021 大纲自 2026 年起适用于 Primary 6，因此本课程以当前完整 P1–P6 内容为小学对照基线：
 
 - 课程中心是 mathematical problem-solving competency。
 - 五个互相关联的能力维度：Concepts（概念）、Skills（技能）、Processes（数学过程）、Metacognition（元认知）、Attitudes（学习态度）。
@@ -25,7 +25,7 @@
 
 CPA（Concrete–Pictorial–Abstract，具体—图像—抽象）作为本课程的重要教学路径；数的分解组合（number bonds）、五格/十格阵、数轴、数组、线段图/条形模型（bar model）和问题解决启发策略作为核心表征工具。CPA 不是一次性、不可逆的三级台阶；学生遇到困难时可以回到实物或图像，多个表征也可以并行使用。
 
-本课程是参考框架后的原创课程设计，不复制新加坡教材、练习册、题目或页面。
+本课程是参考框架后的原创课程设计，不复制新加坡教材、练习册、题目或页面。年级地图同时覆盖序数、货币、时间、测量等细项，不只列出数学主干概念。
 
 ## 3. 课程总结构
 

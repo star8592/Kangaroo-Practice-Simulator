@@ -982,7 +982,8 @@
           ],
           "learningObjectives": [
             "理解十位和个位",
-            "读写、比较和排序100以内数"
+            "读写、比较和排序100以内数",
+            "理解序数词和第1至第10的顺序表达"
           ],
           "cpaRepresentations": [
             "concrete",
@@ -1603,14 +1604,15 @@
         {
           "id": "P2-U05",
           "strand": "measurement-and-geometry",
-          "title": "长度、质量、容量与时间",
+          "title": "长度、质量、容量、时间与货币",
           "bigIdea": "measurement",
           "prerequisites": [
             "P1-U04"
           ],
           "learningObjectives": [
-            "使用m、kg、g、L等单位",
-            "读分钟并计算简单时长"
+            "使用m、kg、g、L等单位进行测量和比较",
+            "读分钟并计算简单时长",
+            "用小数记法读取、比较和换算本地货币金额"
           ],
           "cpaRepresentations": [
             "concrete",
@@ -1986,14 +1988,15 @@
         {
           "id": "P3-U04",
           "strand": "measurement-and-geometry",
-          "title": "复合单位与时间",
+          "title": "复合单位、时间与货币",
           "bigIdea": "measurement",
           "prerequisites": [
             "P2-U05"
           ],
           "learningObjectives": [
             "转换常见复合单位",
-            "计算起始时间、结束时间和时长"
+            "计算起始时间、结束时间和时长",
+            "用小数记法加减货币金额"
           ],
           "cpaRepresentations": [
             "concrete",
