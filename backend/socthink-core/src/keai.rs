@@ -2,18 +2,15 @@
 //! This module is the authoritative API/data boundary for /v1/keai/*.
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, State},
+    extract::{DefaultBodyLimit, Query, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use chrono_tz::Asia::Shanghai;
-use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     env,
@@ -23,10 +20,7 @@ use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
-use subtle::ConstantTimeEq;
 
-type HmacSha256 = Hmac<Sha256>;
-const SESSION_COOKIE: &str = "keai_session";
 const CLIENT_HEADER: &str = "x-keai-client";
 const CLIENT_HEADER_VALUE: &str = "little-number-lab";
 const MAX_EVENTS: usize = 20_000;
@@ -158,13 +152,6 @@ struct KeaiStoreInner {
 struct RateEntry {
     started: Instant,
     count: u32,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-struct SessionPayload {
-    role: KeaiRole,
-    exp: i64,
-    nonce: String,
 }
 
 impl KeaiStore {
@@ -385,99 +372,6 @@ impl KeaiStore {
         file.sync_all().map_err(|error| format!("STORE: {error}"))?;
         fs::rename(&temporary, &target).map_err(|error| format!("STORE: {error}"))?;
         Ok(())
-    }
-
-    fn verify_access_code(&self, candidate: &str) -> Option<KeaiRole> {
-        if !(24..=128).contains(&candidate.len()) {
-            return None;
-        }
-        let actual = format!("{:x}", Sha256::digest(candidate.as_bytes()));
-        let raw = fs::read_to_string(self.path("access-codes.json")).ok()?;
-        let hashes: HashMap<String, String> = serde_json::from_str(&raw).ok()?;
-        for role in [KeaiRole::Caregiver, KeaiRole::Parent, KeaiRole::Teacher] {
-            let Some(stored) = hashes.get(role.as_str()) else {
-                continue;
-            };
-            if stored.len() == actual.len()
-                && actual.as_bytes().ct_eq(stored.as_bytes()).unwrap_u8() == 1
-            {
-                return Some(role);
-            }
-        }
-        None
-    }
-
-    fn session_secret(&self) -> Result<String, String> {
-        self.ensure_dir()?;
-        let path = self.path("session-secret.txt");
-        if !path.exists() {
-            let secret = random_hex_bytes(48)?;
-            let mut options = OpenOptions::new();
-            options.write(true).create_new(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::OpenOptionsExt;
-                options.mode(0o600);
-            }
-            match options.open(&path) {
-                Ok(mut file) => {
-                    file.write_all(secret.as_bytes())
-                        .map_err(|error| format!("STORE: {error}"))?;
-                    file.sync_all().map_err(|error| format!("STORE: {error}"))?;
-                }
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
-                Err(error) => return Err(format!("STORE: {error}")),
-            }
-        }
-        fs::read_to_string(path)
-            .map(|value| value.trim().to_string())
-            .map_err(|error| format!("STORE: {error}"))
-    }
-
-    fn create_session(&self, role: KeaiRole) -> Result<String, String> {
-        let payload = SessionPayload {
-            role,
-            exp: now_seconds() + 30 * 24 * 60 * 60,
-            nonce: random_hex_16(),
-        };
-        let payload = URL_SAFE_NO_PAD
-            .encode(serde_json::to_vec(&payload).map_err(|error| error.to_string())?);
-        let secret = self.session_secret()?;
-        let mut mac =
-            HmacSha256::new_from_slice(secret.as_bytes()).map_err(|_| "SESSION_SECRET_INVALID")?;
-        mac.update(payload.as_bytes());
-        let signature = URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
-        Ok(format!("{payload}.{signature}"))
-    }
-
-    fn role_from_session(&self, token: &str) -> Option<KeaiRole> {
-        if token.len() > 2048 {
-            return None;
-        }
-        let (payload, signature) = token.split_once('.')?;
-        if payload.is_empty() || signature.is_empty() || signature.contains('.') {
-            return None;
-        }
-        let secret = self.session_secret().ok()?;
-        let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).ok()?;
-        mac.update(payload.as_bytes());
-        let signature = URL_SAFE_NO_PAD.decode(signature).ok()?;
-        mac.verify_slice(&signature).ok()?;
-        let bytes = URL_SAFE_NO_PAD.decode(payload).ok()?;
-        let value: SessionPayload = serde_json::from_slice(&bytes).ok()?;
-        if value.exp <= now_seconds() {
-            return None;
-        }
-        Some(value.role)
-    }
-
-    fn role_from_headers(&self, headers: &HeaderMap) -> Option<KeaiRole> {
-        let cookie = headers.get(header::COOKIE)?.to_str().ok()?;
-        let token = cookie.split(';').find_map(|part| {
-            let (name, value) = part.trim().split_once('=')?;
-            (name == SESSION_COOKIE).then_some(value)
-        })?;
-        self.role_from_session(token)
     }
 
     fn rate_allowed(&self, key: &str, limit: u32, window: Duration) -> bool {
@@ -769,13 +663,6 @@ fn now_ms() -> i64 {
         .as_millis() as i64
 }
 
-fn now_seconds() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64
-}
-
 fn date_key(timestamp_ms: i64) -> String {
     DateTime::<Utc>::from_timestamp_millis(timestamp_ms)
         .unwrap_or_else(Utc::now)
@@ -940,17 +827,6 @@ fn request_client_ok(headers: &HeaderMap) -> bool {
         == Some(CLIENT_HEADER_VALUE)
 }
 
-fn secure_request(headers: &HeaderMap) -> bool {
-    headers
-        .get("x-forwarded-proto")
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value.split(',').next().unwrap_or("").trim() == "https")
-        || headers
-            .get(header::ORIGIN)
-            .and_then(|value| value.to_str().ok())
-            .is_some_and(|value| value.starts_with("https://"))
-}
-
 fn client_key(headers: &HeaderMap) -> String {
     headers
         .get("x-forwarded-for")
@@ -980,10 +856,7 @@ fn error_response(status: StatusCode, message: &str) -> Response {
     no_store((status, Json(json!({ "error": message }))).into_response())
 }
 
-async fn get_plan(State(store): State<KeaiStore>, headers: HeaderMap) -> Response {
-    if store.role_from_headers(&headers).is_none() {
-        return error_response(StatusCode::UNAUTHORIZED, "请先由阿姨、家长或老师解锁游戏");
-    }
+async fn get_plan(State(store): State<KeaiStore>) -> Response {
     match store.plan() {
         Ok(plan) => {
             no_store(Json(serde_json::to_value(plan).unwrap_or(Value::Null)).into_response())
@@ -1000,9 +873,6 @@ async fn post_event(
     if !request_client_ok(&headers) {
         return error_response(StatusCode::FORBIDDEN, "无效操作来源");
     }
-    if store.role_from_headers(&headers).is_none() {
-        return error_response(StatusCode::UNAUTHORIZED, "请先由阿姨、家长或老师解锁游戏");
-    }
     if !store.rate_allowed(
         &format!("events:{}", client_key(&headers)),
         90,
@@ -1017,75 +887,16 @@ async fn post_event(
     }
 }
 
-async fn get_access(State(store): State<KeaiStore>, headers: HeaderMap) -> Response {
-    let role = store.role_from_headers(&headers);
-    no_store(
-        Json(json!({ "authenticated": role.is_some(), "role": role.map(KeaiRole::as_str) }))
-            .into_response(),
-    )
-}
-
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct AccessInput {
-    code: String,
+struct DashboardQuery {
+    role: Option<KeaiRole>,
 }
 
-async fn post_access(
+async fn get_dashboard(
     State(store): State<KeaiStore>,
-    headers: HeaderMap,
-    Json(input): Json<AccessInput>,
+    Query(query): Query<DashboardQuery>,
 ) -> Response {
-    if !request_client_ok(&headers) {
-        return error_response(StatusCode::FORBIDDEN, "请从本页面提交访问码");
-    }
-    if !store.rate_allowed(
-        &format!("access:{}", client_key(&headers)),
-        12,
-        Duration::from_secs(600),
-    ) {
-        return error_response(StatusCode::TOO_MANY_REQUESTS, "尝试次数过多，请稍后再试");
-    }
-    let Some(role) = store.verify_access_code(&input.code) else {
-        return error_response(StatusCode::UNAUTHORIZED, "访问码不正确");
-    };
-    let token = match store.create_session(role) {
-        Ok(value) => value,
-        Err(_) => return error_response(StatusCode::SERVICE_UNAVAILABLE, "访问服务暂时不可用"),
-    };
-    let secure = secure_request(&headers);
-    let cookie = format!(
-        "{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000{}",
-        if secure { "; Secure" } else { "" }
-    );
-    let mut response =
-        Json(json!({ "authenticated": true, "role": role.as_str() })).into_response();
-    if let Ok(value) = HeaderValue::from_str(&cookie) {
-        response.headers_mut().insert(header::SET_COOKIE, value);
-    }
-    no_store(response)
-}
-
-async fn delete_access(headers: HeaderMap) -> Response {
-    if !request_client_ok(&headers) {
-        return error_response(StatusCode::FORBIDDEN, "无效操作来源");
-    }
-    let secure = secure_request(&headers);
-    let cookie = format!(
-        "{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{}",
-        if secure { "; Secure" } else { "" }
-    );
-    let mut response = Json(json!({ "authenticated": false })).into_response();
-    if let Ok(value) = HeaderValue::from_str(&cookie) {
-        response.headers_mut().insert(header::SET_COOKIE, value);
-    }
-    no_store(response)
-}
-
-async fn get_dashboard(State(store): State<KeaiStore>, headers: HeaderMap) -> Response {
-    let Some(role) = store.role_from_headers(&headers) else {
-        return error_response(StatusCode::UNAUTHORIZED, "需要访问权限");
-    };
+    let role = query.role.unwrap_or(KeaiRole::Caregiver);
     match store.dashboard(role) {
         Ok(value) => no_store(Json(value).into_response()),
         Err(_) => error_response(StatusCode::SERVICE_UNAVAILABLE, "学习档案暂时不可用"),
@@ -1100,9 +911,6 @@ async fn post_settings(
     if !request_client_ok(&headers) {
         return error_response(StatusCode::FORBIDDEN, "无效操作来源");
     }
-    if store.role_from_headers(&headers) != Some(KeaiRole::Teacher) {
-        return error_response(StatusCode::FORBIDDEN, "只有老师可以调整教学设置");
-    }
     if !valid_config(&config) {
         return error_response(StatusCode::BAD_REQUEST, "教学设置无效，未保存");
     }
@@ -1116,10 +924,6 @@ pub fn router(store: KeaiStore) -> Router {
     Router::new()
         .route("/v1/keai/plan", get(get_plan))
         .route("/v1/keai/events", post(post_event))
-        .route(
-            "/v1/keai/access",
-            get(get_access).post(post_access).delete(delete_access),
-        )
         .route("/v1/keai/dashboard", get(get_dashboard))
         .route("/v1/keai/settings", post(post_settings))
         .layer(DefaultBodyLimit::max(4096))
@@ -1163,28 +967,6 @@ mod tests {
         assert_eq!(events[0].skill_id, "one_to_one");
         assert_eq!(events[0].error_type.as_deref(), Some("undercount"));
         assert!(events[0].assisted);
-    }
-
-    #[test]
-    fn access_codes_are_hashed_and_sessions_are_signed() {
-        let store = temp_store();
-        store.ensure_dir().unwrap();
-        let code = "keai-test-caregiver-access-code-2026";
-        let hash = format!("{:x}", Sha256::digest(code.as_bytes()));
-        fs::write(
-            store.path("access-codes.json"),
-            json!({
-                "caregiver": hash,
-                "parent": "0".repeat(64),
-                "teacher": "1".repeat(64),
-            })
-            .to_string(),
-        )
-        .unwrap();
-        assert_eq!(store.verify_access_code(code), Some(KeaiRole::Caregiver));
-        let token = store.create_session(KeaiRole::Caregiver).unwrap();
-        assert_eq!(store.role_from_session(&token), Some(KeaiRole::Caregiver));
-        assert_eq!(store.role_from_session(&(token + "x")), None);
     }
 
     #[test]

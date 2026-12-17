@@ -149,26 +149,10 @@ export default function KeaiApp() {
   const [rhythmPlaying, setRhythmPlaying] = useState(false);
   const [beat, setBeat] = useState(0);
   const [syncState, setSyncState] = useState<"ready" | "saved" | "offline">("ready");
-  const [accessReady, setAccessReady] = useState(false);
-  const [accessRole, setAccessRole] = useState<string | null>(null);
-  const [accessCode, setAccessCode] = useState("");
-  const [accessError, setAccessError] = useState("");
-  const [accessBusy, setAccessBusy] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
   const timerRefs = useRef<number[]>([]);
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/keai/access", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() as Promise<{ authenticated: boolean; role: string | null }> : null)
-      .then((value) => { if (active && value?.authenticated && value.role) setAccessRole(value.role); })
-      .catch(() => undefined)
-      .finally(() => { if (active) setAccessReady(true); });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (!accessRole) return;
     let active = true;
     fetch("/api/keai/plan", { cache: "no-store" })
       .then((response) => response.ok ? response.json() as Promise<Plan> : null)
@@ -181,35 +165,12 @@ export default function KeaiApp() {
       active = false;
       window.removeEventListener("online", onOnline);
     };
-  }, [accessRole]);
+  }, []);
 
   useEffect(() => () => {
     timerRefs.current.forEach((timer) => window.clearTimeout(timer));
     audioRef.current?.close().catch(() => undefined);
   }, []);
-
-  async function unlockPlay() {
-    if (!accessCode.trim() || accessBusy) return;
-    setAccessBusy(true);
-    setAccessError("");
-    try {
-      const response = await fetch("/api/keai/access", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Keai-Client": "little-number-lab" },
-        body: JSON.stringify({ code: accessCode.trim() }),
-      });
-      const value = await response.json() as { authenticated?: boolean; role?: string; error?: string };
-      if (!response.ok || !value.authenticated || !value.role) {
-        throw new Error(value.error || "访问码不正确");
-      }
-      setAccessRole(value.role);
-      setAccessCode("");
-    } catch {
-      setAccessError("访问码不正确，或暂时无法连接学习档案。请大人检查后再试。");
-    } finally {
-      setAccessBusy(false);
-    }
-  }
 
   function tone(frequency = 520, duration = 0.14, wave: OscillatorType = "sine") {
     if (!soundEnabled || typeof window === "undefined") return;
@@ -413,30 +374,6 @@ export default function KeaiApp() {
       gameId === "frames" ? "每个格子放一个积木，填好以后再数一遍。" :
       "可以再听一次鼓声，不用着急。"
     : "";
-
-  if (!accessReady) {
-    return <section className={styles.unlockScreen}><div className={styles.unlockCard}><span className={styles.unlockIcon}>🌱</span><h1>正在打开数字乐园</h1><p>马上就好，我们先准备今天的小冒险。</p></div></section>;
-  }
-
-  if (!accessRole) {
-    return (
-      <section className={styles.unlockScreen}>
-        <section className={styles.unlockCard}>
-          <span className={styles.unlockIcon}>🔐</span>
-          <span className={styles.unlockEyebrow}>A LITTLE ADULT CHECK-IN</span>
-          <h1>请先由大人打开数字乐园</h1>
-          <p>请阿姨、家长或老师输入专属访问码。解锁后，这台设备就能安全记录可爱的学习过程。</p>
-          <form className={styles.unlockForm} onSubmit={(event) => { event.preventDefault(); void unlockPlay(); }}>
-            <label htmlFor="keai-adult-code">成人访问码</label>
-            <input id="keai-adult-code" className={styles.unlockInput} type="password" autoComplete="one-time-code" value={accessCode} onChange={(event) => setAccessCode(event.target.value)} placeholder="请输入专属访问码" />
-            {accessError && <p className={styles.unlockError} role="alert">{accessError}</p>}
-            <button className={styles.unlockButton} type="submit" disabled={accessBusy || !accessCode.trim()}>{accessBusy ? "正在解锁……" : "解锁游戏 →"}</button>
-          </form>
-          <a className={styles.unlockAdminLink} href="/keai/dashboard">大人管理入口</a>
-        </section>
-      </section>
-    );
-  }
 
   return (
     <div className={styles.root}>

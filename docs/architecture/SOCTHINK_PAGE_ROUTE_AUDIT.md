@@ -125,7 +125,7 @@
 | `/verification` | 全部考试 | `/math-practice` | 公开证据 | 数学指南 → Lean/Mathlib 验证档案 |
 | `/wuhan-map` | 独立研究项目 | `/` | 独立研究项目 noindex | SchoolThink 独立子目录；项目立项书 `docs/wuhan-market-map/PROJECT_CHARTER.md`；不进入主导航、Sitemap，不接入学生账户或支付 |
 
-| `/keai` | 独立研究项目 | `/` | 受控学习工具 | K-A01 Little Number Lab 儿童互动端；须由阿姨、家长或老师输入专属访问码解锁，学习事件写入 Rust 学习档案。 |
+| `/keai` | 独立研究项目 | `/` | 受控学习工具 | K-A01 Little Number Lab 儿童互动端；免登录直接进入，学习事件写入 Rust 学习档案。 |
 | `/keai/dashboard` | 独立研究项目 | `/` | 受控管理 | 阿姨、家长、教师分角色访问；教师可查看任务级证据并调整自适应训练参数。 |
 
 ## 3. 逐层汇总与不变约束
