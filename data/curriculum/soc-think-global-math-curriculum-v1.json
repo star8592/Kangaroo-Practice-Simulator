@@ -1,0 +1,4362 @@
+{
+  "schemaVersion": "1.0.0",
+  "curriculumId": "socthink-global-math",
+  "version": "1.0.0",
+  "title": "SOC THINK 全球数学课程体系",
+  "reference": {
+    "primaryBenchmark": "Singapore MOE Mathematics Syllabus: Primary One to Six",
+    "benchmarkVersion": "2021 syllabus, updated October 2025",
+    "officialFramework": [
+      "mathematical-problem-solving",
+      "concepts",
+      "skills",
+      "processes",
+      "metacognition",
+      "attitudes"
+    ],
+    "teachingMethods": [
+      "CPA",
+      "number-bonds",
+      "five-and-ten-frames",
+      "number-line",
+      "arrays-and-equal-groups",
+      "bar-model",
+      "ratio-table",
+      "problem-solving-heuristics"
+    ],
+    "originalContentOnly": true
+  },
+  "strands": [
+    {
+      "id": "number-and-algebra",
+      "name": "数与代数",
+      "description": "数感、位值、运算意义、计算策略、分数、小数、百分数、比率、代数表达与方程。"
+    },
+    {
+      "id": "measurement-and-geometry",
+      "name": "度量与几何",
+      "description": "长度、质量、容量、时间、货币、周长、面积、体积、图形性质和空间想象。"
+    },
+    {
+      "id": "statistics-and-data",
+      "name": "统计与数据",
+      "description": "分类、数据收集、整理、图表表达、解读和统计分析。"
+    }
+  ],
+  "crossCuttingCompetencies": [
+    "pattern-and-structure",
+    "logical-reasoning",
+    "mathematical-communication",
+    "estimation-and-checking",
+    "problem-solving",
+    "modelling-and-transfer",
+    "metacognition",
+    "mathematical-confidence"
+  ],
+  "bigIdeas": [
+    {
+      "id": "quantity",
+      "name": "数量与基数",
+      "description": "数词、符号、集合和数量之间的关系。"
+    },
+    {
+      "id": "part-whole",
+      "name": "部分与整体",
+      "description": "数量可以拆分、合并，整体与部分相互联系。"
+    },
+    {
+      "id": "place-value",
+      "name": "位值",
+      "description": "数字位置决定数值，十进制单位可以组合与拆分。"
+    },
+    {
+      "id": "equivalence",
+      "name": "等价",
+      "description": "不同表示可以表达相同数量或关系。"
+    },
+    {
+      "id": "invariance",
+      "name": "不变量",
+      "description": "对象排列或形式变化时，某些数学性质保持不变。"
+    },
+    {
+      "id": "patterns",
+      "name": "模式与规律",
+      "description": "识别重复、变化和可推广的结构。"
+    },
+    {
+      "id": "measurement",
+      "name": "度量",
+      "description": "用单位量化属性并比较、排序和计算。"
+    },
+    {
+      "id": "representation",
+      "name": "表征",
+      "description": "用实物、图示、语言、表格和符号表达数学关系。"
+    },
+    {
+      "id": "proportionality",
+      "name": "比例关系",
+      "description": "理解两种数量之间保持稳定的乘法关系。"
+    },
+    {
+      "id": "spatial-relations",
+      "name": "空间关系",
+      "description": "理解位置、形状、方向、变换和空间结构。"
+    }
+  ],
+  "masteryScale": [
+    {
+      "level": 0,
+      "id": "not-introduced",
+      "label": "未接触"
+    },
+    {
+      "level": 1,
+      "id": "recognition",
+      "label": "能识别或模仿"
+    },
+    {
+      "level": 2,
+      "id": "supported",
+      "label": "提示下能理解或完成"
+    },
+    {
+      "level": 3,
+      "id": "independent",
+      "label": "能独立解释并应用"
+    },
+    {
+      "level": 4,
+      "id": "transfer",
+      "label": "能迁移到陌生情境并在延迟复测中保持"
+    }
+  ],
+  "lessonPhases": [
+    {
+      "id": "readiness",
+      "name": "准备",
+      "purpose": "唤醒前置知识、了解起点、建立问题情境。"
+    },
+    {
+      "id": "engagement",
+      "name": "投入",
+      "purpose": "通过操作、探究、讨论或直接教学建立新概念。"
+    },
+    {
+      "id": "mastery",
+      "name": "掌握",
+      "purpose": "练习、解释、反思、迁移并形成下一课连接。"
+    }
+  ],
+  "levels": [
+    {
+      "id": "EY3",
+      "label": "幼儿数学准备",
+      "ageRange": "3-4",
+      "stage": "early-years",
+      "units": [
+        {
+          "id": "EY3-U01",
+          "strand": "number-and-algebra",
+          "title": "配对、一一对应与小数量",
+          "bigIdea": "quantity",
+          "prerequisites": [],
+          "learningObjectives": [
+            "按属性配对和分类",
+            "感知1至3/5个物体",
+            "建立一物对应一次操作"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY3-U01-C01"
+          ],
+          "objectiveIds": [
+            "EY3-U01-O01",
+            "EY3-U01-O02",
+            "EY3-U01-O03"
+          ]
+        },
+        {
+          "id": "EY3-U02",
+          "strand": "number-and-algebra",
+          "title": "比较与简单模式",
+          "bigIdea": "patterns",
+          "prerequisites": [],
+          "learningObjectives": [
+            "比较多与少、大与小",
+            "识别重复的颜色、声音和动作模式"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY3-U02-C01"
+          ],
+          "objectiveIds": [
+            "EY3-U02-O01",
+            "EY3-U02-O02"
+          ]
+        },
+        {
+          "id": "EY3-U03",
+          "strand": "measurement-and-geometry",
+          "title": "空间与形状",
+          "bigIdea": "spatial-relations",
+          "prerequisites": [],
+          "learningObjectives": [
+            "理解上下、里外、前后",
+            "通过拼搭识别基本形状"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY3-U03-C01"
+          ],
+          "objectiveIds": [
+            "EY3-U03-O01",
+            "EY3-U03-O02"
+          ]
+        },
+        {
+          "id": "EY3-U04",
+          "strand": "measurement-and-geometry",
+          "title": "生活中的度量",
+          "bigIdea": "measurement",
+          "prerequisites": [],
+          "learningObjectives": [
+            "用非标准单位比较长度和容量",
+            "在生活中体验分配和排序"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY3-U04-C01"
+          ],
+          "objectiveIds": [
+            "EY3-U04-O01",
+            "EY3-U04-O02"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EY4",
+      "label": "数量关系建立",
+      "ageRange": "4-5",
+      "stage": "early-years",
+      "units": [
+        {
+          "id": "EY4-U01",
+          "strand": "number-and-algebra",
+          "title": "点数与基数",
+          "bigIdea": "quantity",
+          "prerequisites": [
+            "EY3-U01"
+          ],
+          "learningObjectives": [
+            "稳定点数1至5并逐步扩展至10",
+            "理解最后一个数词代表总量"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY4-U01-C01"
+          ],
+          "objectiveIds": [
+            "EY4-U01-O01",
+            "EY4-U01-O02"
+          ]
+        },
+        {
+          "id": "EY4-U02",
+          "strand": "number-and-algebra",
+          "title": "数量与数字映射",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "EY4-U01"
+          ],
+          "learningObjectives": [
+            "在数量理解基础上匹配数字符号",
+            "完成按数取物和反向匹配"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY4-U02-C01"
+          ],
+          "objectiveIds": [
+            "EY4-U02-O01",
+            "EY4-U02-O02"
+          ]
+        },
+        {
+          "id": "EY4-U03",
+          "strand": "number-and-algebra",
+          "title": "数序与相邻数",
+          "bigIdea": "patterns",
+          "prerequisites": [
+            "EY4-U01"
+          ],
+          "learningObjectives": [
+            "从不同起点继续数",
+            "理解前一个、后一个、多1和少1"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY4-U03-C01"
+          ],
+          "objectiveIds": [
+            "EY4-U03-O01",
+            "EY4-U03-O02"
+          ]
+        },
+        {
+          "id": "EY4-U04",
+          "strand": "measurement-and-geometry",
+          "title": "形状、空间与比较",
+          "bigIdea": "spatial-relations",
+          "prerequisites": [
+            "EY3-U03"
+          ],
+          "learningObjectives": [
+            "描述常见形状",
+            "按位置、长度和大小比较物体"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY4-U04-C01"
+          ],
+          "objectiveIds": [
+            "EY4-U04-O01",
+            "EY4-U04-O02"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EY5",
+      "label": "小学数学准备",
+      "ageRange": "5-6",
+      "stage": "early-years",
+      "units": [
+        {
+          "id": "EY5-U01",
+          "strand": "number-and-algebra",
+          "title": "10以内数量结构与数序",
+          "bigIdea": "quantity",
+          "prerequisites": [
+            "EY4-U01",
+            "EY4-U03"
+          ],
+          "learningObjectives": [
+            "稳固10以内点数和符号映射",
+            "理解20以内数序",
+            "识别多1和少1"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY5-U01-C01"
+          ],
+          "objectiveIds": [
+            "EY5-U01-O01",
+            "EY5-U01-O02",
+            "EY5-U01-O03"
+          ]
+        },
+        {
+          "id": "EY5-U02",
+          "strand": "number-and-algebra",
+          "title": "5和10的数的组成",
+          "bigIdea": "part-whole",
+          "prerequisites": [
+            "EY5-U01"
+          ],
+          "learningObjectives": [
+            "用五格阵和十格阵表示数量",
+            "理解5和10的部分—整体关系"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY5-U02-C01"
+          ],
+          "objectiveIds": [
+            "EY5-U02-O01",
+            "EY5-U02-O02"
+          ]
+        },
+        {
+          "id": "EY5-U03",
+          "strand": "number-and-algebra",
+          "title": "故事中的加与减",
+          "bigIdea": "part-whole",
+          "prerequisites": [
+            "EY5-U02"
+          ],
+          "learningObjectives": [
+            "用实物和图示表示合并、增加、拿走和比较",
+            "在理解后尝试简单数句"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY5-U03-C01"
+          ],
+          "objectiveIds": [
+            "EY5-U03-O01",
+            "EY5-U03-O02"
+          ]
+        },
+        {
+          "id": "EY5-U04",
+          "strand": "measurement-and-geometry",
+          "title": "空间、形状与生活测量",
+          "bigIdea": "measurement",
+          "prerequisites": [
+            "EY4-U04"
+          ],
+          "learningObjectives": [
+            "比较长度和容量",
+            "识别二维与三维形状",
+            "理解简单时间顺序"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY5-U04-C01"
+          ],
+          "objectiveIds": [
+            "EY5-U04-O01",
+            "EY5-U04-O02",
+            "EY5-U04-O03"
+          ]
+        },
+        {
+          "id": "EY5-U05",
+          "strand": "statistics-and-data",
+          "title": "分类和简单数据",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "EY4-U02"
+          ],
+          "learningObjectives": [
+            "收集和分类简单数据",
+            "用实物图表表达并说出观察结果"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.8,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "把同一信息从实物、语言、表格或图表转换成另一种表示。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SOC-THINK-EARLY-YEARS"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "EY5-U05-C01"
+          ],
+          "objectiveIds": [
+            "EY5-U05-O01",
+            "EY5-U05-O02"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P1",
+      "label": "小学一年级",
+      "ageRange": "6-7",
+      "stage": "primary",
+      "units": [
+        {
+          "id": "P1-U01",
+          "strand": "number-and-algebra",
+          "title": "100以内数与位值",
+          "bigIdea": "place-value",
+          "prerequisites": [
+            "EY5-U01"
+          ],
+          "learningObjectives": [
+            "理解十位和个位",
+            "读写、比较和排序100以内数"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P1"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P1-U01-C01"
+          ],
+          "objectiveIds": [
+            "P1-U01-O01",
+            "P1-U01-O02"
+          ]
+        },
+        {
+          "id": "P1-U02",
+          "strand": "number-and-algebra",
+          "title": "加法与减法",
+          "bigIdea": "part-whole",
+          "prerequisites": [
+            "P1-U01",
+            "EY5-U02"
+          ],
+          "learningObjectives": [
+            "理解加减意义和互逆关系",
+            "进行100以内加减和基础心算"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P1"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P1-U02-C01"
+          ],
+          "objectiveIds": [
+            "P1-U02-O01",
+            "P1-U02-O02"
+          ]
+        },
+        {
+          "id": "P1-U03",
+          "strand": "number-and-algebra",
+          "title": "乘除法的意义",
+          "bigIdea": "part-whole",
+          "prerequisites": [
+            "P1-U01",
+            "EY5-U02"
+          ],
+          "learningObjectives": [
+            "用等组理解乘法",
+            "用平均分理解除法"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P1"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P1-U03-C01"
+          ],
+          "objectiveIds": [
+            "P1-U03-O01",
+            "P1-U03-O02"
+          ]
+        },
+        {
+          "id": "P1-U04",
+          "strand": "measurement-and-geometry",
+          "title": "长度、时间与货币",
+          "bigIdea": "measurement",
+          "prerequisites": [
+            "EY5-U04"
+          ],
+          "learningObjectives": [
+            "使用厘米测量",
+            "理解时刻和简单时长",
+            "识别和计算简单货币金额"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P1"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P1-U04-C01"
+          ],
+          "objectiveIds": [
+            "P1-U04-O01",
+            "P1-U04-O02",
+            "P1-U04-O03"
+          ]
+        },
+        {
+          "id": "P1-U05",
+          "strand": "measurement-and-geometry",
+          "title": "二维图形",
+          "bigIdea": "spatial-relations",
+          "prerequisites": [
+            "EY5-U04"
+          ],
+          "learningObjectives": [
+            "识别、描述和组合基本二维图形"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P1"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P1-U05-C01"
+          ],
+          "objectiveIds": [
+            "P1-U05-O01"
+          ]
+        },
+        {
+          "id": "P1-U06",
+          "strand": "statistics-and-data",
+          "title": "象形图",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "EY5-U05"
+          ],
+          "learningObjectives": [
+            "读取和解释简单象形图"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "把同一信息从实物、语言、表格或图表转换成另一种表示。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P1"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P1-U06-C01"
+          ],
+          "objectiveIds": [
+            "P1-U06-O01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "label": "小学二年级",
+      "ageRange": "7-8",
+      "stage": "primary",
+      "units": [
+        {
+          "id": "P2-U01",
+          "strand": "number-and-algebra",
+          "title": "1000以内数",
+          "bigIdea": "place-value",
+          "prerequisites": [
+            "P1-U01"
+          ],
+          "learningObjectives": [
+            "理解百位、十位和个位",
+            "识别奇数偶数和数列规律"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P2"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P2-U01-C01"
+          ],
+          "objectiveIds": [
+            "P2-U01-O01",
+            "P2-U01-O02"
+          ]
+        },
+        {
+          "id": "P2-U02",
+          "strand": "number-and-algebra",
+          "title": "三位数加减",
+          "bigIdea": "place-value",
+          "prerequisites": [
+            "P1-U02"
+          ],
+          "learningObjectives": [
+            "理解进位退位的位值意义",
+            "使用心算和竖式并能解释步骤"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P2"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P2-U02-C01"
+          ],
+          "objectiveIds": [
+            "P2-U02-O01",
+            "P2-U02-O02"
+          ]
+        },
+        {
+          "id": "P2-U03",
+          "strand": "number-and-algebra",
+          "title": "乘法表与乘除关系",
+          "bigIdea": "part-whole",
+          "prerequisites": [
+            "P1-U03"
+          ],
+          "learningObjectives": [
+            "掌握2、3、4、5、10的乘法结构",
+            "理解乘除互逆"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P2"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P2-U03-C01"
+          ],
+          "objectiveIds": [
+            "P2-U03-O01",
+            "P2-U03-O02"
+          ]
+        },
+        {
+          "id": "P2-U04",
+          "strand": "number-and-algebra",
+          "title": "分数初步",
+          "bigIdea": "equivalence",
+          "prerequisites": [
+            "EY5-U02"
+          ],
+          "learningObjectives": [
+            "理解单位分数和同分母分数",
+            "比较和进行简单加减"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P2"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P2-U04-C01"
+          ],
+          "objectiveIds": [
+            "P2-U04-O01",
+            "P2-U04-O02"
+          ]
+        },
+        {
+          "id": "P2-U05",
+          "strand": "measurement-and-geometry",
+          "title": "长度、质量、容量与时间",
+          "bigIdea": "measurement",
+          "prerequisites": [
+            "P1-U04"
+          ],
+          "learningObjectives": [
+            "使用m、kg、g、L等单位",
+            "读分钟并计算简单时长"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P2"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P2-U05-C01"
+          ],
+          "objectiveIds": [
+            "P2-U05-O01",
+            "P2-U05-O02"
+          ]
+        },
+        {
+          "id": "P2-U06",
+          "strand": "measurement-and-geometry",
+          "title": "二维与三维图形",
+          "bigIdea": "spatial-relations",
+          "prerequisites": [
+            "P1-U05"
+          ],
+          "learningObjectives": [
+            "识别基本三维形体",
+            "按属性构造和补全图形规律"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P2"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P2-U06-C01"
+          ],
+          "objectiveIds": [
+            "P2-U06-O01",
+            "P2-U06-O02"
+          ]
+        },
+        {
+          "id": "P2-U07",
+          "strand": "statistics-and-data",
+          "title": "带尺度象形图",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "P1-U06"
+          ],
+          "learningObjectives": [
+            "读取带比例尺度的象形图"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "把同一信息从实物、语言、表格或图表转换成另一种表示。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P2"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P2-U07-C01"
+          ],
+          "objectiveIds": [
+            "P2-U07-O01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "label": "小学三年级",
+      "ageRange": "8-9",
+      "stage": "primary",
+      "units": [
+        {
+          "id": "P3-U01",
+          "strand": "number-and-algebra",
+          "title": "10000以内数与四则结构",
+          "bigIdea": "place-value",
+          "prerequisites": [
+            "P2-U01",
+            "P2-U02"
+          ],
+          "learningObjectives": [
+            "理解千位及位值",
+            "进行多位数加减"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P3"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P3-U01-C01"
+          ],
+          "objectiveIds": [
+            "P3-U01-O01",
+            "P3-U01-O02"
+          ]
+        },
+        {
+          "id": "P3-U02",
+          "strand": "number-and-algebra",
+          "title": "乘除法与余数",
+          "bigIdea": "part-whole",
+          "prerequisites": [
+            "P2-U03"
+          ],
+          "learningObjectives": [
+            "掌握6至9乘法表",
+            "理解余数",
+            "掌握三位数乘除以一位数"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P3"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P3-U02-C01"
+          ],
+          "objectiveIds": [
+            "P3-U02-O01",
+            "P3-U02-O02",
+            "P3-U02-O03"
+          ]
+        },
+        {
+          "id": "P3-U03",
+          "strand": "number-and-algebra",
+          "title": "等值分数",
+          "bigIdea": "equivalence",
+          "prerequisites": [
+            "P2-U04"
+          ],
+          "learningObjectives": [
+            "识别等值分数",
+            "约分和比较分数",
+            "完成简单分数加减"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P3"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P3-U03-C01"
+          ],
+          "objectiveIds": [
+            "P3-U03-O01",
+            "P3-U03-O02",
+            "P3-U03-O03"
+          ]
+        },
+        {
+          "id": "P3-U04",
+          "strand": "measurement-and-geometry",
+          "title": "复合单位与时间",
+          "bigIdea": "measurement",
+          "prerequisites": [
+            "P2-U05"
+          ],
+          "learningObjectives": [
+            "转换常见复合单位",
+            "计算起始时间、结束时间和时长"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P3"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P3-U04-C01"
+          ],
+          "objectiveIds": [
+            "P3-U04-O01",
+            "P3-U04-O02"
+          ]
+        },
+        {
+          "id": "P3-U05",
+          "strand": "measurement-and-geometry",
+          "title": "周长、面积与角",
+          "bigIdea": "measurement",
+          "prerequisites": [
+            "P2-U05",
+            "P2-U06"
+          ],
+          "learningObjectives": [
+            "区分周长和面积",
+            "理解直角及平行垂直关系"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P3"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P3-U05-C01"
+          ],
+          "objectiveIds": [
+            "P3-U05-O01",
+            "P3-U05-O02"
+          ]
+        },
+        {
+          "id": "P3-U06",
+          "strand": "statistics-and-data",
+          "title": "条形图",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "P2-U07"
+          ],
+          "learningObjectives": [
+            "读取不同刻度的条形图"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "把同一信息从实物、语言、表格或图表转换成另一种表示。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P3"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P3-U06-C01"
+          ],
+          "objectiveIds": [
+            "P3-U06-O01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "label": "小学四年级",
+      "ageRange": "9-10",
+      "stage": "primary",
+      "units": [
+        {
+          "id": "P4-U01",
+          "strand": "number-and-algebra",
+          "title": "100000以内数与因数倍数",
+          "bigIdea": "patterns",
+          "prerequisites": [
+            "P3-U01"
+          ],
+          "learningObjectives": [
+            "理解更高位值和估算",
+            "识别因数、倍数和公因数"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P4"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P4-U01-C01"
+          ],
+          "objectiveIds": [
+            "P4-U01-O01",
+            "P4-U01-O02"
+          ]
+        },
+        {
+          "id": "P4-U02",
+          "strand": "number-and-algebra",
+          "title": "多位数乘除",
+          "bigIdea": "part-whole",
+          "prerequisites": [
+            "P3-U02"
+          ],
+          "learningObjectives": [
+            "解释并掌握多位数乘除算法"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P4"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P4-U02-C01"
+          ],
+          "objectiveIds": [
+            "P4-U02-O01"
+          ]
+        },
+        {
+          "id": "P4-U03",
+          "strand": "number-and-algebra",
+          "title": "分数进阶",
+          "bigIdea": "equivalence",
+          "prerequisites": [
+            "P3-U03"
+          ],
+          "learningObjectives": [
+            "理解假分数和带分数",
+            "理解集合中的分数并完成分数运算"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P4"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P4-U03-C01"
+          ],
+          "objectiveIds": [
+            "P4-U03-O01",
+            "P4-U03-O02"
+          ]
+        },
+        {
+          "id": "P4-U04",
+          "strand": "number-and-algebra",
+          "title": "小数",
+          "bigIdea": "equivalence",
+          "prerequisites": [
+            "P3-U03"
+          ],
+          "learningObjectives": [
+            "理解三位小数的位值",
+            "比较、换算和运算小数"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P4"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P4-U04-C01"
+          ],
+          "objectiveIds": [
+            "P4-U04-O01",
+            "P4-U04-O02"
+          ]
+        },
+        {
+          "id": "P4-U05",
+          "strand": "measurement-and-geometry",
+          "title": "复合面积与角度",
+          "bigIdea": "measurement",
+          "prerequisites": [
+            "P3-U05"
+          ],
+          "learningObjectives": [
+            "求复合图形面积和周长",
+            "测量角度并理解图形性质"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P4"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P4-U05-C01"
+          ],
+          "objectiveIds": [
+            "P4-U05-O01",
+            "P4-U05-O02"
+          ]
+        },
+        {
+          "id": "P4-U06",
+          "strand": "measurement-and-geometry",
+          "title": "对称与立体展开图",
+          "bigIdea": "spatial-relations",
+          "prerequisites": [
+            "P3-U05"
+          ],
+          "learningObjectives": [
+            "识别线对称",
+            "理解常见立体展开图"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P4"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P4-U06-C01"
+          ],
+          "objectiveIds": [
+            "P4-U06-O01",
+            "P4-U06-O02"
+          ]
+        },
+        {
+          "id": "P4-U07",
+          "strand": "statistics-and-data",
+          "title": "表格、折线图与饼图",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "P3-U06"
+          ],
+          "learningObjectives": [
+            "整理表格并解释常见图表"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "把同一信息从实物、语言、表格或图表转换成另一种表示。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P4"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P4-U07-C01"
+          ],
+          "objectiveIds": [
+            "P4-U07-O01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "label": "小学五年级",
+      "ageRange": "10-11",
+      "stage": "primary",
+      "units": [
+        {
+          "id": "P5-U01",
+          "strand": "number-and-algebra",
+          "title": "大数与运算顺序",
+          "bigIdea": "place-value",
+          "prerequisites": [
+            "P4-U01"
+          ],
+          "learningObjectives": [
+            "理解大数",
+            "掌握括号和运算顺序"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P5"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P5-U01-C01"
+          ],
+          "objectiveIds": [
+            "P5-U01-O01",
+            "P5-U01-O02"
+          ]
+        },
+        {
+          "id": "P5-U02",
+          "strand": "number-and-algebra",
+          "title": "分数与小数运算",
+          "bigIdea": "equivalence",
+          "prerequisites": [
+            "P4-U03",
+            "P4-U04"
+          ],
+          "learningObjectives": [
+            "理解分数乘法",
+            "进行分数和小数运算及换算"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P5"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P5-U02-C01"
+          ],
+          "objectiveIds": [
+            "P5-U02-O01",
+            "P5-U02-O02"
+          ]
+        },
+        {
+          "id": "P5-U03",
+          "strand": "number-and-algebra",
+          "title": "百分数",
+          "bigIdea": "proportionality",
+          "prerequisites": [
+            "P4-U04"
+          ],
+          "learningObjectives": [
+            "理解百分数作为整体中的部分",
+            "解决折扣、税费和利息情境问题"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P5"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P5-U03-C01"
+          ],
+          "objectiveIds": [
+            "P5-U03-O01",
+            "P5-U03-O02"
+          ]
+        },
+        {
+          "id": "P5-U04",
+          "strand": "number-and-algebra",
+          "title": "Rate单位量率",
+          "bigIdea": "proportionality",
+          "prerequisites": [
+            "P4-U04"
+          ],
+          "learningObjectives": [
+            "理解每单位数量",
+            "求单位率、总量或单位数"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换数值和生活情境，判断乘法关系是否保持并解释原因。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P5"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P5-U04-C01"
+          ],
+          "objectiveIds": [
+            "P5-U04-O01",
+            "P5-U04-O02"
+          ]
+        },
+        {
+          "id": "P5-U05",
+          "strand": "measurement-and-geometry",
+          "title": "三角形面积与体积",
+          "bigIdea": "measurement",
+          "prerequisites": [
+            "P4-U05"
+          ],
+          "learningObjectives": [
+            "理解底和高",
+            "求三角形面积",
+            "建立长方体和正方体体积概念"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P5"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P5-U05-C01"
+          ],
+          "objectiveIds": [
+            "P5-U05-O01",
+            "P5-U05-O02",
+            "P5-U05-O03"
+          ]
+        },
+        {
+          "id": "P5-U06",
+          "strand": "measurement-and-geometry",
+          "title": "角与多边形",
+          "bigIdea": "spatial-relations",
+          "prerequisites": [
+            "P4-U06"
+          ],
+          "learningObjectives": [
+            "理解直线角、周角和对顶角",
+            "研究三角形和四边形性质"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P5"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P5-U06-C01"
+          ],
+          "objectiveIds": [
+            "P5-U06-O01",
+            "P5-U06-O02"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P6",
+      "label": "小学六年级",
+      "ageRange": "11-12",
+      "stage": "primary",
+      "units": [
+        {
+          "id": "P6-U01",
+          "strand": "number-and-algebra",
+          "title": "分数除法",
+          "bigIdea": "equivalence",
+          "prerequisites": [
+            "P5-U02"
+          ],
+          "learningObjectives": [
+            "理解分数除法的意义和运算关系"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P6"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P6-U01-C01"
+          ],
+          "objectiveIds": [
+            "P6-U01-O01"
+          ]
+        },
+        {
+          "id": "P6-U02",
+          "strand": "number-and-algebra",
+          "title": "百分数变化",
+          "bigIdea": "proportionality",
+          "prerequisites": [
+            "P5-U03"
+          ],
+          "learningObjectives": [
+            "由部分和百分率求整体",
+            "解决百分比增加和减少"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P6"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P6-U02-C01"
+          ],
+          "objectiveIds": [
+            "P6-U02-O01",
+            "P6-U02-O02"
+          ]
+        },
+        {
+          "id": "P6-U03",
+          "strand": "number-and-algebra",
+          "title": "比与比例",
+          "bigIdea": "proportionality",
+          "prerequisites": [
+            "P5-U04",
+            "P5-U03"
+          ],
+          "learningObjectives": [
+            "表示和化简比",
+            "理解等值比",
+            "按比例分配数量"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P6"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P6-U03-C01"
+          ],
+          "objectiveIds": [
+            "P6-U03-O01",
+            "P6-U03-O02",
+            "P6-U03-O03"
+          ]
+        },
+        {
+          "id": "P6-U04",
+          "strand": "number-and-algebra",
+          "title": "代数入门",
+          "bigIdea": "equivalence",
+          "prerequisites": [
+            "P4-U01",
+            "P5-U01"
+          ],
+          "learningObjectives": [
+            "用字母表示未知数",
+            "理解简单代数式",
+            "求值并解简单一次方程"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P6"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P6-U04-C01"
+          ],
+          "objectiveIds": [
+            "P6-U04-O01",
+            "P6-U04-O02",
+            "P6-U04-O03"
+          ]
+        },
+        {
+          "id": "P6-U05",
+          "strand": "measurement-and-geometry",
+          "title": "圆与综合面积",
+          "bigIdea": "measurement",
+          "prerequisites": [
+            "P5-U05"
+          ],
+          "learningObjectives": [
+            "理解圆周长和面积",
+            "解决组合图形问题"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P6"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P6-U05-C01"
+          ],
+          "objectiveIds": [
+            "P6-U05-O01",
+            "P6-U05-O02"
+          ]
+        },
+        {
+          "id": "P6-U06",
+          "strand": "measurement-and-geometry",
+          "title": "体积逆向问题",
+          "bigIdea": "measurement",
+          "prerequisites": [
+            "P5-U05"
+          ],
+          "learningObjectives": [
+            "由体积和其他维度反求未知量"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P6"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P6-U06-C01"
+          ],
+          "objectiveIds": [
+            "P6-U06-O01"
+          ]
+        },
+        {
+          "id": "P6-U07",
+          "strand": "statistics-and-data",
+          "title": "平均数",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "P4-U07"
+          ],
+          "learningObjectives": [
+            "理解平均数与总量、数据个数的关系"
+          ],
+          "cpaRepresentations": [
+            "concrete",
+            "pictorial",
+            "abstract"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "把同一信息从实物、语言、表格或图表转换成另一种表示。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "SG-MOE-P6"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "P6-U07-C01"
+          ],
+          "objectiveIds": [
+            "P6-U07-O01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S1",
+      "label": "初中数学衔接一",
+      "ageRange": "12-13",
+      "stage": "secondary-extension",
+      "alignmentStatus": "local-standard-crosswalk-required",
+      "units": [
+        {
+          "id": "S1-U01",
+          "strand": "number-and-algebra",
+          "title": "整数、有理数与数式",
+          "bigIdea": "equivalence",
+          "prerequisites": [
+            "P6-U04"
+          ],
+          "learningObjectives": [
+            "理解有理数及运算",
+            "建立代数表达式意识"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S1-U01-C01"
+          ],
+          "objectiveIds": [
+            "S1-U01-O01",
+            "S1-U01-O02"
+          ]
+        },
+        {
+          "id": "S1-U02",
+          "strand": "number-and-algebra",
+          "title": "一次方程与比例",
+          "bigIdea": "proportionality",
+          "prerequisites": [
+            "P6-U03",
+            "P6-U04"
+          ],
+          "learningObjectives": [
+            "建立方程模型",
+            "解决比例和百分率问题"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S1-U02-C01"
+          ],
+          "objectiveIds": [
+            "S1-U02-O01",
+            "S1-U02-O02"
+          ]
+        },
+        {
+          "id": "S1-U03",
+          "strand": "measurement-and-geometry",
+          "title": "基本几何关系",
+          "bigIdea": "spatial-relations",
+          "prerequisites": [
+            "P6-U05"
+          ],
+          "learningObjectives": [
+            "理解角、三角形和多边形的基本性质"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S1-U03-C01"
+          ],
+          "objectiveIds": [
+            "S1-U03-O01"
+          ]
+        },
+        {
+          "id": "S1-U04",
+          "strand": "statistics-and-data",
+          "title": "数据表达",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "P6-U07"
+          ],
+          "learningObjectives": [
+            "整理数据并解释统计图表"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "把同一信息从实物、语言、表格或图表转换成另一种表示。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S1-U04-C01"
+          ],
+          "objectiveIds": [
+            "S1-U04-O01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "label": "初中数学衔接二",
+      "ageRange": "13-14",
+      "stage": "secondary-extension",
+      "alignmentStatus": "local-standard-crosswalk-required",
+      "units": [
+        {
+          "id": "S2-U01",
+          "strand": "number-and-algebra",
+          "title": "代数变形与方程组",
+          "bigIdea": "equivalence",
+          "prerequisites": [
+            "S1-U01"
+          ],
+          "learningObjectives": [
+            "进行代数式变形",
+            "建立和求解方程组"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S2-U01-C01"
+          ],
+          "objectiveIds": [
+            "S2-U01-O01",
+            "S2-U01-O02"
+          ]
+        },
+        {
+          "id": "S2-U02",
+          "strand": "number-and-algebra",
+          "title": "一次函数",
+          "bigIdea": "patterns",
+          "prerequisites": [
+            "S2-U01",
+            "S1-U02"
+          ],
+          "learningObjectives": [
+            "理解变量关系、函数表示和图像"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S2-U02-C01"
+          ],
+          "objectiveIds": [
+            "S2-U02-O01"
+          ]
+        },
+        {
+          "id": "S2-U03",
+          "strand": "measurement-and-geometry",
+          "title": "勾股、全等与相似",
+          "bigIdea": "spatial-relations",
+          "prerequisites": [
+            "S1-U03"
+          ],
+          "learningObjectives": [
+            "用关系和图形论证解决问题"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S2-U03-C01"
+          ],
+          "objectiveIds": [
+            "S2-U03-O01"
+          ]
+        },
+        {
+          "id": "S2-U04",
+          "strand": "statistics-and-data",
+          "title": "统计与概率初步",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "S1-U04"
+          ],
+          "learningObjectives": [
+            "描述数据分布和简单随机事件"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "把同一信息从实物、语言、表格或图表转换成另一种表示。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S2-U04-C01"
+          ],
+          "objectiveIds": [
+            "S2-U04-O01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "label": "初中数学衔接三",
+      "ageRange": "14-15",
+      "stage": "secondary-extension",
+      "alignmentStatus": "local-standard-crosswalk-required",
+      "units": [
+        {
+          "id": "S3-U01",
+          "strand": "number-and-algebra",
+          "title": "二次关系与函数",
+          "bigIdea": "patterns",
+          "prerequisites": [
+            "S2-U02"
+          ],
+          "learningObjectives": [
+            "理解二次关系和函数图像"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S3-U01-C01"
+          ],
+          "objectiveIds": [
+            "S3-U01-O01"
+          ]
+        },
+        {
+          "id": "S3-U02",
+          "strand": "number-and-algebra",
+          "title": "坐标与代数建模",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "S3-U01",
+            "S2-U01"
+          ],
+          "learningObjectives": [
+            "用代数和坐标表达现实关系"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或故事，用另一种拆分方式表达同一个整体。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S3-U02-C01"
+          ],
+          "objectiveIds": [
+            "S3-U02-O01"
+          ]
+        },
+        {
+          "id": "S3-U03",
+          "strand": "measurement-and-geometry",
+          "title": "三角比与综合几何",
+          "bigIdea": "spatial-relations",
+          "prerequisites": [
+            "S2-U03"
+          ],
+          "learningObjectives": [
+            "使用三角比和几何性质解决问题"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "更换物品或生活情境，选择合适单位并解释比较结果。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S3-U03-C01"
+          ],
+          "objectiveIds": [
+            "S3-U03-O01"
+          ]
+        },
+        {
+          "id": "S3-U04",
+          "strand": "statistics-and-data",
+          "title": "统计概率与建模",
+          "bigIdea": "representation",
+          "prerequisites": [
+            "S2-U04"
+          ],
+          "learningObjectives": [
+            "解释数据和概率模型",
+            "评价模型假设和结果"
+          ],
+          "cpaRepresentations": [
+            "pictorial",
+            "abstract",
+            "symbolic-model"
+          ],
+          "lessonPhases": [
+            "readiness",
+            "engagement",
+            "mastery"
+          ],
+          "misconceptionTags": [],
+          "hintLadder": [
+            "重述问题并指出要关注的对象或关系",
+            "提供实物操作或图示线索",
+            "突出关键一步，但保留学生完成推理的机会",
+            "示范后换一个新情境，让学生重新独立完成"
+          ],
+          "assessmentEvidence": [
+            "concept-explanation",
+            "independent-task",
+            "representation-task",
+            "transfer-task",
+            "delayed-review"
+          ],
+          "masteryCriteria": {
+            "minimumPracticeDays": 2,
+            "independentAccuracy": 0.85,
+            "minimumRepresentations": 2,
+            "transferTasks": 1,
+            "delayedReviewDays": 7,
+            "requiresExplanation": true,
+            "note": "课程内部掌握证据标准，不是标准化测验常模。"
+          },
+          "transferTasks": [
+            "把同一信息从实物、语言、表格或图表转换成另一种表示。"
+          ],
+          "locale": "zh-CN",
+          "curriculumMappings": [
+            "LOCAL-STANDARD-CROSSWALK-REQUIRED"
+          ],
+          "contentVersion": "1.0.0",
+          "reviewStatus": "blueprint",
+          "conceptIds": [
+            "S3-U04-C01"
+          ],
+          "objectiveIds": [
+            "S3-U04-O01",
+            "S3-U04-O02"
+          ]
+        }
+      ]
+    }
+  ],
+  "pilot": {
+    "id": "K-A01",
+    "name": "可爱数学认知发展专项",
+    "entryLevel": "EY5",
+    "progressionMode": "evidence-led",
+    "constraints": {
+      "noTimedTasks": true,
+      "noRanking": true,
+      "noForcedWritingAtEntry": true,
+      "concreteManipulativesRemainRequired": true,
+      "ipadSessionMinutes": "5-10",
+      "caregiverPractice": "每周6天，每天约3次，每次3-5分钟",
+      "teacherSessions": "每周1-2次，每次30-40分钟"
+    },
+    "units": [
+      {
+        "id": "KA01-U01",
+        "weeks": "1-2",
+        "title": "1-5数量直觉、一一对应与基数",
+        "focus": [
+          "one-to-one",
+          "cardinality",
+          "counting"
+        ],
+        "cpa": [
+          "concrete",
+          "pictorial"
+        ],
+        "games": [
+          "苹果点数",
+          "小动物分食物",
+          "按数取物"
+        ]
+      },
+      {
+        "id": "KA01-U02",
+        "weeks": "3-4",
+        "title": "数字映射、比较与相邻数",
+        "focus": [
+          "quantity-symbol-mapping",
+          "comparison",
+          "one-more-one-less"
+        ],
+        "cpa": [
+          "concrete",
+          "pictorial",
+          "abstract-symbol-introduction"
+        ],
+        "games": [
+          "数字小超市",
+          "数字侦探",
+          "数量小楼"
+        ]
+      },
+      {
+        "id": "KA01-U03",
+        "weeks": "5",
+        "title": "任意起点数序与小范围倒数",
+        "focus": [
+          "flexible-counting",
+          "number-sequence",
+          "number-line"
+        ],
+        "cpa": [
+          "movement",
+          "number-line"
+        ],
+        "games": [
+          "数字小路"
+        ],
+        "guardrail": "倒数先稳固3-5；更大范围仅在稳定后扩展"
+      },
+      {
+        "id": "KA01-U04",
+        "weeks": "6",
+        "title": "5以内分解组合",
+        "focus": [
+          "part-whole",
+          "number-bonds"
+        ],
+        "cpa": [
+          "concrete",
+          "five-frame",
+          "pictorial"
+        ],
+        "games": [
+          "藏起来的积木",
+          "五格阵"
+        ]
+      },
+      {
+        "id": "KA01-U05",
+        "weeks": "7",
+        "title": "10以内数量结构与实物加减",
+        "focus": [
+          "ten-frame",
+          "addition-meaning",
+          "subtraction-meaning"
+        ],
+        "cpa": [
+          "concrete",
+          "ten-frame",
+          "story-model"
+        ],
+        "games": [
+          "十格阵",
+          "分水果",
+          "合并与拿走"
+        ]
+      },
+      {
+        "id": "KA01-U06",
+        "weeks": "8",
+        "title": "综合迁移与复测",
+        "focus": [
+          "transfer",
+          "retention",
+          "explanation"
+        ],
+        "cpa": [
+          "varied-representations"
+        ],
+        "games": [
+          "数量侦探",
+          "生活任务"
+        ]
+      }
+    ],
+    "currentTechnicalGate": {
+      "validRoundsPerCoreGame": 5,
+      "minimumPracticeDays": 2,
+      "independentAccuracy": 0.8,
+      "rangeExpansion": "1-5 to 1-10",
+      "note": "这是现有产品的保守工程阈值，不是标准化诊断；后续增加跨材料迁移和延迟保持证据。"
+    }
+  },
+  "contentContract": {
+    "requiredFields": [
+      "curriculumId",
+      "version",
+      "levelId",
+      "unitId",
+      "conceptId",
+      "objectiveId",
+      "strand",
+      "bigIdea",
+      "prerequisites",
+      "learningObjectives",
+      "cpaRepresentations",
+      "lessonPhases",
+      "misconceptionTags",
+      "hintLadder",
+      "assessmentEvidence",
+      "masteryCriteria",
+      "transferTasks",
+      "locale",
+      "contentVersion",
+      "reviewStatus"
+    ],
+    "evidenceStates": [
+      "independent",
+      "prompted",
+      "not-yet",
+      "not-assessed"
+    ],
+    "unitPrerequisites": "Explicit directed acyclic graph; each prerequisite must reference an existing unit."
+  }
+}

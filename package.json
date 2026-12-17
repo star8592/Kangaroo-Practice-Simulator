@@ -22,7 +22,7 @@
     "admin:create": "tsx scripts/create_admin.ts",
     "test:smoke": "python3 scripts/smoke_test.py",
     "test:brand": "python3 scripts/brand_audit.py",
-    "prebuild": "npm run test:rights && python3 scripts/brand_audit.py",
+    "prebuild": "npm run test:rights && python3 scripts/brand_audit.py && npm run test:math-curriculum",
     "test:maa": "tsx scripts/test_maa_scoring.ts",
     "test:maa-library": "python3 scripts/validate_maa_library.py",
     "test:competition-identity": "python3 scripts/test_competition_identity.py",
@@ -158,7 +158,8 @@
     "test:frontend-governance": "node scripts/test_platform_frontend_governance.mjs",
     "test:admin-teacher-preview": "tsx scripts/test_admin_teacher_preview.ts",
     "test:wuhan-market-map": "tsx scripts/test_wuhan_market_map.ts",
-    "generate:wuhan-map-geometry": "node scripts/generate_wuhan_district_geometry.mjs"
+    "generate:wuhan-map-geometry": "node scripts/generate_wuhan_district_geometry.mjs",
+    "test:math-curriculum": "python3 scripts/validate_math_curriculum.py"
   },
   "dependencies": {
     "next": "16.4.5",
