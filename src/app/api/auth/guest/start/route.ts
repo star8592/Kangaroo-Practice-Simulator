@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createGuestSessionToken, createFamilyPracticeSessionToken, SESSION_COOKIE, userFromSessionToken } from "@/lib/auth";
+import {
+  createGuestSessionToken, createFamilyPracticeSessionToken, SESSION_COOKIE, userFromSessionToken,
+  guestUserFromSessionToken, familyPracticeUserFromSessionToken, familySessionBelongsToParent,
+} from "@/lib/auth";
 import { parentFromSessionToken, PARENT_SESSION_COOKIE } from "@/lib/parent-auth";
 
 /** Same-origin navigation bootstrap; no credentials or personal information required. */
@@ -13,15 +16,20 @@ export async function GET(req: NextRequest) {
   if (target.startsWith("/exam/")) {
     return new NextResponse(null, { status: 307, headers: { location: "/login?next=" + encodeURIComponent(target) } });
   }
-  const existing = userFromSessionToken(req.cookies.get(SESSION_COOKIE)?.value);
+  const existingToken = req.cookies.get(SESSION_COOKIE)?.value;
+  const existing = userFromSessionToken(existingToken);
   // Use a relative Location header. Production sits behind a reverse proxy, so
   // req.nextUrl.origin can be the internal localhost origin and must never leak
   // into a browser redirect. Relative redirects stay on the public origin.
   const response = new NextResponse(null, { status: 307, headers: { location: target } });
   const parent = parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
-  // Never change an active learner during a session. Only bootstrap identity
-  // when no student session exists. The parent-linked provisional ID is stable.
-  if (!existing) {
+  // Never replace an active child-account session. If a parent signs in while
+  // this browser only has a guest or provisional family session, bind the
+  // browser to that parent's stable family-practice identity.
+  const familyMatchesParent = Boolean(parent && familySessionBelongsToParent(existingToken, parent.id));
+  const replaceGuestWithFamily = Boolean(parent && !familyMatchesParent
+    && (guestUserFromSessionToken(existingToken) || familyPracticeUserFromSessionToken(existingToken)));
+  if (!existing || replaceGuestWithFamily) {
     const token = parent
       ? createFamilyPracticeSessionToken(parent.id)
       : createGuestSessionToken();

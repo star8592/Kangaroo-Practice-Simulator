@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import styles from "./dashboard.module.css";
 
 type Role = "caregiver" | "parent" | "teacher";
@@ -85,27 +85,134 @@ export default function KeaiDashboard() {
   const [pathDirection, setPathDirection] = useState<"backward" | "forward">("forward");
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState("");
+  const [allowedRoles, setAllowedRoles] = useState<Role[]>([]);
+  const [accessType, setAccessType] = useState("none");
+  const [accessToken, setAccessToken] = useState("");
+  const [accessMessage, setAccessMessage] = useState("");
+  const [accessBusy, setAccessBusy] = useState(false);
+  const [shareRole, setShareRole] = useState<"caregiver" | "teacher">("caregiver");
+  const [shareToken, setShareToken] = useState("");
+  const [shareMessage, setShareMessage] = useState("");
+  const [shareBusy, setShareBusy] = useState(false);
 
-  async function loadDashboard(nextRole: Role = role) {
+  const loadDashboard = useCallback(async (nextRole: Role) => {
     const response = await fetch("/api/keai/dashboard?role=" + nextRole, { cache: "no-store" });
     if (!response.ok) {
       setData(null);
+      if (response.status === 403) setAccessMessage("当前授权不包含这个查看视角。");
       return;
     }
     const value = await response.json() as Dashboard;
     setData(value);
     if (value.settings) { setRangeLimit(value.settings.rangeLimit); setPathDirection(value.settings.pathDirection); }
-  }
+  }, []);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/keai/dashboard?role=caregiver", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() as Promise<Dashboard> : null)
-      .then((value) => { if (active && value) setData(value); })
-      .catch(() => { if (active) setData(null); })
-      .finally(() => { if (active) setLoading(false); });
+    (async () => {
+      try {
+        const response = await fetch("/api/keai/access/status", { cache: "no-store" });
+        const status = response.ok
+          ? await response.json() as { roles?: Role[]; accessType?: string }
+          : { roles: [], accessType: "none" };
+        if (!active) return;
+        const roles = (status.roles || []).filter((item) => ["caregiver", "parent", "teacher"].includes(item));
+        setAllowedRoles(roles);
+        setAccessType(status.accessType || "none");
+        const initial: Role = roles.includes("parent") ? "parent"
+          : roles.includes("caregiver") ? "caregiver"
+          : roles.includes("teacher") ? "teacher" : "caregiver";
+        setRole(initial);
+        if (roles.includes(initial)) await loadDashboard(initial);
+      } catch {
+        if (active) setAccessMessage("无法确认当前授权，请刷新后重试。");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
     return () => { active = false; };
-  }, []);
+  }, [loadDashboard]);
+
+  async function redeemAccess() {
+    setAccessBusy(true);
+    setAccessMessage("");
+    try {
+      const response = await fetch("/api/keai/access/redeem", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: accessToken }),
+      });
+      const value = await response.json() as { error?: string; role?: Role };
+      if (!response.ok || !value.role) { setAccessMessage(value.error || "授权验证失败"); return; }
+      setAccessToken("");
+      const statusResponse = await fetch("/api/keai/access/status", { cache: "no-store" });
+      const status = await statusResponse.json() as { roles?: Role[]; accessType?: string };
+      const roles = status.roles || [value.role];
+      setAllowedRoles(roles);
+      setAccessType(status.accessType || "shared");
+      setRole(value.role);
+      setAccessMessage("授权成功。当前可查看：" + (value.role === "caregiver" ? "阿姨陪练视图" : "老师教学视图"));
+      await loadDashboard(value.role);
+    } catch {
+      setAccessMessage("网络异常，授权未完成。");
+    } finally {
+      setAccessBusy(false);
+    }
+  }
+
+  async function createShare(nextRole: "caregiver" | "teacher") {
+    setShareBusy(true);
+    setShareMessage("");
+    setShareToken("");
+    try {
+      const response = await fetch("/api/keai/access/invite", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: nextRole }),
+      });
+      const value = await response.json() as { error?: string; token?: string };
+      if (!response.ok || !value.token) { setShareMessage(value.error || "授权码生成失败"); return; }
+      setShareRole(nextRole);
+      setShareToken(value.token);
+      setShareMessage("授权码7天有效，只分享给对应的陪练人员；家长可随时撤销全部旧授权。");
+    } catch {
+      setShareMessage("网络异常，授权码未生成。");
+    } finally {
+      setShareBusy(false);
+    }
+  }
+
+  async function revokeShares() {
+    setShareBusy(true);
+    setShareMessage("");
+    try {
+      const response = await fetch("/api/keai/access/revoke", { method: "POST" });
+      const value = await response.json() as { error?: string; message?: string };
+      if (!response.ok) { setShareMessage(value.error || "撤销失败"); return; }
+      setShareToken("");
+      setShareMessage(value.message || "旧授权已撤销。");
+      const statusResponse = await fetch("/api/keai/access/status", { cache: "no-store" });
+      const status = await statusResponse.json() as { roles?: Role[] };
+      const roles = status.roles || [];
+      setAllowedRoles(roles);
+      if (!roles.includes(role)) {
+        const nextRole: Role = roles.includes("parent") ? "parent" : "caregiver";
+        setRole(nextRole);
+        if (roles.includes(nextRole)) await loadDashboard(nextRole);
+      }
+    } catch {
+      setShareMessage("网络异常，撤销未完成。");
+    } finally {
+      setShareBusy(false);
+    }
+  }
+
+  async function copyShareToken() {
+    try {
+      await navigator.clipboard.writeText(shareToken);
+      setShareMessage("授权码已复制，请通过可信渠道发送给对应人员。");
+    } catch {
+      setShareMessage("请手动复制下方授权码，并通过可信渠道发送。");
+    }
+  }
 
   async function saveTeachingSettings() {
     setSettingsBusy(true);
@@ -113,13 +220,13 @@ export default function KeaiDashboard() {
     try {
       const response = await fetch("/api/keai/settings", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Keai-Client": "little-number-lab" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rangeLimit, pathDirection }),
       });
       const value = await response.json() as { error?: string };
       if (!response.ok) { setSettingsMessage(value.error || "保存失败"); return; }
       setSettingsMessage("教学设置已保存；孩子端下次打开任务时生效。");
-      await loadDashboard();
+      await loadDashboard(role);
     } catch {
       setSettingsMessage("网络异常，设置未保存。");
     } finally {
@@ -138,7 +245,7 @@ export default function KeaiDashboard() {
         <div className={styles.headerActions}>
           <a href="/keai/curriculum" className={styles.backLink}>课程地图</a>
           <div className={styles.viewSwitch} aria-label="切换查看视角">
-            {(["caregiver", "parent", "teacher"] as Role[]).map((view) => (
+            {allowedRoles.map((view) => (
               <button
                 key={view}
                 type="button"
@@ -154,12 +261,36 @@ export default function KeaiDashboard() {
       </header>
 
       {loading ? <section className={styles.loading}>正在打开学习档案……</section> : !data ? (
-        <section className={styles.loading}>
-          学习档案暂时无法加载。
-          <button type="button" onClick={() => void loadDashboard(role)}>重新加载</button>
+        <section className={styles.loginWrap}>
+          <div className={styles.loginCard}>
+            <div className={styles.loginIcon}>✿</div>
+            <span className={styles.eyebrow}>PRIVATE LEARNING RECORD</span>
+            <h1>打开可爱的学习档案</h1>
+            <p>{accessType === "guest"
+              ? "当前是临时体验档案。若要查看可爱的正式学习记录，请登录家长账号，或输入家长分享给你的陪练/教师授权码。"
+              : "请先登录家长账号，或输入家长分享给你的陪练/教师授权码。"}</p>
+            <form onSubmit={(event) => { event.preventDefault(); void redeemAccess(); }}>
+              <label htmlFor="keai-share-token">陪练 / 教师授权码</label>
+              <textarea id="keai-share-token" value={accessToken} onChange={(event) => setAccessToken(event.target.value)} placeholder="粘贴家长分享的授权码" rows={3} />
+              <button type="submit" disabled={accessBusy || accessToken.trim().length < 40}>{accessBusy ? "验证中……" : "验证并打开档案"}</button>
+              {accessMessage && <p className={styles.error}>{accessMessage}</p>}
+            </form>
+            <div className={styles.loginFoot}><a href="/login?next=%2Fkeai%2Fdashboard">家长登录</a> · <a href="/keai">返回孩子端</a></div>
+          </div>
         </section>
       ) : (
         <section className={styles.main}>
+          {accessType === "guest" && (
+            <section className={styles.accessPanel}>
+              <strong>临时体验档案</strong>
+              <span>当前记录只属于此临时会话，不会显示可爱的家庭学习数据。输入家长分享的陪练授权码即可切换到正式档案。</span>
+              <form onSubmit={(event) => { event.preventDefault(); void redeemAccess(); }}>
+                <input value={accessToken} onChange={(event) => setAccessToken(event.target.value)} aria-label="陪练授权码" placeholder="粘贴家长分享的陪练授权码" />
+                <button type="submit" disabled={accessBusy || accessToken.trim().length < 40}>{accessBusy ? "验证中……" : "验证授权"}</button>
+              </form>
+              {accessMessage && <small>{accessMessage}</small>}
+            </section>
+          )}
           <section className={styles.hero}>
             <div>
               <span className={styles.eyebrow}>KEAI'S LEARNING JOURNEY</span>
@@ -211,6 +342,25 @@ export default function KeaiDashboard() {
                 <article><span>最近七天练习</span><strong>{data.summary.weekRounds ?? 0}</strong></article>
                 <article><span>独立完成次数</span><strong>{data.summary.independentRounds ?? 0}</strong></article>
                 <article><span>首次独立完成占比</span><strong>{percent(data.summary.independentRate ?? null)}</strong></article>
+              </section>
+              <section className={styles.section}>
+                <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>FAMILY ACCESS</span><h2>家庭协作授权</h2></div></div>
+                <div className={styles.accessPanel}>
+                  <span>阿姨只看每日任务和陪练提示；老师可看详细能力证据并调整教学设置。授权码7天有效，家长可随时撤销此前分享的全部授权。</span>
+                  <div className={styles.accessActions}>
+                    <button type="button" disabled={shareBusy} onClick={() => void createShare("caregiver")}>生成阿姨陪练授权码</button>
+                    <button type="button" disabled={shareBusy} onClick={() => void createShare("teacher")}>生成老师教学授权码</button>
+                    <button type="button" className={styles.revokeButton} disabled={shareBusy} onClick={() => void revokeShares()}>撤销旧授权</button>
+                  </div>
+                  {shareToken && (
+                    <div className={styles.shareToken}>
+                      <strong>{shareRole === "caregiver" ? "阿姨陪练授权码" : "老师教学授权码"}</strong>
+                      <textarea readOnly value={shareToken} rows={3} aria-label="生成的授权码" />
+                      <button type="button" onClick={() => void copyShareToken()}>复制授权码</button>
+                    </div>
+                  )}
+                  {shareMessage && <small>{shareMessage}</small>}
+                </div>
               </section>
               <section className={styles.section}>
                 <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>SKILL DEVELOPMENT</span><h2>正在发展的数学能力</h2></div></div>

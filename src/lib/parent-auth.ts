@@ -21,10 +21,12 @@ export type ParentUser={
   active:boolean;
   role:"parent";
   sessionVersion:number;
+  /** Independent revocation counter for family-issued Little Number Lab access grants. */
+  keaiAccessVersion?:number;
   lastLoginAt?:number;
 };
 export type PublicParent=Omit<ParentUser,
- "passwordHash"|"wechatUnionId"|"wechatWebsiteOpenId"|"wechatOfficialOpenId"|"wechatAndroidOpenId">;
+ "passwordHash"|"wechatUnionId"|"wechatWebsiteOpenId"|"wechatOfficialOpenId"|"wechatAndroidOpenId"|"keaiAccessVersion">;
 export const PARENT_SESSION_COOKIE="socthink_parent_session";
 export const PARENT_SESSION_TTL_SECONDS=30*24*60*60;
 
@@ -46,14 +48,14 @@ export function isWechatNicknamePlaceholder(name:string|undefined|null):boolean{
 }
 
 function pub(u:ParentUser):PublicParent{
- const {passwordHash,wechatUnionId,wechatWebsiteOpenId,wechatOfficialOpenId,wechatAndroidOpenId,...x}=u;
- void passwordHash;void wechatUnionId;void wechatWebsiteOpenId;void wechatOfficialOpenId;void wechatAndroidOpenId;
+ const {passwordHash,wechatUnionId,wechatWebsiteOpenId,wechatOfficialOpenId,wechatAndroidOpenId,keaiAccessVersion,...x}=u;
+ void passwordHash;void wechatUnionId;void wechatWebsiteOpenId;void wechatOfficialOpenId;void wechatAndroidOpenId;void keaiAccessVersion;
  return x;
 }
 
-function loadParents():ParentUser[]{return readJsonArrayStrict<ParentUser>(FILE).map(u=>({...u,email:normalizeEmail(u.email)||undefined,role:"parent",active:u.active!==false,sessionVersion:Math.max(1,Number(u.sessionVersion)||1)}))}
+function loadParents():ParentUser[]{return readJsonArrayStrict<ParentUser>(FILE).map(u=>({...u,email:normalizeEmail(u.email)||undefined,role:"parent",active:u.active!==false,sessionVersion:Math.max(1,Number(u.sessionVersion)||1),keaiAccessVersion:Math.max(1,Number(u.keaiAccessVersion)||1)}))}
 function saveParents(rows:ParentUser[]){atomicWriteJson(FILE,rows)}
-export function parentByEmail(email:string){const k=normalizeEmail(email);return k?loadParents().find(x=>x.email===k):undefined}
+export function parentByEmail(email:string):PublicParent|undefined{const k=normalizeEmail(email);const row=k?loadParents().find(x=>x.email===k):undefined;return row?pub(row):undefined}
 /** Internal check for independently scoped family practice sessions.
  * Never return a parent's details in the public student token.
  */
@@ -61,7 +63,19 @@ export function activeParentSessionVersion(parentId:string):number|null{
  const parent=loadParents().find(x=>x.id===parentId && x.active);
  return parent ? parent.sessionVersion||1 : null;
 }
-export function parentByWechatId(wechatId:string){const k=wechatId.trim();return k?loadParents().find(x=>x.wechatId===k||x.wechatOpenId===k||x.wechatAndroidOpenId===k):undefined}
+export function activeParentKeaiAccessVersion(parentId:string):number|null{
+ const parent=loadParents().find(x=>x.id===parentId && x.active);
+ return parent ? parent.keaiAccessVersion||1 : null;
+}
+/** Revoke every previously issued caregiver/teacher share token without logging the parent out. */
+export function rotateParentKeaiAccessVersion(parentId:string):number{
+ const rows=loadParents(),parent=rows.find(x=>x.id===parentId&&x.active);
+ if(!parent)throw new Error("家长账号不存在或已停用");
+ parent.keaiAccessVersion=(parent.keaiAccessVersion||1)+1;
+ saveParents(rows);
+ return parent.keaiAccessVersion;
+}
+export function parentByWechatId(wechatId:string):PublicParent|undefined{const k=wechatId.trim();const row=k?loadParents().find(x=>x.wechatId===k||x.wechatOpenId===k||x.wechatAndroidOpenId===k):undefined;return row?pub(row):undefined}
 
 export function createParent(input:{email:string;name:string;passwordHash:string;termsAcceptedAt:number;guardianConfirmedAt:number}){
   const rows=loadParents(),email=normalizeEmail(input.email),name=input.name.trim().slice(0,60);

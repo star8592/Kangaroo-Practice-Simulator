@@ -228,7 +228,7 @@ async function saveEvent(event: Record<string, unknown>) {
   try {
     const response = await fetch("/api/keai/events", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Keai-Client": "little-number-lab" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(event),
       keepalive: true,
     });
@@ -246,7 +246,7 @@ async function flushQueuedEvents() {
     const remaining: Record<string, unknown>[] = [];
     for (const event of events) {
       try {
-        const response = await fetch("/api/keai/events", { method: "POST", headers: { "Content-Type": "application/json", "X-Keai-Client": "little-number-lab" }, body: JSON.stringify(event) });
+        const response = await fetch("/api/keai/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(event) });
         if (!response.ok) remaining.push(event);
       } catch { remaining.push(event); }
     }

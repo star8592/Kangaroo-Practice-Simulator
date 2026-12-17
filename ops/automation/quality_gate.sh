@@ -33,6 +33,7 @@ step "Web and miniapp answer-input parity" npm run test:math-answer-input
 step "training catalog and exam availability" npm run test:platform
 step "single WeChat buyer and exam entitlements" npm run test:single-wechat-buyer
 step "server-side exam access" npm run test:exam-access
+step "Little Number Lab role grants, revocation and per-family access tokens" npm run test:keai-access
 step "exam access live-smoke fixture contract" npm run test:exam-access-live-contract
 step "exactly-once exam submission" npm run test:exam-submit-recovery
 step "WeChat Native cryptographic boundary" npm run test:wechat-native-boundary

@@ -186,6 +186,7 @@ struct SkillStat {
 #[derive(Clone)]
 pub struct KeaiStore {
     inner: Arc<KeaiStoreInner>,
+    scope: Option<String>,
 }
 
 struct KeaiStoreInner {
@@ -214,22 +215,46 @@ impl KeaiStore {
                 write_lock: Mutex::new(()),
                 rate_limits: Mutex::new(HashMap::new()),
             }),
+            scope: None,
+        }
+    }
+
+    fn for_scope(&self, scope: &str) -> Result<Self, String> {
+        if scope.len() != 64 || !scope.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err("INVALID_SCOPE".into());
+        }
+        Ok(Self {
+            inner: Arc::clone(&self.inner),
+            scope: Some(scope.to_ascii_lowercase()),
+        })
+    }
+
+    fn data_dir(&self) -> PathBuf {
+        match &self.scope {
+            Some(scope) => self.inner.dir.join(scope),
+            None => self.inner.dir.clone(),
         }
     }
 
     fn ensure_dir(&self) -> Result<(), String> {
         fs::create_dir_all(&self.inner.dir).map_err(|error| format!("STORE: {error}"))?;
+        let dir = self.data_dir();
+        fs::create_dir_all(&dir).map_err(|error| format!("STORE: {error}"))?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&self.inner.dir, fs::Permissions::from_mode(0o700))
                 .map_err(|error| format!("STORE: {error}"))?;
+            if self.scope.is_some() {
+                fs::set_permissions(&dir, fs::Permissions::from_mode(0o700))
+                    .map_err(|error| format!("STORE: {error}"))?;
+            }
         }
         Ok(())
     }
 
     fn path(&self, name: &str) -> PathBuf {
-        self.inner.dir.join(name)
+        self.data_dir().join(name)
     }
 
     fn read_events(&self) -> Result<Vec<KeaiEvent>, String> {
@@ -1553,7 +1578,24 @@ fn error_response(status: StatusCode, message: &str) -> Response {
     no_store((status, Json(json!({ "error": message }))).into_response())
 }
 
-async fn get_plan(State(store): State<KeaiStore>) -> Response {
+fn request_scoped_store(store: &KeaiStore, headers: &HeaderMap) -> Result<KeaiStore, Response> {
+    if !request_client_ok(headers) {
+        return Err(error_response(StatusCode::FORBIDDEN, "无效操作来源"));
+    }
+    let scope = headers
+        .get("x-keai-scope")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("");
+    store
+        .for_scope(scope)
+        .map_err(|_| error_response(StatusCode::FORBIDDEN, "学习档案授权无效"))
+}
+
+async fn get_plan(State(root): State<KeaiStore>, headers: HeaderMap) -> Response {
+    let store = match request_scoped_store(&root, &headers) {
+        Ok(store) => store,
+        Err(response) => return response,
+    };
     match store.plan() {
         Ok(plan) => {
             no_store(Json(serde_json::to_value(plan).unwrap_or(Value::Null)).into_response())
@@ -1567,11 +1609,16 @@ async fn post_event(
     headers: HeaderMap,
     Json(input): Json<EventInput>,
 ) -> Response {
-    if !request_client_ok(&headers) {
-        return error_response(StatusCode::FORBIDDEN, "无效操作来源");
-    }
+    let store = match request_scoped_store(&store, &headers) {
+        Ok(store) => store,
+        Err(response) => return response,
+    };
     if !store.rate_allowed(
-        &format!("events:{}", client_key(&headers)),
+        &format!(
+            "events:{}:{}",
+            store.scope.as_deref().unwrap_or("default"),
+            client_key(&headers)
+        ),
         90,
         Duration::from_secs(60),
     ) {
@@ -1590,9 +1637,14 @@ struct DashboardQuery {
 }
 
 async fn get_dashboard(
-    State(store): State<KeaiStore>,
+    State(root): State<KeaiStore>,
+    headers: HeaderMap,
     Query(query): Query<DashboardQuery>,
 ) -> Response {
+    let store = match request_scoped_store(&root, &headers) {
+        Ok(store) => store,
+        Err(response) => return response,
+    };
     let role = query.role.unwrap_or(KeaiRole::Caregiver);
     match store.dashboard(role) {
         Ok(value) => no_store(Json(value).into_response()),
@@ -1605,9 +1657,10 @@ async fn post_settings(
     headers: HeaderMap,
     Json(config): Json<TeachingConfig>,
 ) -> Response {
-    if !request_client_ok(&headers) {
-        return error_response(StatusCode::FORBIDDEN, "无效操作来源");
-    }
+    let store = match request_scoped_store(&store, &headers) {
+        Ok(store) => store,
+        Err(response) => return response,
+    };
     if !valid_config(&config) {
         return error_response(StatusCode::BAD_REQUEST, "教学设置无效，未保存");
     }
@@ -1730,6 +1783,37 @@ mod tests {
                 offset,
             ));
         }
+    }
+
+    #[test]
+    fn api_store_access_requires_internal_proxy_marker_and_valid_scope_hash() {
+        let store = temp_store();
+        let mut headers = HeaderMap::new();
+        assert!(request_scoped_store(&store, &headers).is_err());
+
+        headers.insert(CLIENT_HEADER, HeaderValue::from_static(CLIENT_HEADER_VALUE));
+        assert!(request_scoped_store(&store, &headers).is_err());
+
+        let scope = "a".repeat(64);
+        headers.insert("x-keai-scope", HeaderValue::from_str(&scope).unwrap());
+        assert!(request_scoped_store(&store, &headers).is_ok());
+    }
+
+    #[test]
+    fn scoped_stores_isolate_each_childs_events_and_settings() {
+        let root = temp_store();
+        let first = root.for_scope(&"a".repeat(64)).unwrap();
+        let second = root.for_scope(&"b".repeat(64)).unwrap();
+        assert!(root.for_scope("not-a-hash").is_err());
+        first
+            .save_config(TeachingConfig {
+                range_limit: "4".into(),
+                path_direction: "forward".into(),
+            })
+            .unwrap();
+        assert_eq!(first.read_config().range_limit, "4");
+        assert_eq!(second.read_config().range_limit, "auto");
+        assert_ne!(first.path("events.jsonl"), second.path("events.jsonl"));
     }
 
     #[test]

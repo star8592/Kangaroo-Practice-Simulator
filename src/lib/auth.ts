@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import {activeParentSessionVersion,parentFromSessionToken,PARENT_SESSION_COOKIE} from "./parent-auth";
+import {activeParentSessionVersion,activeParentKeaiAccessVersion,parentFromSessionToken,PARENT_SESSION_COOKIE} from "./parent-auth";
 import { DEFAULT_STUDENT_AVATAR, isStudentAvatarKey } from "./student-avatar";
 import { hashScryptSecret, readSignedJsonToken, signJsonToken, verifyScryptSecret } from "./auth-crypto";
 import { atomicWriteJson, readJsonArray, readJsonArrayStrict, readOrCreateSecret, userDataPath } from "./user-data-store";
@@ -50,6 +50,40 @@ export function createFamilyPracticeSessionToken(parentId:string,ttl=604800){
  const version=activeParentSessionVersion(parentId);
  if(version===null)throw new Error("家长账号无效");
  return signJsonToken({uid:familyPracticeId(parentId),familyParent:parentId,familyVersion:version,familyPractice:true,exp:Math.floor(Date.now()/1000)+ttl},secret());
+}
+export function familyPracticeScopeId(parentId:string){return familyPracticeId(parentId)}
+export function familySessionBelongsToParent(token:string|undefined|null,parentId:string):PublicStudent|null{
+ const practice=familyPracticeUserFromSessionToken(token);
+ if(practice&&practice.id===familyPracticeId(parentId))return practice;
+ const child=familyChildUserFromSessionToken(token);
+ if(child&&parentOwnsLearner(parentId,child.id))return child;
+ return null;
+}
+export type KeaiShareRole="caregiver"|"teacher";
+export type KeaiShareGrant={role:KeaiShareRole;parentId:string;scopeId:string};
+export function createKeaiShareToken(parentId:string,scopeId:string,role:KeaiShareRole,ttl=7*24*60*60){
+ const parentVersion=activeParentSessionVersion(parentId);
+ const accessVersion=activeParentKeaiAccessVersion(parentId);
+ if(parentVersion===null||accessVersion===null)throw new Error("家长账号无效");
+ let learnerVersion=1;
+ if(scopeId!==familyPracticeId(parentId)){
+  const learner=loadUsers().find(u=>u.id===scopeId&&u.active&&u.role==="student");
+  if(!learner||!parentOwnsLearner(parentId,scopeId))throw new Error("无权分享该孩子的学习档案");
+  learnerVersion=learner.sessionVersion||1;
+ }
+ return signJsonToken({keaiShare:true,role,parentId,scopeId,parentVersion,accessVersion,learnerVersion,exp:Math.floor(Date.now()/1000)+ttl},secret());
+}
+export function keaiShareGrantFromToken(token:string|undefined|null):KeaiShareGrant|null{
+ const x=readSignedJsonToken<{keaiShare?:boolean;role?:string;parentId?:string;scopeId?:string;parentVersion?:number;accessVersion?:number;learnerVersion?:number;exp?:number}>(token,secret());
+ if(!x?.keaiShare||!x.parentId||!x.scopeId||!x.exp||x.exp<Math.floor(Date.now()/1000)
+   ||(x.role!=="caregiver"&&x.role!=="teacher")
+   ||activeParentSessionVersion(x.parentId)!==x.parentVersion
+   ||activeParentKeaiAccessVersion(x.parentId)!==x.accessVersion)return null;
+ if(x.scopeId!==familyPracticeId(x.parentId)){
+  const learner=loadUsers().find(u=>u.id===x.scopeId&&u.active&&u.role==="student");
+  if(!learner||!parentOwnsLearner(x.parentId,x.scopeId)||(learner.sessionVersion||1)!==x.learnerVersion)return null;
+ }
+ return {role:x.role,parentId:x.parentId,scopeId:x.scopeId};
 }
 export function familyPracticeUserFromSessionToken(token:string|undefined|null):PublicStudent|null{
  const x=readSignedJsonToken<{uid?:string;familyParent?:string;familyVersion?:number;familyPractice?:boolean;exp?:number}>(token,secret());

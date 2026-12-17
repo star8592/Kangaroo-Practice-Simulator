@@ -25,3 +25,20 @@
 
 .reviewBadge{display:inline-flex;align-items:center;width:max-content;margin:2px 0 5px;padding:5px 9px;border-radius:999px;background:#f0f6e9;color:#6f9069;font-size:9px;font-weight:850;letter-spacing:.02em}
 .tableWrap table{min-width:1050px}
+
+.accessPanel{display:grid;gap:12px;padding:18px 20px;background:#fff;border:1px solid #e5ece4;border-radius:17px;color:#7d8d80;font-size:11px;line-height:1.7}
+.accessPanel>strong{color:#587b61;font-size:13px}
+.accessPanel form{display:flex;gap:9px;align-items:center}
+.accessPanel input,.shareToken textarea,.loginCard textarea{width:100%;min-width:0;border:1px solid #dfe8de;border-radius:10px;background:#fff;padding:11px 12px;color:#496452;font:inherit;resize:vertical}
+.accessPanel form button,.accessActions button,.shareToken button{min-height:40px;border:0;border-radius:10px;background:#548f6f;color:#fff;padding:0 14px;font-size:10px;font-weight:850;white-space:nowrap;cursor:pointer}
+.accessPanel button:disabled{opacity:.5;cursor:wait}
+.accessActions{display:flex;flex-wrap:wrap;gap:9px}
+.accessActions .revokeButton{background:#f7eee8;color:#a56b52;border:1px solid #f0dfd4}
+.shareToken{display:grid;gap:8px;padding:13px;border-radius:12px;background:#f7faf5;border:1px solid #e7eee4}
+.shareToken strong{font-size:11px;color:#587b61}
+.shareToken textarea{font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.accessPanel small{color:#77937a;font-size:10px}
+.loginCard textarea{font-size:11px;line-height:1.6;min-height:90px}
+.loginCard form label{margin-top:3px}
+.loginCard .loginFoot a{color:#57876a;font-weight:800;text-decoration:none}
+@media(max-width:560px){.accessPanel form{display:grid}.accessPanel form button{width:100%}.accessActions{display:grid}.accessActions button{width:100%}}
