@@ -158,23 +158,34 @@ export default function KeaiApp() {
   const timerRefs = useRef<number[]>([]);
 
   useEffect(() => {
+    let active = true;
     fetch("/api/keai/access", { cache: "no-store" })
       .then((response) => response.ok ? response.json() as Promise<{ authenticated: boolean; role: string | null }> : null)
-      .then((value) => { if (value?.authenticated && value.role) setAccessRole(value.role); })
+      .then((value) => { if (active && value?.authenticated && value.role) setAccessRole(value.role); })
       .catch(() => undefined)
-      .finally(() => setAccessReady(true));
+      .finally(() => { if (active) setAccessReady(true); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!accessRole) return;
+    let active = true;
     fetch("/api/keai/plan", { cache: "no-store" })
       .then((response) => response.ok ? response.json() as Promise<Plan> : null)
-      .then((value) => { if (value?.tasks?.length) setPlan(value); })
+      .then((value) => { if (active && value?.tasks?.length) setPlan(value); })
       .catch(() => undefined);
     void flushQueuedEvents();
     const onOnline = () => { void flushQueuedEvents(); };
     window.addEventListener("online", onOnline);
     return () => {
+      active = false;
       window.removeEventListener("online", onOnline);
-      timerRefs.current.forEach((timer) => window.clearTimeout(timer));
-      audioRef.current?.close().catch(() => undefined);
     };
+  }, [accessRole]);
+
+  useEffect(() => () => {
+    timerRefs.current.forEach((timer) => window.clearTimeout(timer));
+    audioRef.current?.close().catch(() => undefined);
   }, []);
 
   async function unlockPlay() {
@@ -193,7 +204,6 @@ export default function KeaiApp() {
       }
       setAccessRole(value.role);
       setAccessCode("");
-      void flushQueuedEvents();
     } catch {
       setAccessError("访问码不正确，或暂时无法连接学习档案。请大人检查后再试。");
     } finally {

@@ -980,7 +980,10 @@ fn error_response(status: StatusCode, message: &str) -> Response {
     no_store((status, Json(json!({ "error": message }))).into_response())
 }
 
-async fn get_plan(State(store): State<KeaiStore>) -> Response {
+async fn get_plan(State(store): State<KeaiStore>, headers: HeaderMap) -> Response {
+    if store.role_from_headers(&headers).is_none() {
+        return error_response(StatusCode::UNAUTHORIZED, "请先由阿姨、家长或老师解锁游戏");
+    }
     match store.plan() {
         Ok(plan) => {
             no_store(Json(serde_json::to_value(plan).unwrap_or(Value::Null)).into_response())

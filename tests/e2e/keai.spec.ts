@@ -111,6 +111,8 @@ test("family and teacher dashboard requires a role access code", async ({ page, 
   await expect(page.getByLabel("专属访问码")).toBeVisible();
   const response = await request.get("/api/keai/dashboard");
   expect(response.status()).toBe(401);
+  const planResponse = await request.get("/api/keai/plan");
+  expect(planResponse.status()).toBe(401);
 });
 
 test("learning events cannot be written without an adult session", async ({ request }) => {
