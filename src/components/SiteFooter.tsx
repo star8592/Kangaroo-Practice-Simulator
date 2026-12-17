@@ -20,6 +20,7 @@ const SERVICE_LINKS=[
 export default function SiteFooter(){
  const lang=useSiteLanguage();
  const path=usePathname();
+ if(path.startsWith("/keai"))return null;
  if(path==="/workspace"||path==="/english/pronunciation/classrooms")return <footer className={styles.footer}><div className={styles.footerInner}><nav aria-label="政策与备案"><Link href="/privacy">隐私</Link><Link href="/terms">条款</Link><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鄂ICP备2026004372号</a></nav></div></footer>;
  return <footer className={styles.footer}>
   <div className={styles.footerInner}>

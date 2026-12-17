@@ -93,10 +93,10 @@ fn equal(q: &Question, s: &str) -> bool {
             None
         }
     }
-    if q.answer_mode.as_deref() == Some("integer") {
-        if let (Some(a), Some(b)) = (num(s), num(&q.answer)) {
-            return a == b;
-        }
+    if q.answer_mode.as_deref() == Some("integer")
+        && let (Some(a), Some(b)) = (num(s), num(&q.answer))
+    {
+        return a == b;
     }
     s == q.answer
 }

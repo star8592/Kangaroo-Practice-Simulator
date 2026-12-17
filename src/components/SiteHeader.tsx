@@ -16,6 +16,7 @@ import styles from "./SocthinkChrome.module.css";
 export default function SiteHeader(){
  const lang=useSiteLanguage();
  const pathname=usePathname();
+ if(pathname.startsWith("/keai"))return null;
  return <header className={styles.header}>
   <div className={styles.inner}>
    <Link href="/" className={styles.brand} aria-label="SOC THINK 首页">
