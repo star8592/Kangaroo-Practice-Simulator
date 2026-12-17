@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function returnToHome(page: Page) {
-  await page.getByRole("button", { name: /回到乐园/ }).first().click();
+  await page.getByRole("button", { name: /回到.*乐园/ }).first().click();
   await expect(page.getByRole("heading", { name: /探险吧/ })).toBeVisible();
 }
 
@@ -47,11 +47,11 @@ test("Little Number Lab completes all six teaching games with no login step", as
   await expect(page.getByRole("heading", { name: /探险吧/ })).toBeVisible();
 
   // One-to-one correspondence and cardinality.
-  await page.getByRole("button", { name: /点点数数/ }).click();
+  await page.locator('button[class*="gameCard"]').filter({ hasText: "点点数数" }).click();
   const apples = page.locator('button[aria-label^="点第"]');
   const appleCount = await apples.count();
   for (let index = 0; index < appleCount; index += 1) await apples.nth(index).click();
-  await expect(page.getByText("一共有几个苹果？")).toBeVisible();
+  await expect(page.locator('h1[class*="prompt"]')).toContainText("一共有几个苹果");
   await completeAnswer(page, appleCount);
 
   // Map a requested number to a set of objects.
@@ -89,8 +89,8 @@ test("Little Number Lab completes all six teaching games with no login step", as
   expect(Number(sequence[2])).toBeLessThanOrEqual(19);
   await completeAnswer(page, Number(sequence[missingIndex - 1]) + 1);
 
-  // Build a quantity in the five-frame while the current range is 1–4.
-  await page.getByRole("button", { name: /数字积木/ }).click();
+  // Build a quantity in the five-frame while the daily quantity range is 1–3.
+  await page.locator('button[class*="gameCard"]').filter({ hasText: "五格阵侦探" }).click();
   const frameTarget = Number(await page.locator('[class*="targetNumber"]').innerText());
   const cells = page.locator('[class*="frameCell"]');
   await expect(cells).toHaveCount(5);
@@ -114,6 +114,75 @@ test("Little Number Lab completes all six teaching games with no login step", as
   expect(horizontalOverflow).toBeLessThanOrEqual(1);
 });
 
+test("five-frame hidden-part reasoning reveals the covered counters and records the decomposition", async ({ page }) => {
+  await page.goto("/keai");
+  await page.locator('button[class*="gameCard"]').filter({ hasText: "五格阵侦探" }).click();
+
+  // Round one keeps the familiar concrete build interaction.
+  const buildTarget = Number(await page.locator('[class*="targetNumber"]').innerText());
+  const buildCells = page.locator('[class*="framesStage"] [class*="tenFrame"] [class*="frameCell"]');
+  await expect(buildCells).toHaveCount(5);
+  for (let index = 0; index < buildTarget; index += 1) await buildCells.nth(index).click();
+  await page.getByRole("button", { name: "放好了！" }).click();
+  await expect(page.getByText("找到了！你用自己的办法发现了答案。")).toBeVisible();
+  await page.getByRole("button", { name: /再来一个小挑战/ }).click();
+
+  // Round two hides both occupied and empty cells so the child cannot count the curtain.
+  const hiddenBoard = page.locator('[class*="hiddenFrame"]');
+  await expect(hiddenBoard).toBeVisible();
+  const total = Number(await page.locator('[class*="targetNumber"]').innerText());
+  const visible = await hiddenBoard.locator('[class*="frameCell"][class*="frameFilled"]').count();
+  const hidden = total - visible;
+  expect(total).toBeGreaterThan(1);
+  expect(visible).toBeGreaterThan(0);
+  expect(hidden).toBeGreaterThan(0);
+  await page.locator('[class*="answerChoices"] button').filter({ hasText: new RegExp("^" + hidden + "$") }).click();
+  await expect(page.getByText(`一共${total}个，看到${visible}个，藏起来${hidden}个！`)).toBeVisible();
+  await expect(page.locator('[class*="frameReveal"] [class*="frameCell"][class*="frameFilled"]')).toHaveCount(total);
+
+  await expect.poll(async () => {
+    const data = await page.evaluate(async () => await (await fetch("/api/keai/dashboard?role=teacher")).json());
+    return data.evidence.find((item: { gameId: string; frameMode?: string }) => item.gameId === "frames" && item.frameMode === "hidden") || null;
+  }).toBeTruthy();
+  const teacher = await page.evaluate(async () => await (await fetch("/api/keai/dashboard?role=teacher")).json());
+  const record = teacher.evidence.find((item: { gameId: string; frameMode?: string }) => item.gameId === "frames" && item.frameMode === "hidden");
+  expect(record.totalCount).toBe(total);
+  expect(record.visibleCount).toBe(visible);
+  expect(record.expected).toBe(hidden);
+  expect(record.arrangement).toBe("five-frame-hidden");
+});
+
+test("counting rounds vary materials and arrangements within one session", async ({ page }) => {
+  await page.goto("/keai");
+  const startedAt = Date.now();
+  await page.locator('button[class*="gameCard"]').filter({ hasText: "点点数数" }).click();
+  for (let round = 0; round < 3; round += 1) {
+    const objects = page.locator('button[aria-label^="点第"]');
+    const count = await objects.count();
+    for (let index = 0; index < count; index += 1) await objects.nth(index).click();
+    await page.locator('[class*="answerChoices"] button').filter({ hasText: new RegExp("^" + count + "$") }).click();
+    if (round < 2) {
+      await expect(page.getByText("找到了！你用自己的办法发现了答案。")).toBeVisible();
+      await page.getByRole("button", { name: /再来一个小挑战/ }).click();
+    } else {
+      await expect(page.getByText("找到了！你用自己的办法发现了答案。")).toBeVisible();
+      await page.getByRole("button", { name: /完成今天的小冒险/ }).click();
+      await returnToHome(page);
+    }
+  }
+  await expect.poll(async () => {
+    const data = await page.evaluate(async () => await (await fetch("/api/keai/dashboard?role=teacher")).json());
+    const rows = data.evidence.filter((item: { gameId: string; createdAt: number }) => item.gameId === "count" && item.createdAt >= startedAt).slice(0, 3);
+    return rows.length === 3 && new Set(rows.map((item: { sessionId: string }) => item.sessionId)).size === 1;
+  }).toBe(true);
+  const data = await page.evaluate(async () => await (await fetch("/api/keai/dashboard?role=teacher")).json());
+  const rows = data.evidence.filter((item: { gameId: string; createdAt: number }) => item.gameId === "count" && item.createdAt >= startedAt).slice(0, 3);
+  expect(rows).toHaveLength(3);
+  expect(new Set(rows.map((item: { sessionId: string }) => item.sessionId)).size).toBe(1);
+  expect(new Set(rows.map((item: { materialId: string }) => item.materialId)).size).toBeGreaterThanOrEqual(2);
+  expect(new Set(rows.map((item: { arrangement: string }) => item.arrangement)).size).toBeGreaterThanOrEqual(2);
+});
+
 test("dashboard opens directly and switches between caregiver, parent and teacher views", async ({ page }) => {
   await page.goto("/keai/dashboard");
   await expect(page.getByText("阿姨 · 日常陪练")).toBeVisible();
@@ -124,10 +193,12 @@ test("dashboard opens directly and switches between caregiver, parent and teache
   await page.getByRole("button", { name: "家长", exact: true }).click();
   await expect(page.getByText("家长 · 成长观察")).toBeVisible();
   await expect(page.getByText("正在发展的数学能力")).toBeVisible();
+  await expect(page.getByText("隔日保持与迁移")).toBeVisible();
 
   await page.getByRole("button", { name: "老师", exact: true }).click();
   await expect(page.getByText("老师 · 教学分析")).toBeVisible();
   await expect(page.getByText("能力观察画像")).toBeVisible();
+  await expect(page.getByText("延迟保持与迁移证据")).toBeVisible();
   await expect(page.getByText("下一阶段教学设置")).toBeVisible();
 });
 
@@ -173,6 +244,7 @@ test("parent sees progress summary without detailed error evidence", async ({ pa
   expect(data.role).toBe("parent");
   expect(data.skills).toBeTruthy();
   expect(data.trend).toBeTruthy();
+  expect(data.retention).toBeTruthy();
   expect(data.errors).toBeUndefined();
   expect(data.evidence).toBeUndefined();
 });
@@ -189,6 +261,8 @@ test("teacher can inspect evidence and adjust the adaptive plan without a passwo
   expect(data.skills).toBeTruthy();
   expect(data.errors).toBeTruthy();
   expect(data.evidence).toBeTruthy();
+  expect(data.retention).toBeTruthy();
+  expect(data.retentionEvidence).toBeTruthy();
 
   await page.locator("select").first().selectOption("5");
   await page.locator("select").nth(1).selectOption("forward");
@@ -291,11 +365,13 @@ test("child voice uses the approved Qwen3 B audio clips, never browser speech sy
 test("Keai personalized curriculum map is limited to early years through Grade 1", async ({ page }) => {
   await page.goto("/keai/curriculum");
   await expect(page.getByRole("heading", { name: "从理解数量，到独立解决问题" })).toBeVisible();
-  await expect(page.getByText("课程地图 V1.1 · 当前生产范围：启蒙至小学一年级")).toBeVisible();
+  await expect(page.getByText("课程地图 V1.2 · 当前生产范围：启蒙至小学一年级")).toBeVisible();
+  await expect(page.getByText(/五格阵侦探（摆放与遮挡）/)).toBeVisible();
+  await expect(page.getByText(/第2或第3天换材料、换排列/)).toBeVisible();
   await expect(page.getByText("4 个学习阶段")).toBeVisible();
   await expect(page.getByText("19 个课程单元")).toBeVisible();
   await expect(page.getByRole("heading", { name: "可爱个性化学习路径" })).toBeVisible();
-  await expect(page.getByText("先用1–4做基线观察")).toBeVisible();
+  await expect(page.getByText("当前以1–4做基线观察")).toBeVisible();
   await expect(page.locator("li").filter({ hasText: "16、17、18遮盖数字侦探作为兴趣挑战" }).first()).toBeVisible();
 
   const currentLevel = page.locator("details").filter({ hasText: "启蒙进阶｜1–5数量关系" });

@@ -14,17 +14,26 @@ type Recent = {
   answer?: number | null; correct: boolean; independent?: boolean; assisted?: boolean;
   skipped: boolean; attempts?: number; hintLevel?: number; durationMs?: number; rangeMax?: number; direction?: string | null; sequenceLength?: number;
   errorType?: string | null; errorLabel?: string | null; createdAt: number;
+  sessionId?: string; materialId?: string | null; arrangement?: string | null;
+  frameMode?: string | null; totalCount?: number | null; visibleCount?: number | null;
+  reviewOfSessionId?: string | null; reviewDayOffset?: number | null; actualDelayDays?: number | null;
 };
 type Task = {
   id: string; gameId: string; title: string; goal: string; durationMinutes: number;
   rangeMax: number; caregiverTip: string; order: number;
+  materialId?: string; arrangement?: string; frameMode?: string;
+  reviewOfSessionId?: string; reviewDayOffset?: number;
+};
+type Retention = {
+  pending: number; attempts: number; completed: number; retained: number;
+  assisted: number; skipped: number; late: number; onSchedule: number; independentRate: number | null;
 };
 type Dashboard = {
   role: Role; childLabel: string; asOf: number;
   summary: {
     totalRounds: number; todayRounds?: number; weekRounds?: number;
     independentRounds?: number; assistedRounds?: number; skippedRounds?: number;
-    independentRate?: number | null; todayGames?: number; todayGameIds?: string[];
+    independentRate?: number | null; todayGames?: number; todayGameIds?: string[]; todayReviewKeys?: string[];
   };
   dailyPlan: { stage: string; tasks: Task[]; note: string };
   recent: Recent[];
@@ -32,6 +41,8 @@ type Dashboard = {
   trend?: Array<{ date: string; rounds: number; independent: number }>;
   errors?: Array<{ id: string; label: string; count: number }>;
   evidence?: Recent[];
+  retention?: Retention;
+  retentionEvidence?: Recent[];
   settings?: { rangeLimit: "auto" | "3" | "4" | "5" | "10"; pathDirection: "backward" | "forward" };
 };
 
@@ -56,6 +67,14 @@ function timeLabel(value: number) {
 function duration(value: number) {
   if (!value) return "—";
   return value < 60_000 ? Math.max(1, Math.round(value / 1000)) + "秒" : Math.round(value / 60_000) + "分钟";
+}
+function materialLabel(value?: string | null) {
+  const labels: Record<string, string> = { apple: "苹果", duck: "小鸭子", flower: "小花", star: "星星", strawberry: "草莓", orange: "橘子", banana: "香蕉", pear: "梨子", grape: "葡萄", toy: "小玩具", block: "积木", shell: "贝壳" };
+  return value ? labels[value] || value : "—";
+}
+function arrangementLabel(value?: string | null) {
+  const labels: Record<string, string> = { row: "横排", cluster: "成组", scattered: "散放", circle: "环形", vertical: "竖排", "five-frame-standard": "五格阵摆放", "five-frame-hidden": "五格阵遮挡" };
+  return value ? labels[value] || value : "—";
 }
 
 export default function KeaiDashboard() {
@@ -110,6 +129,7 @@ export default function KeaiDashboard() {
 
   const tasks = data?.dailyPlan.tasks || [];
   const todayDone = new Set(data?.summary.todayGameIds || []);
+  const todayReviewDone = new Set(data?.summary.todayReviewKeys || []);
 
   return (
     <div className={styles.root}>
@@ -158,9 +178,12 @@ export default function KeaiDashboard() {
                     <article className={styles.taskCard} key={task.id}>
                       <div className={styles.taskTop}><span>0{task.order}</span><b>{task.durationMinutes} 分钟</b></div>
                       <h3>{task.title}</h3>
+                      {task.reviewDayOffset && <div className={styles.reviewBadge}>小小回忆 · 第{task.reviewDayOffset}天</div>}
                       <p>{task.goal}</p>
                       <div className={styles.tip}><strong>陪练小提示</strong><span>{task.caregiverTip}</span></div>
-                      <div className={styles.taskStatus}>{todayDone.has(task.gameId) ? "✓ 今天已有完成记录" : "○ 等待今天探索"}</div>
+                      <div className={styles.taskStatus}>{(task.reviewOfSessionId && task.reviewDayOffset
+                        ? todayReviewDone.has(`${task.reviewOfSessionId}:${task.reviewDayOffset}`)
+                        : todayDone.has(task.gameId)) ? "✓ 今天已有完成记录" : "○ 等待今天探索"}</div>
                       <a href="/keai/">去玩这个游戏 →</a>
                     </article>
                   ))}
@@ -201,6 +224,16 @@ export default function KeaiDashboard() {
                   ))}
                 </div>
                 <p className={styles.note}>这里的比例只反映当前记录中的独立完成情况，不是标准化能力分数，也不用于与其他孩子排名。</p>
+              </section>
+              <section className={styles.section}>
+                <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>DELAYED RETENTION</span><h2>隔日保持与迁移</h2></div></div>
+                <div className={styles.metricGrid}>
+                  <article><span>待复测任务</span><strong>{data.retention?.pending ?? 0}</strong></article>
+                  <article><span>已完成复测</span><strong>{data.retention?.completed ?? 0}</strong></article>
+                  <article><span>独立保持次数</span><strong>{data.retention?.retained ?? 0}</strong></article>
+                  <article><span>独立保持率</span><strong>{percent(data.retention?.independentRate ?? null)}</strong></article>
+                </div>
+                <p className={styles.note}>系统会在初次练习后第2天、第3天换一种物品和摆法进行轻量回忆。提示后完成会单独记录，不等同于独立保持；没有复测记录时显示“待观察”。</p>
               </section>
               <section className={styles.section}>
                 <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>LAST 7 DAYS</span><h2>每周练习节奏</h2></div></div>
@@ -261,7 +294,7 @@ export default function KeaiDashboard() {
                     </article>
                   ))}
                 </div>
-                <p className={styles.note}>基线观察覆盖1–4，日常训练从1–3开始；至少覆盖3个日期、点数与按数取物两种游戏，并达到独立完成标准后，才逐步扩展。顺数和数量关系稳定前，不安排大范围倒数。</p>
+                <p className={styles.note}>基线观察覆盖1–4，日常训练从1–3开始。进阶需同时满足：至少6个有效回合、覆盖3个日期、首次独立完成率达到80%、至少2种材料和2种排列；并在第2或第3天换材料、换摆法后独立复测通过。点数与按数取物两项都提供证据后才扩展。顺数和数量关系稳定前，不安排大范围倒数。</p>
               </section>
               <section className={styles.sectionGrid}>
                 <article className={styles.panel}>
@@ -276,10 +309,34 @@ export default function KeaiDashboard() {
                 </article>
               </section>
               <section className={styles.section}>
+                <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>DELAYED RETENTION EVIDENCE</span><h2>延迟保持与迁移证据</h2></div><span className={styles.stage}>第2天 / 第3天</span></div>
+                <div className={styles.metricGrid}>
+                  <article><span>待复测</span><strong>{data.retention?.pending ?? 0}</strong></article>
+                  <article><span>复测尝试</span><strong>{data.retention?.attempts ?? 0}</strong></article>
+                  <article><span>独立保持</span><strong>{data.retention?.retained ?? 0}</strong></article>
+                  <article><span>提示后完成</span><strong>{data.retention?.assisted ?? 0}</strong></article>
+                  <article><span>超期复测</span><strong>{data.retention?.late ?? 0}</strong></article>
+                </div>
+                <div className={styles.tableWrap}>
+                  <table>
+                    <thead><tr><th>时间</th><th>复测阶段</th><th>能力任务</th><th>新材料 / 新排列</th><th>结果</th><th>尝试</th><th>提示</th></tr></thead>
+                    <tbody>
+                      {(data.retentionEvidence || []).map((item) => <tr key={item.id}>
+                        <td>{timeLabel(item.createdAt)}</td><td>第{item.reviewDayOffset ?? "—"}天复测<small>实际间隔 {item.actualDelayDays ?? "—"} 天</small></td><td>{item.gameTitle}<small>{item.skillLabel}</small></td>
+                        <td>{materialLabel(item.materialId)} / {arrangementLabel(item.arrangement)}</td>
+                        <td>{item.skipped ? "跳过" : item.independent ? "独立保持" : item.assisted ? "提示后完成" : "未保持"}</td>
+                        <td>{item.attempts ?? "—"}</td><td>{item.hintLevel ?? "—"}</td>
+                      </tr>)}
+                    </tbody>
+                  </table>
+                  {!(data.retentionEvidence || []).length && <p className={styles.empty}>尚无隔日复测记录。系统会在完成新的点数或按数取物练习后，自动安排第2天和第3天的换材料回忆任务。</p>}
+                </div>
+              </section>
+              <section className={styles.section}>
                 <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>TASK-LEVEL EVIDENCE</span><h2>最近任务记录</h2></div></div>
                 <div className={styles.tableWrap}>
                   <table>
-                    <thead><tr><th>时间</th><th>游戏 / 能力</th><th>目标 / 作答</th><th>数域 / 方向</th><th>步骤</th><th>结果</th><th>尝试</th><th>提示</th><th>用时</th><th>诊断</th></tr></thead>
+                    <thead><tr><th>时间</th><th>游戏 / 能力</th><th>目标 / 作答</th><th>数域 / 方向</th><th>材料 / 排列</th><th>结构 / 复测</th><th>步骤</th><th>结果</th><th>尝试</th><th>提示</th><th>用时</th><th>诊断</th></tr></thead>
                     <tbody>
                       {(data.evidence || []).map((item) => <tr key={item.id}>
                         <td>{timeLabel(item.createdAt)}</td><td><strong>{item.gameTitle}</strong><small>{item.skillLabel}</small></td>

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "curriculumId": "socthink-global-math",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "title": "SOC THINK 启蒙至小学一年级数学课程",
   "reference": {
     "primaryBenchmark": "Singapore MOE Mathematics Syllabus: Primary One to Six",
@@ -1390,7 +1390,7 @@
     "name": "可爱个性化数学成长路径",
     "entryLevel": "EY4-U01",
     "progressionMode": "evidence-led",
-    "currentFocus": "先用1–4做基线观察，确认一一对应、基数、数量—数字映射和任意起点顺数；日常训练从1–3开始，证据稳定后再逐步扩展。",
+    "currentFocus": "当前以1–4做基线观察，日常训练从1–3开始；进阶必须同时参考独立完成、不同材料与排列迁移，以及第2或第3天的延迟回忆，不按年龄、速度或题目数量升级。",
     "profile": {
       "observations": [
         "从1开始顺数相对熟悉，但可能依赖机械数词序列。",
@@ -1413,8 +1413,8 @@
       "noRanking": true,
       "noForcedWritingAtEntry": true,
       "concreteManipulativesRemainRequired": true,
-      "ipadSessionMinutes": "5-10",
-      "caregiverPractice": "每周6天，每天约3次，每次3-5分钟；可分散进行，不要求一次完成全部任务。",
+      "ipadSessionMinutes": "3-5",
+      "caregiverPractice": "每天1–3次，每次3–5分钟；按孩子状态分散进行，不要求一次完成全部任务。",
       "teacherSessions": "每周1-2次，每次30-40分钟；按儿童状态缩短活动块。"
     },
     "entryAssessment": [
@@ -1486,8 +1486,8 @@
           "movement"
         ],
         "games": [
-          "苹果点点名",
-          "小动物分食物",
+          "点点数数（1–4，换材料与排列）",
+          "小小商店（按数取物）",
           "数字小路（顺数）",
           "数字卡配点阵"
         ],
@@ -1498,7 +1498,8 @@
         ],
         "masteryEvidence": [
           "至少3个不同日期的观察记录",
-          "至少2种材料或表征",
+          "至少2种材料与2种排列",
+          "第2或第3天换材料、换排列后独立复测",
           "区分独立完成、提示后完成和未测"
         ],
         "guardrail": "基线测查伪装成游戏，不限时、不排名、不连续纠错；不因一次答对或答错下结论。"
@@ -1517,8 +1518,8 @@
           "pictorial"
         ],
         "games": [
-          "苹果点点名",
-          "小动物分食物",
+          "点点数数（换材料/换排列）",
+          "五格阵侦探（遮挡推理）",
           "按数取物"
         ],
         "teachingTargets": [
@@ -1529,6 +1530,8 @@
         "masteryEvidence": [
           "1–3数量在实物和点阵两种材料中独立完成",
           "至少3个不同日期复现",
+          "至少2种材料与2种排列均有独立完成证据",
+          "第2或第3天换材料、换排列后至少2个复测回合独立正确",
           "不依赖成人代数或口头报数"
         ]
       },
@@ -1558,8 +1561,9 @@
         ],
         "masteryEvidence": [
           "数字到数量、数量到数字两个方向均有证据",
-          "换物品后仍能完成",
-          "至少3个不同日期复现"
+          "换物品与排列后仍能完成",
+          "至少3个不同日期复现",
+          "第2或第3天完成换材料、换排列的延迟复测"
         ]
       },
       {
@@ -1607,18 +1611,20 @@
           "pictorial"
         ],
         "games": [
+          "五格阵侦探（摆放与遮挡）",
           "藏起来的积木",
-          "五格阵",
-          "小动物分食物"
+          "小动物分食物（部分与整体）"
         ],
         "teachingTargets": [
           "识别1–5的熟悉点阵",
           "用不同颜色表示同一个整体的拆分",
-          "遮住一部分后推断缺少的数量"
+          "显示总量并遮住一部分，推断隐藏数量",
+          "揭开后用实物验证整体与部分的关系"
         ],
         "masteryEvidence": [
           "同一数量能用两种拆分表示",
-          "换材料后能重新完成"
+          "换材料与排列后仍能独立完成",
+          "隔日复测能在至少2个回合独立推断隐藏部分"
         ]
       },
       {
@@ -1793,14 +1799,27 @@
       ],
       "countingDirectionOrder": "flexible-forward-before-backward",
       "backwardRange": "3-5 only after forward sequence and quantity mapping are stable",
-      "note": "基线观察覆盖1–4，日常训练先从1–3开始；核心技能在当前数域至少6轮有效记录、覆盖至少3个自然日、独立正确率达到80%，并由点数与按数取物两种游戏共同提供证据后，才扩大范围。倒数不参与早期升级门槛。"
+      "note": "基线观察覆盖1–4，日常训练从1–3开始。点数与按数取物分别至少6个有效日常回合、覆盖3个不同日期、首次独立正确率达到80%，并各自覆盖至少2种材料和2种排列；还须在第2或第3天换材料、换排列完成3回合短复测，其中至少2回合独立正确。两项核心能力都达标后才扩展数域。年龄、速度和题目总量不单独触发升级。",
+      "minimumDistinctMaterials": 2,
+      "minimumDistinctArrangements": 2,
+      "delayedReviewDays": [
+        2,
+        3
+      ],
+      "reviewSessionRounds": 3,
+      "minimumIndependentCorrectReviewRounds": 2,
+      "promotionRequiresBothQuantitySkills": true,
+      "promotionExcludesAgeSpeedAndRawQuestionCount": true
     },
     "teachingGuardrails": [
       "不把机械背诵顺数当作数感掌握。",
       "不把倒数设为默认每日任务；先顺数、相邻数，再从3以内小范围引入。",
       "不使用限时、排名或强制数字抄写。",
       "实物操作不能被iPad动画完全替代；每个概念都要有真实物品迁移。",
-      "16、17、18遮盖猜数只作兴趣挑战，不作为基础掌握证据。"
+      "16、17、18遮盖猜数只作兴趣挑战，不作为基础掌握证据。",
+      "年龄只作背景参考，不自动决定学习起点或进阶日期。",
+      "题目总量、速度和单次猜对不能单独作为掌握证据。",
+      "进阶需同时有跨日期、跨材料、跨排列和第2/3天延迟保持证据。"
     ]
   },
   "contentContract": {
