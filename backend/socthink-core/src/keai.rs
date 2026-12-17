@@ -7,7 +7,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use chrono::{DateTime, Duration as ChronoDuration, Utc};
+use chrono::{DateTime, Duration as ChronoDuration, NaiveDate, Utc};
 use chrono_tz::Asia::Shanghai;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -64,6 +64,13 @@ struct EventInput {
     range_max: Option<i32>,
     direction: Option<String>,
     sequence_length: Option<i32>,
+    material_id: Option<String>,
+    arrangement: Option<String>,
+    frame_mode: Option<String>,
+    total_count: Option<i32>,
+    visible_count: Option<i32>,
+    review_of_session_id: Option<String>,
+    review_day_offset: Option<i32>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -90,6 +97,20 @@ struct KeaiEvent {
     direction: Option<String>,
     #[serde(default = "default_sequence_length")]
     sequence_length: i32,
+    #[serde(default)]
+    material_id: Option<String>,
+    #[serde(default)]
+    arrangement: Option<String>,
+    #[serde(default)]
+    frame_mode: Option<String>,
+    #[serde(default)]
+    total_count: Option<i32>,
+    #[serde(default)]
+    visible_count: Option<i32>,
+    #[serde(default)]
+    review_of_session_id: Option<String>,
+    #[serde(default)]
+    review_day_offset: Option<i32>,
     error_type: Option<String>,
     created_at: i64,
 }
@@ -121,6 +142,16 @@ struct PlanTask {
     range_max: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     direction: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    material_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    arrangement: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    frame_mode: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    review_of_session_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    review_day_offset: Option<i32>,
     caregiver_tip: String,
     order: usize,
 }
@@ -274,6 +305,97 @@ impl KeaiStore {
         {
             return Err("INVALID_SEQUENCE_LENGTH".into());
         }
+        let material_id = input.material_id.clone();
+        if material_id
+            .as_deref()
+            .is_some_and(|value| !valid_material_id(value))
+        {
+            return Err("INVALID_MATERIAL".into());
+        }
+        let arrangement = input.arrangement.clone();
+        if arrangement
+            .as_deref()
+            .is_some_and(|value| !valid_arrangement_for_game(&input.game_id, value))
+        {
+            return Err("INVALID_ARRANGEMENT".into());
+        }
+        let frame_mode = input.frame_mode.clone();
+        let total_count = input.total_count;
+        let visible_count = input.visible_count;
+        match (input.game_id.as_str(), frame_mode.as_deref()) {
+            ("frames", Some("build")) => {
+                if total_count.is_some_and(|value| value != input.expected)
+                    || visible_count.is_some()
+                {
+                    return Err("INVALID_FRAME_COUNTS".into());
+                }
+            }
+            ("frames", Some("hidden")) => {
+                let total = total_count.unwrap_or(0);
+                let visible = visible_count.unwrap_or(0);
+                if !(2..=5).contains(&total)
+                    || !(1..total).contains(&visible)
+                    || input.expected != total - visible
+                    || range_max < total
+                    || arrangement.as_deref() != Some("five-frame-hidden")
+                {
+                    return Err("INVALID_FRAME_COUNTS".into());
+                }
+            }
+            ("frames", None) => {
+                if total_count.is_some() || visible_count.is_some() {
+                    return Err("INVALID_FRAME_COUNTS".into());
+                }
+            }
+            (_, None) => {
+                if total_count.is_some() || visible_count.is_some() {
+                    return Err("INVALID_FRAME_COUNTS".into());
+                }
+            }
+            _ => return Err("INVALID_FRAME_MODE".into()),
+        }
+        let session_id = input
+            .session_id
+            .clone()
+            .filter(|value| valid_session_id(value))
+            .unwrap_or_else(random_hex_16);
+        let review_of_session_id = input.review_of_session_id.clone();
+        let review_day_offset = input.review_day_offset;
+        match (review_of_session_id.as_deref(), review_day_offset) {
+            (Some(source), Some(offset))
+                if valid_session_id(source) && source != session_id && matches!(offset, 2 | 3) => {}
+            (None, None) => {}
+            _ => return Err("INVALID_REVIEW_LINK".into()),
+        }
+        if let Some(source_id) = review_of_session_id.as_deref() {
+            let source_rows: Vec<KeaiEvent> = self
+                .read_events()?
+                .into_iter()
+                .filter(|event| {
+                    event.session_id == source_id
+                        && event.game_id == input.game_id
+                        && event.range_max == range_max
+                        && event.review_of_session_id.is_none()
+                        && event.correct
+                        && !event.skipped
+                })
+                .collect();
+            if source_rows.is_empty()
+                || !source_rows
+                    .iter()
+                    .any(|event| event.material_id.is_some() && event.arrangement.is_some())
+                || material_id.is_none()
+                || arrangement.is_none()
+                || source_rows
+                    .iter()
+                    .any(|event| event.material_id == material_id)
+                || source_rows
+                    .iter()
+                    .any(|event| event.arrangement == arrangement)
+            {
+                return Err("REVIEW_REQUIRES_NEW_MATERIAL_AND_ARRANGEMENT".into());
+            }
+        }
         if !skipped
             && !input
                 .answer
@@ -317,10 +439,6 @@ impl KeaiStore {
         } else {
             None
         };
-        let session_id = input
-            .session_id
-            .filter(|value| valid_session_id(value))
-            .unwrap_or_else(random_hex_16);
         let event = KeaiEvent {
             id: random_hex_16(),
             session_id,
@@ -340,6 +458,13 @@ impl KeaiStore {
             range_max,
             direction,
             sequence_length,
+            material_id,
+            arrangement,
+            frame_mode,
+            total_count,
+            visible_count,
+            review_of_session_id,
+            review_day_offset,
             error_type,
             created_at: now_ms(),
         };
@@ -430,6 +555,7 @@ impl KeaiStore {
     }
 
     fn plan(&self) -> Result<DailyPlan, String> {
+        let now = now_ms();
         let events = self.read_events()?;
         let skills = build_skill_stats(&events);
         let config = self.read_config();
@@ -460,11 +586,16 @@ impl KeaiStore {
             PlanTask {
                 id: "daily-count".into(),
                 game_id: "count".into(),
-                title: "苹果点点名".into(),
+                title: "点点数数".into(),
                 goal: "每个苹果只数一次，最后说出一共有几个。".into(),
                 duration_minutes: 3,
                 range_max: count_range,
                 direction: None,
+                material_id: None,
+                arrangement: None,
+                frame_mode: None,
+                review_of_session_id: None,
+                review_day_offset: None,
                 caregiver_tip:
                     "请可爱自己用手指或触屏点每个物品一次；数完再问一共有几个。不要替她报数。"
                         .into(),
@@ -478,6 +609,11 @@ impl KeaiStore {
                 duration_minutes: 3,
                 range_max: collect_range,
                 direction: None,
+                material_id: None,
+                arrangement: None,
+                frame_mode: None,
+                review_of_session_id: None,
+                review_day_offset: None,
                 caregiver_tip: "先听数量，再一个一个取物；拿错时重新排一排验证，不直接告诉答案。"
                     .into(),
                 order: 2,
@@ -498,6 +634,11 @@ impl KeaiStore {
                 duration_minutes: 3,
                 range_max: path_range,
                 direction,
+                material_id: None,
+                arrangement: None,
+                frame_mode: None,
+                review_of_session_id: None,
+                review_day_offset: None,
                 caregiver_tip: if path_direction == "backward" {
                     "仅作教师观察或短时体验，范围不超过3；若混乱，马上回到实物和顺数。".into()
                 } else {
@@ -516,9 +657,16 @@ impl KeaiStore {
             let item = tasks.remove(index);
             tasks.insert(0, item);
         }
+        if let Some(review_task) = due_review_tasks(&events, now).into_iter().next()
+            && let Some(index) = tasks.iter().position(|task| task.game_id == "path")
+        {
+            // Keep the daily plan short: a due retention check replaces the
+            // exploratory number-path task; the latter remains available in free play.
+            tasks[index] = review_task;
+        }
         for (index, task) in tasks.iter_mut().enumerate() {
             task.order = index + 1;
-            task.id = format!("{}-{}", date_key(now_ms()), task.id);
+            task.id = format!("{}-{}", date_key(now), task.id);
         }
         let stage = if config.range_limit != "auto" {
             format!("教师观察 · 1～{}", config.range_limit)
@@ -532,10 +680,14 @@ impl KeaiStore {
             "数感重建 · 1～3".into()
         };
         Ok(DailyPlan {
-            date: date_key(now_ms()),
+            date: date_key(now),
             stage,
+            note: if tasks.iter().any(|task| task.review_day_offset.is_some()) {
+                "今天安排了一项小小回忆探险：会更换物品和摆放方式，不提前提示答案；其余训练仍保持短时、低压力。".into()
+            } else {
+                "基线观察覆盖1–4，日常训练先从1–3开始。点数和按数取物需要跨日期独立完成、换材料迁移，并通过隔日回忆后，才逐步扩到1–4、1–5和1–10；倒数暂不作为默认日常任务。".into()
+            },
             tasks,
-            note: "基线观察覆盖1–4，日常训练先从1–3开始。点数和按数取物都在跨日期独立完成后，才逐步扩到1–4、1–5和1–10；倒数暂不作为默认日常任务。".into(),
         })
     }
 
@@ -563,6 +715,18 @@ impl KeaiStore {
             .collect::<HashSet<_>>()
             .into_iter()
             .collect();
+        let today_review_keys: Vec<String> = today_events
+            .iter()
+            .filter_map(|event| {
+                event
+                    .review_of_session_id
+                    .as_ref()
+                    .zip(event.review_day_offset)
+                    .map(|(source, offset)| format!("{source}:{offset}"))
+            })
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect();
         let summary = json!({
             "totalRounds": events.len(),
             "todayRounds": today_events.len(),
@@ -573,6 +737,7 @@ impl KeaiStore {
             "independentRate": if completed.is_empty() { Value::Null } else { json!(independent as f64 / completed.len() as f64) },
             "todayGames": today_game_ids.len(),
             "todayGameIds": today_game_ids,
+            "todayReviewKeys": today_review_keys,
         });
         let skills = build_skill_stats(&events);
         let trend = build_trend(&events, now);
@@ -595,6 +760,7 @@ impl KeaiStore {
                 "todayRounds": today_events.len(),
                 "todayGames": today_game_ids.len(),
                 "todayGameIds": today_game_ids,
+                "todayReviewKeys": today_review_keys,
             }),
             KeaiRole::Parent => json!({
                 "totalRounds": events.len(),
@@ -619,6 +785,7 @@ impl KeaiStore {
             KeaiRole::Parent => {
                 result["skills"] = serde_json::to_value(skills).unwrap_or(Value::Null);
                 result["trend"] = trend;
+                result["retention"] = retention_summary(&events, now);
             }
             KeaiRole::Teacher => {
                 result["skills"] = serde_json::to_value(skills).unwrap_or(Value::Null);
@@ -627,10 +794,141 @@ impl KeaiStore {
                     serde_json::to_value(self.read_config()).unwrap_or(Value::Null);
                 result["errors"] = error_distribution(&events);
                 result["evidence"] = Value::Array(recent);
+                result["retention"] = retention_summary(&events, now);
+                result["retentionEvidence"] = Value::Array(
+                    events
+                        .iter()
+                        .rev()
+                        .filter(|event| event.review_of_session_id.is_some())
+                        .take(20)
+                        .map(|event| retention_view(event, &events))
+                        .collect(),
+                );
             }
         }
         Ok(result)
     }
+}
+
+fn local_date(timestamp_ms: i64) -> NaiveDate {
+    DateTime::<Utc>::from_timestamp_millis(timestamp_ms)
+        .unwrap_or_else(Utc::now)
+        .with_timezone(&Shanghai)
+        .date_naive()
+}
+
+fn due_review_tasks(events: &[KeaiEvent], now: i64) -> Vec<PlanTask> {
+    let today = local_date(now);
+    let mut sessions: HashMap<String, Vec<&KeaiEvent>> = HashMap::new();
+    for event in events.iter().filter(|event| {
+        event.review_of_session_id.is_none()
+            && matches!(event.game_id.as_str(), "count" | "collect")
+    }) {
+        sessions
+            .entry(event.session_id.clone())
+            .or_default()
+            .push(event);
+    }
+
+    let mut candidates: Vec<(NaiveDate, i64, i32, PlanTask)> = Vec::new();
+    for (session_id, rows) in sessions {
+        if !rows.iter().any(|event| event.correct && !event.skipped)
+            || !rows
+                .iter()
+                .any(|event| event.material_id.is_some() && event.arrangement.is_some())
+        {
+            continue;
+        }
+        let Some(source_time) = rows.iter().map(|event| event.created_at).max() else {
+            continue;
+        };
+        let source_day = local_date(source_time);
+        let game_id = rows[0].game_id.as_str();
+        let range_max = rows
+            .iter()
+            .map(|event| event.range_max.max(1) as u32)
+            .max()
+            .unwrap_or(3)
+            .min(5);
+        let used_materials: HashSet<&str> = rows
+            .iter()
+            .filter_map(|event| event.material_id.as_deref())
+            .collect();
+        let used_arrangements: HashSet<&str> = rows
+            .iter()
+            .filter_map(|event| event.arrangement.as_deref())
+            .collect();
+        let material_options: &[&str] = if game_id == "count" {
+            &["apple", "duck", "flower", "star", "toy", "shell"]
+        } else {
+            &["strawberry", "apple", "orange", "banana", "pear", "grape"]
+        };
+        let arrangement_options: &[&str] = &["row", "cluster", "scattered", "circle", "vertical"];
+        let material_id = material_options
+            .iter()
+            .find(|value| !used_materials.contains(**value))
+            .copied()
+            .unwrap_or(material_options[0])
+            .to_string();
+        let arrangement = arrangement_options
+            .iter()
+            .find(|value| !used_arrangements.contains(**value))
+            .copied()
+            .unwrap_or(arrangement_options[0])
+            .to_string();
+
+        for offset in [2_i32, 3_i32] {
+            let already_attempted = events.iter().any(|event| {
+                event.review_of_session_id.as_deref() == Some(session_id.as_str())
+                    && event.review_day_offset == Some(offset)
+            });
+            if already_attempted {
+                continue;
+            }
+            let due_day = source_day + ChronoDuration::days(offset as i64);
+            let late_days = (today - due_day).num_days();
+            // A missed day is not lost immediately; keep a small grace window,
+            // but do not turn months of inactivity into an endless review queue.
+            if !(0..=3).contains(&late_days) {
+                continue;
+            }
+            let title = format!("小小回忆探险 · 第{}天", offset);
+            let (goal, caregiver_tip) = if game_id == "count" {
+                (
+                    "换一种小物件和摆法，再点一点看看还记不记得。",
+                    "不提前提醒上次答案；让孩子自己观察、点数，完成后再用实物验证。",
+                )
+            } else {
+                (
+                    "换一种小物件和摆法，再按数量完成小订单。",
+                    "先让孩子独立看、独立取；不要提示上次的摆法，结束后再一起验证。",
+                )
+            };
+            candidates.push((
+                due_day,
+                source_time,
+                offset,
+                PlanTask {
+                    id: format!("review-{}-{}", session_id, offset),
+                    game_id: game_id.into(),
+                    title,
+                    goal: goal.into(),
+                    duration_minutes: 2,
+                    range_max,
+                    direction: None,
+                    material_id: Some(material_id.clone()),
+                    arrangement: Some(arrangement.clone()),
+                    frame_mode: None,
+                    review_of_session_id: Some(session_id.clone()),
+                    review_day_offset: Some(offset),
+                    caregiver_tip: caregiver_tip.into(),
+                    order: 0,
+                },
+            ));
+        }
+    }
+    candidates.sort_by_key(|(due_day, source_time, offset, _)| (*due_day, *source_time, *offset));
+    candidates.into_iter().map(|(_, _, _, task)| task).collect()
 }
 
 #[cfg(test)]
@@ -668,11 +966,155 @@ fn next_path_range(
 }
 
 fn next_quantity_range(events: &[KeaiEvent]) -> u32 {
-    next_training_range(events, "one_to_one", None).min(next_training_range(
-        events,
-        "quantity_mapping",
-        None,
-    ))
+    next_quantity_training_range(events, "one_to_one")
+        .min(next_quantity_training_range(events, "quantity_mapping"))
+}
+
+fn next_quantity_training_range(events: &[KeaiEvent], skill_id: &str) -> u32 {
+    let matches_practice = |event: &&KeaiEvent| {
+        event.skill_id == skill_id
+            && event.review_of_session_id.is_none()
+            && !event.skipped
+            && event.range_max > 0
+    };
+    let current_range = events
+        .iter()
+        .rev()
+        .find(matches_practice)
+        .map(|event| event.range_max as u32)
+        .unwrap_or(0);
+    if current_range < 3 {
+        return 3;
+    }
+    let current_rows: Vec<&KeaiEvent> = events
+        .iter()
+        .filter(|event| {
+            event.skill_id == skill_id
+                && event.review_of_session_id.is_none()
+                && event.range_max as u32 == current_range
+                && !event.skipped
+        })
+        .collect();
+    let practice_days: HashSet<String> = current_rows
+        .iter()
+        .map(|event| date_key(event.created_at))
+        .collect();
+    let independent = current_rows
+        .iter()
+        .filter(|event| event.correct && event.independent)
+        .count();
+    let independent_rate = independent as f64 / current_rows.len().max(1) as f64;
+    let materials: HashSet<&str> = current_rows
+        .iter()
+        .filter_map(|event| event.material_id.as_deref())
+        .collect();
+    let arrangements: HashSet<&str> = current_rows
+        .iter()
+        .filter_map(|event| event.arrangement.as_deref())
+        .collect();
+    let enough_practice = current_rows.len() >= 6 && practice_days.len() >= 3;
+    let transfer_evidence = materials.len() >= 2 && arrangements.len() >= 2;
+    let retention_evidence = has_delayed_transfer_retention(events, skill_id, current_range);
+    let stable =
+        enough_practice && independent_rate >= 0.8 && transfer_evidence && retention_evidence;
+
+    match current_range {
+        3 => {
+            if stable {
+                4
+            } else {
+                3
+            }
+        }
+        4 => {
+            if stable {
+                5
+            } else if enough_practice && independent_rate < 0.8 {
+                3
+            } else {
+                4
+            }
+        }
+        5 => {
+            if stable {
+                10
+            } else if enough_practice && independent_rate < 0.8 {
+                4
+            } else {
+                5
+            }
+        }
+        10.. => current_range.min(10),
+        _ => 3,
+    }
+}
+
+fn review_session_groups<'a>(events: &'a [KeaiEvent]) -> HashMap<String, Vec<&'a KeaiEvent>> {
+    let mut groups: HashMap<String, Vec<&KeaiEvent>> = HashMap::new();
+    for event in events
+        .iter()
+        .filter(|event| event.review_of_session_id.is_some())
+    {
+        groups
+            .entry(event.session_id.clone())
+            .or_default()
+            .push(event);
+    }
+    groups
+}
+
+fn has_delayed_transfer_retention(events: &[KeaiEvent], skill_id: &str, range: u32) -> bool {
+    review_session_groups(events).values().any(|rows| {
+        let Some(review) = rows.first() else {
+            return false;
+        };
+        if review.skill_id != skill_id
+            || review.range_max as u32 != range
+            || !matches!(review.review_day_offset, Some(2 | 3))
+            || rows.iter().filter(|event| !event.skipped).count() < 2
+            || rows
+                .iter()
+                .filter(|event| !event.skipped && event.correct && event.independent)
+                .count()
+                < 2
+            || !rows.iter().any(|event| {
+                actual_review_delay_days(events, event).is_some_and(|days| (2..=3).contains(&days))
+            })
+        {
+            return false;
+        }
+        let Some(source_session_id) = review.review_of_session_id.as_deref() else {
+            return false;
+        };
+        let source_rows: Vec<&KeaiEvent> = events
+            .iter()
+            .filter(|source| {
+                source.session_id == source_session_id
+                    && source.skill_id == skill_id
+                    && source.review_of_session_id.is_none()
+                    && source.range_max as u32 == range
+            })
+            .collect();
+        let review_materials: HashSet<&str> = rows
+            .iter()
+            .filter_map(|event| event.material_id.as_deref())
+            .collect();
+        let review_arrangements: HashSet<&str> = rows
+            .iter()
+            .filter_map(|event| event.arrangement.as_deref())
+            .collect();
+        let changed_material = review_materials.iter().any(|material| {
+            source_rows
+                .iter()
+                .all(|source| source.material_id.as_deref() != Some(*material))
+        });
+        let changed_arrangement = review_arrangements.iter().any(|arrangement| {
+            source_rows
+                .iter()
+                .all(|source| source.arrangement.as_deref() != Some(*arrangement))
+        });
+        !source_rows.is_empty() && changed_material && changed_arrangement
+    })
 }
 
 fn next_training_range(events: &[KeaiEvent], skill_id: &str, direction: Option<&str>) -> u32 {
@@ -760,6 +1202,24 @@ fn valid_game(game_id: &str) -> bool {
     game_skill(game_id).is_some()
 }
 
+fn valid_material_id(value: &str) -> bool {
+    matches!(
+        value,
+        "apple" | "duck" | "flower" | "star" | "strawberry" | "toy" | "block" | "shell"
+    )
+}
+
+fn valid_arrangement_for_game(game_id: &str, value: &str) -> bool {
+    match game_id {
+        "count" | "collect" => matches!(
+            value,
+            "row" | "cluster" | "scattered" | "circle" | "vertical"
+        ),
+        "frames" => matches!(value, "five-frame-standard" | "five-frame-hidden"),
+        _ => false,
+    }
+}
+
 fn game_skill(game_id: &str) -> Option<(&'static str, &'static str, &'static str)> {
     match game_id {
         "count" => Some(("one_to_one", "点点数数", "一一对应与点数")),
@@ -829,6 +1289,82 @@ fn random_hex_bytes(length: usize) -> Result<String, String> {
 
 fn random_hex_16() -> String {
     random_hex_bytes(16).unwrap_or_else(|_| format!("fallback-{}", now_ms()))
+}
+
+fn actual_review_delay_days(events: &[KeaiEvent], review: &KeaiEvent) -> Option<i64> {
+    let source_session_id = review.review_of_session_id.as_deref()?;
+    let source_time = events
+        .iter()
+        .filter(|event| {
+            event.session_id == source_session_id && event.review_of_session_id.is_none()
+        })
+        .map(|event| event.created_at)
+        .max()?;
+    Some((local_date(review.created_at) - local_date(source_time)).num_days())
+}
+
+fn retention_view(event: &KeaiEvent, events: &[KeaiEvent]) -> Value {
+    let mut view = recent_view(event, KeaiRole::Teacher);
+    view["actualDelayDays"] = actual_review_delay_days(events, event)
+        .map(|days| json!(days))
+        .unwrap_or(Value::Null);
+    view
+}
+
+fn retention_summary(events: &[KeaiEvent], now: i64) -> Value {
+    let groups = review_session_groups(events);
+    let completed: Vec<&Vec<&KeaiEvent>> = groups
+        .values()
+        .filter(|rows| rows.iter().any(|event| !event.skipped))
+        .collect();
+    let on_schedule: Vec<&Vec<&KeaiEvent>> = completed
+        .iter()
+        .copied()
+        .filter(|rows| {
+            rows.iter().any(|event| {
+                actual_review_delay_days(events, event).is_some_and(|days| (2..=3).contains(&days))
+            })
+        })
+        .collect();
+    let retained = on_schedule
+        .iter()
+        .filter(|rows| {
+            rows.iter()
+                .filter(|event| !event.skipped && event.correct && event.independent)
+                .count()
+                >= 2
+        })
+        .count();
+    let assisted = on_schedule
+        .iter()
+        .filter(|rows| {
+            let independent = rows
+                .iter()
+                .filter(|event| !event.skipped && event.correct && event.independent)
+                .count();
+            independent < 2
+                && rows
+                    .iter()
+                    .any(|event| !event.skipped && event.correct && !event.independent)
+        })
+        .count();
+    let late = completed.len().saturating_sub(on_schedule.len());
+    let skipped = groups
+        .values()
+        .filter(|rows| rows.iter().all(|event| event.skipped))
+        .count();
+    let pending = due_review_tasks(events, now).len();
+    json!({
+        "pending": pending,
+        "attempts": groups.len(),
+        "completed": completed.len(),
+        "onSchedule": on_schedule.len(),
+        "retained": retained,
+        "assisted": assisted,
+        "late": late,
+        "skipped": skipped,
+        "independentRate": if on_schedule.is_empty() { Value::Null } else { json!(retained as f64 / on_schedule.len() as f64) },
+    })
 }
 
 fn build_skill_stats(events: &[KeaiEvent]) -> Vec<SkillStat> {
@@ -924,13 +1460,19 @@ fn recent_view(event: &KeaiEvent, role: KeaiRole) -> Value {
             "skipped": event.skipped, "createdAt": event.created_at,
         }),
         KeaiRole::Teacher => json!({
-            "id": event.id, "gameId": event.game_id, "gameTitle": game_title,
+            "id": event.id, "sessionId": event.session_id,
+            "gameId": event.game_id, "gameTitle": game_title,
             "skillLabel": skill_label, "expected": event.expected, "answer": event.answer,
             "correct": event.correct, "independent": event.independent,
             "assisted": event.assisted, "skipped": event.skipped,
             "attempts": event.attempts, "hintLevel": event.hint_level,
             "rangeMax": event.range_max, "direction": event.direction,
             "sequenceLength": event.sequence_length,
+            "materialId": event.material_id, "arrangement": event.arrangement,
+            "frameMode": event.frame_mode, "totalCount": event.total_count,
+            "visibleCount": event.visible_count,
+            "reviewOfSessionId": event.review_of_session_id,
+            "reviewDayOffset": event.review_day_offset,
             "durationMs": event.duration_ms, "errorType": event.error_type,
             "errorLabel": event.error_type.as_deref().map(error_label),
             "createdAt": event.created_at,
@@ -1108,7 +1650,7 @@ mod tests {
         let now = now_ms();
         KeaiEvent {
             id: random_hex_16(),
-            session_id: "session-fixture-001".into(),
+            session_id: format!("session-fixture-{day_offset}"),
             game_id: (if skill_id == "one_to_one" {
                 "count"
             } else if skill_id == "quantity_mapping" {
@@ -1136,8 +1678,57 @@ mod tests {
             } else {
                 1
             },
+            material_id: if matches!(skill_id, "one_to_one" | "quantity_mapping") {
+                Some(["apple", "duck", "flower"][day_offset as usize % 3].into())
+            } else {
+                None
+            },
+            arrangement: if matches!(skill_id, "one_to_one" | "quantity_mapping") {
+                Some(["row", "cluster", "scattered"][day_offset as usize % 3].into())
+            } else {
+                None
+            },
+            frame_mode: None,
+            total_count: None,
+            visible_count: None,
+            review_of_session_id: None,
+            review_day_offset: None,
             error_type: None,
             created_at: now - day_offset * 24 * 60 * 60 * 1000,
+        }
+    }
+
+    fn fixture_review_event(
+        skill_id: &str,
+        range_max: i32,
+        source_session_id: &str,
+        offset: i32,
+    ) -> KeaiEvent {
+        let mut event = fixture_event(skill_id, range_max, None, true, 0);
+        event.id = random_hex_16();
+        event.session_id = format!("review-session-{skill_id}-{offset}");
+        event.material_id = Some("shell".into());
+        event.arrangement = Some("circle".into());
+        event.review_of_session_id = Some(source_session_id.into());
+        event.review_day_offset = Some(offset);
+        event.created_at = now_ms();
+        event
+    }
+
+    fn add_two_review_rounds(
+        events: &mut Vec<KeaiEvent>,
+        skill_id: &str,
+        range_max: i32,
+        source_session_id: &str,
+        offset: i32,
+    ) {
+        for _ in 0..2 {
+            events.push(fixture_review_event(
+                skill_id,
+                range_max,
+                source_session_id,
+                offset,
+            ));
         }
     }
 
@@ -1169,6 +1760,177 @@ mod tests {
         assert_eq!(events[0].sequence_length, 1);
         assert_eq!(events[0].error_type.as_deref(), Some("undercount"));
         assert!(events[0].assisted);
+    }
+
+    #[test]
+    fn delayed_review_is_due_on_day_two_with_new_material_and_arrangement() {
+        let events = vec![
+            fixture_event("one_to_one", 3, None, true, 2),
+            fixture_event("one_to_one", 3, None, true, 2),
+        ];
+        let tasks = due_review_tasks(&events, now_ms());
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(tasks[0].review_day_offset, Some(2));
+        assert_eq!(
+            tasks[0].review_of_session_id.as_deref(),
+            Some("session-fixture-2")
+        );
+        assert!(
+            tasks[0]
+                .material_id
+                .as_deref()
+                .is_some_and(|value| value != "flower")
+        );
+        assert!(
+            tasks[0]
+                .arrangement
+                .as_deref()
+                .is_some_and(|value| value != "scattered")
+        );
+        assert_eq!(tasks[0].duration_minutes, 2);
+    }
+
+    #[test]
+    fn delayed_review_day_three_remains_after_day_two_was_attempted() {
+        let mut events = vec![
+            fixture_event("one_to_one", 3, None, true, 2),
+            fixture_event("one_to_one", 3, None, true, 2),
+        ];
+        events.push(fixture_review_event(
+            "one_to_one",
+            3,
+            "session-fixture-2",
+            2,
+        ));
+        let tasks = due_review_tasks(&events, now_ms() + 24 * 60 * 60 * 1000);
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(tasks[0].review_day_offset, Some(3));
+    }
+
+    #[test]
+    fn hidden_five_frame_event_records_part_whole_evidence() {
+        let store = temp_store();
+        let input: EventInput = serde_json::from_value(json!({
+            "sessionId": "session-frame-001",
+            "gameId": "frames",
+            "expected": 1,
+            "answer": 1,
+            "attempts": 1,
+            "hintLevel": 0,
+            "durationMs": 2500,
+            "interactionCount": 1,
+            "wrongAnswers": [],
+            "skipped": false,
+            "rangeMax": 3,
+            "materialId": "block",
+            "arrangement": "five-frame-hidden",
+            "frameMode": "hidden",
+            "totalCount": 3,
+            "visibleCount": 2
+        }))
+        .unwrap();
+        store.append_event(input).unwrap();
+        let events = store.read_events().unwrap();
+        assert_eq!(events[0].frame_mode.as_deref(), Some("hidden"));
+        assert_eq!(events[0].total_count, Some(3));
+        assert_eq!(events[0].visible_count, Some(2));
+        assert_eq!(events[0].expected, 1);
+    }
+
+    #[test]
+    fn hidden_five_frame_event_rejects_inconsistent_part_whole_counts() {
+        let store = temp_store();
+        let input: EventInput = serde_json::from_value(json!({
+            "sessionId": "session-frame-002",
+            "gameId": "frames",
+            "expected": 2,
+            "answer": 2,
+            "rangeMax": 3,
+            "materialId": "block",
+            "arrangement": "five-frame-hidden",
+            "frameMode": "hidden",
+            "totalCount": 3,
+            "visibleCount": 2
+        }))
+        .unwrap();
+        assert_eq!(
+            store.append_event(input).unwrap_err(),
+            "INVALID_FRAME_COUNTS"
+        );
+    }
+
+    #[test]
+    fn daily_plan_replaces_exploration_with_due_review_without_adding_a_fourth_task() {
+        let store = temp_store();
+        store.ensure_dir().unwrap();
+        let events = vec![
+            fixture_event("one_to_one", 3, None, true, 2),
+            fixture_event("one_to_one", 3, None, true, 2),
+        ];
+        let contents = events
+            .iter()
+            .map(|event| serde_json::to_string(event).unwrap())
+            .collect::<Vec<_>>()
+            .join("\n");
+        std::fs::write(store.path("events.jsonl"), format!("{contents}\n")).unwrap();
+        let plan = store.plan().unwrap();
+        assert_eq!(plan.tasks.len(), 3);
+        assert!(!plan.tasks.iter().any(|task| task.game_id == "path"));
+        let review = plan
+            .tasks
+            .iter()
+            .find(|task| task.review_day_offset == Some(2))
+            .unwrap();
+        assert_eq!(review.game_id, "count");
+        assert!(review.material_id.is_some());
+        assert!(review.arrangement.is_some());
+    }
+
+    #[test]
+    fn review_event_requires_a_real_source_and_new_material_and_arrangement() {
+        let store = temp_store();
+        let source: EventInput = serde_json::from_value(json!({
+            "sessionId": "session-source-003", "gameId": "count", "expected": 2,
+            "answer": 2, "rangeMax": 3, "materialId": "apple", "arrangement": "row"
+        }))
+        .unwrap();
+        store.append_event(source).unwrap();
+        let invalid: EventInput = serde_json::from_value(json!({
+            "sessionId": "session-review-003", "gameId": "count", "expected": 2,
+            "answer": 2, "rangeMax": 3, "materialId": "apple", "arrangement": "cluster",
+            "reviewOfSessionId": "session-source-003", "reviewDayOffset": 2
+        }))
+        .unwrap();
+        assert_eq!(
+            store.append_event(invalid).unwrap_err(),
+            "REVIEW_REQUIRES_NEW_MATERIAL_AND_ARRANGEMENT"
+        );
+        let valid: EventInput = serde_json::from_value(json!({
+            "sessionId": "session-review-004", "gameId": "count", "expected": 2,
+            "answer": 2, "rangeMax": 3, "materialId": "duck", "arrangement": "cluster",
+            "reviewOfSessionId": "session-source-003", "reviewDayOffset": 2
+        }))
+        .unwrap();
+        assert!(store.append_event(valid).is_ok());
+    }
+
+    #[test]
+    fn late_review_does_not_count_as_two_or_three_day_retention() {
+        let mut events = Vec::new();
+        for day in 0..3 {
+            for _ in 0..2 {
+                events.push(fixture_event("one_to_one", 3, None, true, day));
+            }
+        }
+        events.push(fixture_event("one_to_one", 3, None, true, 4));
+        events.push(fixture_event("one_to_one", 3, None, true, 4));
+        events.push(fixture_review_event(
+            "one_to_one",
+            3,
+            "session-fixture-4",
+            2,
+        ));
+        assert_eq!(next_quantity_training_range(&events, "one_to_one"), 3);
     }
 
     #[test]
@@ -1230,15 +1992,18 @@ mod tests {
     }
 
     #[test]
-    fn adaptive_range_starts_at_three_and_only_then_expands_to_four() {
-        assert_eq!(next_training_range(&[], "one_to_one", None), 3);
+    fn quantity_range_starts_at_three_and_waits_for_delayed_transfer_retention() {
+        assert_eq!(next_quantity_training_range(&[], "one_to_one"), 3);
         let mut events = Vec::new();
         for day in 0..3 {
             for _ in 0..2 {
                 events.push(fixture_event("one_to_one", 3, None, true, day));
             }
         }
-        assert_eq!(next_training_range(&events, "one_to_one", None), 4);
+        // Six independent rounds across three days are not enough by themselves.
+        assert_eq!(next_quantity_training_range(&events, "one_to_one"), 3);
+        add_two_review_rounds(&mut events, "one_to_one", 3, "session-fixture-2", 2);
+        assert_eq!(next_quantity_training_range(&events, "one_to_one"), 4);
     }
 
     #[test]
@@ -1246,23 +2011,56 @@ mod tests {
         let mut events = Vec::new();
         for day in 0..3 {
             for _ in 0..2 {
-                events.push(fixture_event("one_to_one", 4, None, true, day));
+                events.push(fixture_event(
+                    "number_sequence",
+                    4,
+                    Some("forward"),
+                    true,
+                    day,
+                ));
             }
         }
-        assert_eq!(next_training_range(&events, "one_to_one", None), 5);
+        assert_eq!(
+            next_training_range(&events, "number_sequence", Some("forward")),
+            5
+        );
 
         for day in 0..3 {
             for _ in 0..2 {
-                events.push(fixture_event("one_to_one", 5, None, true, day));
+                events.push(fixture_event(
+                    "number_sequence",
+                    5,
+                    Some("forward"),
+                    true,
+                    day,
+                ));
             }
         }
-        assert_eq!(next_training_range(&events, "one_to_one", None), 10);
+        assert_eq!(
+            next_training_range(&events, "number_sequence", Some("forward")),
+            10
+        );
 
         for day in 0..3 {
-            events.push(fixture_event("one_to_one", 10, None, true, day));
-            events.push(fixture_event("one_to_one", 10, None, false, day));
+            events.push(fixture_event(
+                "number_sequence",
+                10,
+                Some("forward"),
+                true,
+                day,
+            ));
+            events.push(fixture_event(
+                "number_sequence",
+                10,
+                Some("forward"),
+                false,
+                day,
+            ));
         }
-        assert_eq!(next_training_range(&events, "one_to_one", None), 5);
+        assert_eq!(
+            next_training_range(&events, "number_sequence", Some("forward")),
+            5
+        );
     }
 
     #[test]
@@ -1274,11 +2072,15 @@ mod tests {
             }
         }
         assert_eq!(next_quantity_range(&events), 3);
+        add_two_review_rounds(&mut events, "one_to_one", 4, "session-fixture-2", 2);
+        assert_eq!(next_quantity_range(&events), 3);
         for day in 0..3 {
             for _ in 0..2 {
                 events.push(fixture_event("quantity_mapping", 4, None, true, day));
             }
         }
+        assert_eq!(next_quantity_range(&events), 4);
+        add_two_review_rounds(&mut events, "quantity_mapping", 4, "session-fixture-2", 2);
         assert_eq!(next_quantity_range(&events), 5);
     }
 
@@ -1310,6 +2112,8 @@ mod tests {
                 events.push(fixture_event("quantity_mapping", 3, None, true, day));
             }
         }
+        add_two_review_rounds(&mut events, "one_to_one", 3, "session-fixture-2", 2);
+        add_two_review_rounds(&mut events, "quantity_mapping", 3, "session-fixture-2", 2);
         let quantity_range = next_quantity_range(&events);
         assert_eq!(sequence_range, 10);
         assert_eq!(quantity_range, 4);
@@ -1408,22 +2212,50 @@ mod tests {
     #[test]
     fn dashboard_data_is_role_scoped() {
         let store = temp_store();
-        let input: EventInput = serde_json::from_value(json!({
-            "sessionId": "session-test-002", "gameId": "count", "expected": 4,
-            "answer": 4, "attempts": 1, "hintLevel": 0, "durationMs": 4200,
-            "interactionCount": 4, "wrongAnswers": [], "skipped": false
+        store.ensure_dir().unwrap();
+        let mut source = fixture_event("one_to_one", 4, None, true, 2);
+        source.session_id = "session-test-002".into();
+        source.material_id = Some("apple".into());
+        source.arrangement = Some("row".into());
+        std::fs::write(
+            store.path("events.jsonl"),
+            format!("{}\n", serde_json::to_string(&source).unwrap()),
+        )
+        .unwrap();
+        let review: EventInput = serde_json::from_value(json!({
+            "sessionId": "session-review-002", "gameId": "count", "expected": 3,
+            "answer": 3, "attempts": 1, "hintLevel": 0, "durationMs": 3200,
+            "interactionCount": 3, "wrongAnswers": [], "skipped": false,
+            "rangeMax": 4, "materialId": "duck", "arrangement": "cluster",
+            "reviewOfSessionId": "session-test-002", "reviewDayOffset": 2
         }))
         .unwrap();
-        store.append_event(input).unwrap();
+        store.append_event(review).unwrap();
+        let review_second: EventInput = serde_json::from_value(json!({
+            "sessionId": "session-review-002", "gameId": "count", "expected": 2,
+            "answer": 2, "attempts": 1, "hintLevel": 0, "durationMs": 2800,
+            "interactionCount": 2, "wrongAnswers": [], "skipped": false,
+            "rangeMax": 4, "materialId": "duck", "arrangement": "cluster",
+            "reviewOfSessionId": "session-test-002", "reviewDayOffset": 2
+        }))
+        .unwrap();
+        store.append_event(review_second).unwrap();
         let caregiver = store.dashboard(KeaiRole::Caregiver).unwrap();
         assert!(caregiver.get("skills").is_none());
         assert!(caregiver["recent"][0].get("attempts").is_none());
+        assert!(caregiver.get("retention").is_none());
+        assert!(caregiver["summary"]["todayReviewKeys"].as_array().is_some());
         let parent = store.dashboard(KeaiRole::Parent).unwrap();
         assert!(parent.get("skills").is_some());
+        assert_eq!(parent["retention"]["completed"], 1);
+        assert_eq!(parent["retention"]["retained"], 1);
         assert!(parent.get("errors").is_none());
         let teacher = store.dashboard(KeaiRole::Teacher).unwrap();
         assert!(teacher.get("skills").is_some());
         assert!(teacher.get("evidence").is_some());
         assert!(teacher.get("settings").is_some());
+        assert_eq!(teacher["retentionEvidence"][0]["reviewDayOffset"], 2);
+        assert_eq!(teacher["retentionEvidence"][0]["materialId"], "duck");
+        assert_eq!(teacher["retentionEvidence"][0]["actualDelayDays"], 2);
     }
 }

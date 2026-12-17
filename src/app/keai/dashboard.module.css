@@ -22,3 +22,6 @@
 .viewSwitch button{border:0;border-radius:999px;background:transparent;color:#748679;padding:8px 13px;font-size:11px;font-weight:800;cursor:pointer}
 .viewSwitch button.viewActive{background:#eaf4e9;color:#477a59;box-shadow:0 1px 4px #536d5318}
 @media(max-width:560px){.headerActions{flex-wrap:wrap;justify-content:flex-end}.viewSwitch button{padding:7px 10px}}
+
+.reviewBadge{display:inline-flex;align-items:center;width:max-content;margin:2px 0 5px;padding:5px 9px;border-radius:999px;background:#f0f6e9;color:#6f9069;font-size:9px;font-weight:850;letter-spacing:.02em}
+.tableWrap table{min-width:1050px}
