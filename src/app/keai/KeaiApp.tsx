@@ -24,6 +24,7 @@ type Round = {
   direction?: "backward" | "forward";
   sequence?: number[];
   hiddenIndex?: number;
+  pathSteps?: number[];
 };
 type Stage = "action" | "answer" | "complete";
 function clockNow() { return Date.now(); }
@@ -82,7 +83,7 @@ const DEFAULT_PLAN: Plan = {
   tasks: [
     { id: "count", gameId: "count", title: "苹果点点名", goal: "每个苹果只数一次，最后说出一共有几个。", durationMinutes: 3, rangeMax: 3, caregiverTip: GAME_TIPS.count },
     { id: "collect", gameId: "collect", title: "水果小订单", goal: "听到数量后，拿出一样多的水果。", durationMinutes: 3, rangeMax: 3, caregiverTip: GAME_TIPS.collect },
-    { id: "path", gameId: "path", title: "小兔子数字小路", goal: "从熟悉的数字开始，向前走一步。", durationMinutes: 3, rangeMax: 3, direction: "forward", caregiverTip: GAME_TIPS.path },
+    { id: "path", gameId: "path", title: "小兔子接数小路", goal: "从熟悉的数字开始，向前走一步。", durationMinutes: 3, rangeMax: 4, direction: "forward", caregiverTip: GAME_TIPS.path },
   ],
 };
 
@@ -107,8 +108,15 @@ function makeRound(gameId: GameId, rangeMax: number, direction?: "backward" | "f
   }
   if (gameId === "path") {
     const dir = direction || "forward";
-    const start = dir === "backward" ? randomInt(2, Math.max(3, rangeMax)) : randomInt(1, Math.max(2, rangeMax - 1));
-    return { expected: dir === "backward" ? start - 1 : start + 1, rangeMax, objects: 0, start, direction: dir };
+    if (dir === "backward") {
+      const start = randomInt(2, Math.max(2, Math.min(3, rangeMax)));
+      const pathSteps = [start - 1];
+      return { expected: pathSteps[pathSteps.length - 1], rangeMax, objects: 0, start, direction: dir, pathSteps };
+    }
+    const start = rangeMax >= 4 ? randomInt(2, Math.max(2, rangeMax - 2)) : 1;
+    const stepCount = Math.min(2, Math.max(1, rangeMax - start));
+    const pathSteps = Array.from({ length: stepCount }, (_, index) => start + index + 1);
+    return { expected: pathSteps[pathSteps.length - 1], rangeMax, objects: 0, start, direction: dir, pathSteps };
   }
   if (gameId === "detect" && rangeMax >= 20) {
     const start = randomInt(16, 17);
@@ -296,6 +304,7 @@ export default function KeaiApp() {
       interactionCount,
       rangeMax: round.rangeMax,
       direction: round.direction,
+      sequenceLength: round.pathSteps?.length || 1,
       wrongAnswers,
       skipped,
     };
@@ -327,6 +336,30 @@ export default function KeaiApp() {
     if (!round || stage !== "answer") return;
     if (answer === round.expected) complete(answer, interactionCount);
     else retry(answer, "没关系，再观察一下。我们慢慢来。");
+  }
+
+  function choosePathStep(answer: number) {
+    if (!round || gameId !== "path" || stage !== "answer") return;
+    const steps = round.pathSteps || [round.expected];
+    const expectedStep = steps[picked.length];
+    if (answer !== expectedStep) {
+      retry(
+        answer,
+        round.direction === "backward"
+          ? "没关系，先看看小兔子站在哪个数字上，再向后退一格。"
+          : "没关系，先看看小兔子站在哪个数字上，再向前走一格。",
+      );
+      return;
+    }
+    const next = [...picked, answer];
+    setPicked(next);
+    tone(560 + next.length * 55, 0.11);
+    if (next.length >= steps.length) {
+      complete(answer, next.length);
+      return;
+    }
+    setFeedback("真棒！现在从" + answer + "开始，再向前走一步。");
+    speak("从小兔子站着的数字开始，向前走一格。");
   }
 
   function checkCollection() {
@@ -515,7 +548,7 @@ export default function KeaiApp() {
               {GAME_META.map((item) => (
                 <button key={item.id} className={styles.gameCard + " " + styles[item.color]} onClick={() => beginTask({
                   id: "free-" + item.id, gameId: item.id, title: item.title, goal: item.sub,
-                  durationMinutes: 3, rangeMax: item.id === "detect" ? 20 : freePlayRange, caregiverTip: GAME_TIPS[item.id],
+                  durationMinutes: 3, rangeMax: item.id === "detect" ? 20 : item.id === "path" ? Math.max(4, freePlayRange) : freePlayRange, caregiverTip: GAME_TIPS[item.id],
                   direction: item.id === "path" ? "forward" : undefined,
                 })}>
                   <span className={styles.gameIcon}>{item.icon}</span>
@@ -603,18 +636,38 @@ export default function KeaiApp() {
 
                 {gameId === "path" && (
                   <div className={styles.pathStage}>
-                    <div className={styles.pathDirection}>{round.direction === "backward" ? "🐇 小兔子向后退一步" : "🐇 小兔子向前走一步"}</div>
-                    <div className={styles.numberPath}>
-                      {Array.from({ length: round.rangeMax }, (_, index) => index + 1).map((number) => (
-                        <div key={number} className={styles.pathCell + (number === round.start ? " " + styles.pathCurrent : "")}>
-                          {number === round.start && <span className={styles.pathBunny}>🐇</span>}
-                          <b>{number}</b>
-                        </div>
-                      ))}
+                    <div className={styles.pathDirection}>
+                      {round.direction === "backward"
+                        ? "🐇 小兔子向后退一步"
+                        : "🐇 从起点出发，接着往前数"}
                     </div>
-                    <div className={styles.answerPrompt}>下一步会踩在哪个数字上？</div>
-                    <div className={styles.answerChoices}>
-                      {answerChoices(round.expected, round.rangeMax).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}
+                    <div className={styles.numberPath}>
+                      {Array.from({ length: round.rangeMax }, (_, index) => index + 1).map((number) => {
+                        const current = picked.length ? picked[picked.length - 1] : (round.start || 1);
+                        const isCurrent = number === current;
+                        const isVisited = number === round.start || picked.includes(number);
+                        const isBehind = round.direction === "backward" ? number >= current : number <= current;
+                        return (
+                          <button
+                            type="button"
+                            key={number}
+                            className={styles.pathCell + (isCurrent ? " " + styles.pathCurrent : isVisited ? " " + styles.pathVisited : "")}
+                            onClick={() => choosePathStep(number)}
+                            disabled={isBehind}
+                            aria-label={"数字 " + number}
+                          >
+                            {isCurrent && <span className={styles.pathBunny}>🐇</span>}
+                            <b>{number}</b>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className={styles.answerPrompt}>
+                      {round.direction === "backward"
+                        ? "小兔子现在站在 " + (round.start || 1) + "，向后退一格。"
+                        : picked.length === 0
+                          ? "从 " + (round.start || 1) + " 开始，按顺序点出后面的 " + (round.pathSteps?.length || 1) + " 个数字。"
+                          : "已经走到 " + picked[picked.length - 1] + "，再向前走一步。"}
                     </div>
                   </div>
                 )}
@@ -637,9 +690,9 @@ export default function KeaiApp() {
 
                 {gameId === "frames" && (
                   <div className={styles.framesStage}>
-                    <div className={styles.tenFrame}>
-                      {Array.from({ length: 10 }, (_, index) => (
-                        <button key={index} className={styles.frameCell + (picked.includes(index) ? " " + styles.frameFilled : "")} onClick={() => togglePicked(index, 10)} aria-label={"第" + (index + 1) + "格"}>
+                    <div className={styles.tenFrame + (round.objects === 5 ? " " + styles.fiveFrame : "")}>
+                      {Array.from({ length: round.objects }, (_, index) => (
+                        <button key={index} className={styles.frameCell + (picked.includes(index) ? " " + styles.frameFilled : "")} onClick={() => togglePicked(index, round.objects)} aria-label={"第" + (index + 1) + "格"}>
                           {picked.includes(index) ? "✦" : ""}
                         </button>
                       ))}

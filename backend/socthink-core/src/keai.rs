@@ -26,6 +26,10 @@ const CLIENT_HEADER_VALUE: &str = "little-number-lab";
 const MAX_EVENTS: usize = 20_000;
 const MAX_EVENT_BYTES: u64 = 12 * 1024 * 1024;
 
+fn default_sequence_length() -> i32 {
+    1
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum KeaiRole {
@@ -59,6 +63,7 @@ struct EventInput {
     skipped: Option<bool>,
     range_max: Option<i32>,
     direction: Option<String>,
+    sequence_length: Option<i32>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -83,6 +88,8 @@ struct KeaiEvent {
     range_max: i32,
     #[serde(default)]
     direction: Option<String>,
+    #[serde(default = "default_sequence_length")]
+    sequence_length: i32,
     error_type: Option<String>,
     created_at: i64,
 }
@@ -262,6 +269,11 @@ impl KeaiStore {
             }
             None
         };
+        let sequence_length = input.sequence_length.unwrap_or(1);
+        if !(1..=3).contains(&sequence_length) || (input.game_id != "path" && sequence_length != 1)
+        {
+            return Err("INVALID_SEQUENCE_LENGTH".into());
+        }
         if !skipped
             && !input
                 .answer
@@ -327,6 +339,7 @@ impl KeaiStore {
             wrong_answers,
             range_max,
             direction,
+            sequence_length,
             error_type,
             created_at: now_ms(),
         };
@@ -441,14 +454,7 @@ impl KeaiStore {
         let count_range = override_range.unwrap_or(quantity_range);
         let collect_range = override_range.unwrap_or(quantity_range);
         let path_direction = config.path_direction.as_str();
-        let path_range = match override_range {
-            Some(value) if path_direction == "backward" => value.min(3),
-            Some(value) => value.min(10),
-            None if path_direction == "backward" => 3,
-            None => {
-                next_training_range(&events, "number_sequence", Some("forward")).min(quantity_range)
-            }
-        };
+        let path_range = next_path_range(&events, quantity_range, path_direction, override_range);
         let direction = Some(path_direction.to_string());
         let mut tasks = vec![
             PlanTask {
@@ -482,7 +488,7 @@ impl KeaiStore {
                 title: if path_direction == "backward" {
                     "小兔子小范围倒退".into()
                 } else {
-                    "小兔子数字小路".into()
+                    "小兔子接数小路".into()
                 },
                 goal: if path_direction == "backward" {
                     "在3以内，从小兔子站着的数字向后退一步。".into()
@@ -495,7 +501,7 @@ impl KeaiStore {
                 caregiver_tip: if path_direction == "backward" {
                     "仅作教师观察或短时体验，范围不超过3；若混乱，马上回到实物和顺数。".into()
                 } else {
-                    "先让孩子指出当前数字，再向前走一格；练习从中间起点接数，不要求倒数和速度。"
+                    "从中间数字出发，依次点出后面两个数字；每次只走一格，不要求从1背到10，也不追求速度。"
                         .into()
                 },
                 order: 3,
@@ -634,6 +640,33 @@ fn skill_is_stable(item: &SkillStat) -> bool {
         && item.independent_rate.is_some_and(|rate| rate >= 0.8)
 }
 
+fn next_path_range(
+    events: &[KeaiEvent],
+    quantity_range: u32,
+    direction: &str,
+    override_range: Option<u32>,
+) -> u32 {
+    match override_range {
+        Some(value) if direction == "backward" => value.min(3),
+        Some(value) => value.min(10),
+        None if direction == "backward" => 3,
+        None => {
+            let has_forward_evidence = events.iter().any(|event| {
+                event.skill_id == "number_sequence"
+                    && event.direction.as_deref() == Some("forward")
+                    && !event.skipped
+                    && event.range_max > 0
+            });
+            let cap = quantity_range.saturating_add(1).min(10);
+            if has_forward_evidence {
+                next_training_range(events, "number_sequence", Some("forward")).min(cap)
+            } else {
+                4.min(cap)
+            }
+        }
+    }
+}
+
 fn next_quantity_range(events: &[KeaiEvent]) -> u32 {
     next_training_range(events, "one_to_one", None).min(next_training_range(
         events,
@@ -731,7 +764,7 @@ fn game_skill(game_id: &str) -> Option<(&'static str, &'static str, &'static str
     match game_id {
         "count" => Some(("one_to_one", "点点数数", "一一对应与点数")),
         "collect" => Some(("quantity_mapping", "小小商店", "数字与数量对应")),
-        "path" => Some(("number_sequence", "数字小路", "顺数与倒数")),
+        "path" => Some(("number_sequence", "数字小路", "任意起点接数")),
         "detect" => Some(("number_order", "数字侦探", "数字顺序与缺失数")),
         "frames" => Some(("cardinality", "数字积木", "数量结构与总数")),
         "rhythm" => Some(("auditory_quantity", "节奏乐队", "听觉数量感")),
@@ -897,6 +930,7 @@ fn recent_view(event: &KeaiEvent, role: KeaiRole) -> Value {
             "assisted": event.assisted, "skipped": event.skipped,
             "attempts": event.attempts, "hintLevel": event.hint_level,
             "rangeMax": event.range_max, "direction": event.direction,
+            "sequenceLength": event.sequence_length,
             "durationMs": event.duration_ms, "errorType": event.error_type,
             "errorLabel": event.error_type.as_deref().map(error_label),
             "createdAt": event.created_at,
@@ -1097,6 +1131,11 @@ mod tests {
             wrong_answers: if correct { vec![] } else { vec![1] },
             range_max,
             direction: direction.map(str::to_string),
+            sequence_length: if skill_id == "number_sequence" && direction == Some("forward") {
+                2
+            } else {
+                1
+            },
             error_type: None,
             created_at: now - day_offset * 24 * 60 * 60 * 1000,
         }
@@ -1127,6 +1166,7 @@ mod tests {
         assert_eq!(events[0].skill_id, "one_to_one");
         assert_eq!(events[0].range_max, 4);
         assert_eq!(events[0].direction, None);
+        assert_eq!(events[0].sequence_length, 1);
         assert_eq!(events[0].error_type.as_deref(), Some("undercount"));
         assert!(events[0].assisted);
     }
@@ -1165,14 +1205,27 @@ mod tests {
         let store = temp_store();
         let plan = store.plan().unwrap();
         assert_eq!(plan.stage, "数感重建 · 1～3");
-        assert!(plan.tasks.iter().all(|task| task.range_max == 3));
+        let count = plan
+            .tasks
+            .iter()
+            .find(|task| task.game_id == "count")
+            .unwrap();
+        let collect = plan
+            .tasks
+            .iter()
+            .find(|task| task.game_id == "collect")
+            .unwrap();
+        assert_eq!(count.range_max, 3);
+        assert_eq!(collect.range_max, 3);
         let path = plan
             .tasks
             .iter()
             .find(|task| task.game_id == "path")
             .unwrap();
+        assert_eq!(path.range_max, 4);
         assert_eq!(path.direction.as_deref(), Some("forward"));
         assert!(path.goal.contains("向前走一步"));
+        assert!(path.caregiver_tip.contains("后面两个数字"));
         assert!(plan.note.contains("倒数暂不作为默认日常任务"));
     }
 
@@ -1261,6 +1314,42 @@ mod tests {
         assert_eq!(sequence_range, 10);
         assert_eq!(quantity_range, 4);
         assert_eq!(sequence_range.min(quantity_range), 4);
+    }
+
+    #[test]
+    fn forward_path_starts_as_a_four_number_baseline_and_advances_only_with_quantity_evidence() {
+        assert_eq!(next_path_range(&[], 3, "forward", None), 4);
+        assert_eq!(next_path_range(&[], 3, "backward", None), 3);
+
+        let mut events = Vec::new();
+        for day in 0..3 {
+            for _ in 0..2 {
+                events.push(fixture_event(
+                    "number_sequence",
+                    4,
+                    Some("forward"),
+                    true,
+                    day,
+                ));
+            }
+        }
+        // A strong sequence result cannot outrun the quantity work by more than one.
+        assert_eq!(next_path_range(&events, 3, "forward", None), 4);
+        assert_eq!(next_path_range(&events, 4, "forward", None), 5);
+
+        let mut weak = Vec::new();
+        for day in 0..3 {
+            for _ in 0..2 {
+                weak.push(fixture_event(
+                    "number_sequence",
+                    4,
+                    Some("forward"),
+                    false,
+                    day,
+                ));
+            }
+        }
+        assert_eq!(next_path_range(&weak, 4, "forward", None), 3);
     }
 
     #[test]

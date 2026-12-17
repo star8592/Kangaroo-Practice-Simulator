@@ -12,7 +12,7 @@ type Skill = {
 type Recent = {
   id: string; gameId: string; gameTitle: string; skillLabel?: string; expected?: number;
   answer?: number | null; correct: boolean; independent?: boolean; assisted?: boolean;
-  skipped: boolean; attempts?: number; hintLevel?: number; durationMs?: number; rangeMax?: number; direction?: string | null;
+  skipped: boolean; attempts?: number; hintLevel?: number; durationMs?: number; rangeMax?: number; direction?: string | null; sequenceLength?: number;
   errorType?: string | null; errorLabel?: string | null; createdAt: number;
 };
 type Task = {
@@ -279,11 +279,11 @@ export default function KeaiDashboard() {
                 <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>TASK-LEVEL EVIDENCE</span><h2>最近任务记录</h2></div></div>
                 <div className={styles.tableWrap}>
                   <table>
-                    <thead><tr><th>时间</th><th>游戏 / 能力</th><th>目标 / 作答</th><th>数域 / 方向</th><th>结果</th><th>尝试</th><th>提示</th><th>用时</th><th>诊断</th></tr></thead>
+                    <thead><tr><th>时间</th><th>游戏 / 能力</th><th>目标 / 作答</th><th>数域 / 方向</th><th>步骤</th><th>结果</th><th>尝试</th><th>提示</th><th>用时</th><th>诊断</th></tr></thead>
                     <tbody>
                       {(data.evidence || []).map((item) => <tr key={item.id}>
                         <td>{timeLabel(item.createdAt)}</td><td><strong>{item.gameTitle}</strong><small>{item.skillLabel}</small></td>
-                        <td>{item.expected ?? "—"} / {item.answer ?? "—"}</td><td>{item.rangeMax ? "1–" + item.rangeMax : "—"}{item.direction ? " · " + (item.direction === "forward" ? "顺数" : "倒数") : ""}</td>
+                        <td>{item.expected ?? "—"} / {item.answer ?? "—"}</td><td>{item.rangeMax ? "1–" + item.rangeMax : "—"}{item.direction ? " · " + (item.direction === "forward" ? "顺数" : "倒数") : ""}</td><td>{item.gameId === "path" ? (item.sequenceLength ?? 1) + "步" : "—"}</td>
                         <td>{item.skipped ? "跳过" : item.independent ? "独立" : item.assisted ? "提示后" : "未完成"}</td>
                         <td>{item.attempts ?? "—"}</td><td>{item.hintLevel ?? "—"}</td><td>{item.durationMs === undefined ? "—" : duration(item.durationMs)}</td><td>{item.errorLabel || "—"}</td>
                       </tr>)}

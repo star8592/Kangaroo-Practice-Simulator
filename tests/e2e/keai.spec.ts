@@ -18,15 +18,19 @@ test("Keai's adaptive plan starts from the observed 1–4 baseline with 1–3 da
   expect(response.status()).toBe(200);
   const plan = await response.json();
   expect(plan.stage).toBe("数感重建 · 1～3");
-  expect(plan.tasks.every((task: { rangeMax: number }) => task.rangeMax === 3)).toBe(true);
+  const count = plan.tasks.find((task: { gameId: string }) => task.gameId === "count");
+  const collect = plan.tasks.find((task: { gameId: string }) => task.gameId === "collect");
+  expect(count.rangeMax).toBe(3);
+  expect(collect.rangeMax).toBe(3);
   const path = plan.tasks.find((task: { gameId: string }) => task.gameId === "path");
+  expect(path.rangeMax).toBe(4);
   expect(path.direction).toBe("forward");
   expect(path.goal).toContain("向前走一步");
   expect(plan.note).toContain("倒数暂不作为默认日常任务");
 
   await page.goto("/keai");
   await expect(page.getByText("数感重建 · 1～3")).toBeVisible();
-  await expect(page.getByText("小兔子数字小路")).toBeVisible();
+  await expect(page.getByText("小兔子接数小路")).toBeVisible();
 });
 
 test("child enters the number playground directly without password or adult unlock", async ({ page, request }) => {
@@ -59,11 +63,22 @@ test("Little Number Lab completes all six teaching games with no login step", as
   await expect(page.getByText("找到了！你用自己的办法发现了答案。")).toBeVisible();
   await returnToHome(page);
 
-  // Number sequence: take one step in the displayed direction.
+  // Flexible counting: start from a middle number and continue two steps in order.
   await page.locator('button[class*="gameCard"]').filter({ hasText: "数字小路" }).click();
-  const current = Number(await page.locator('[class*="pathCurrent"] b').innerText());
-  const direction = await page.locator('[class*="pathDirection"]').innerText();
-  await completeAnswer(page, direction.includes("向后退") ? current - 1 : current + 1);
+  const start = Number(await page.locator('[class*="pathCurrent"] b').innerText());
+  expect(start).toBe(2);
+  const pathCells = page.locator('[class*="numberPath"] button');
+  await pathCells.filter({ hasText: new RegExp("^" + (start + 1) + "$") }).click();
+  await expect(page.locator('[class*="pathCurrent"] b')).toHaveText(String(start + 1));
+  await pathCells.filter({ hasText: new RegExp("^" + (start + 2) + "$") }).click();
+  await expect(page.getByText("找到了！你用自己的办法发现了答案。")).toBeVisible();
+  await expect(page.getByText("学习记录已保存")).toBeVisible();
+  const pathEvidence = await page.evaluate(async () => await (await fetch("/api/keai/dashboard?role=teacher")).json());
+  const pathRecord = pathEvidence.evidence.find((item: { gameId: string }) => item.gameId === "path");
+  expect(pathRecord.sequenceLength).toBe(2);
+  expect(pathRecord.rangeMax).toBe(4);
+  expect(pathRecord.direction).toBe("forward");
+  await returnToHome(page);
 
   // Missing-number reasoning.
   await page.getByRole("button", { name: /数字侦探/ }).click();
@@ -78,6 +93,7 @@ test("Little Number Lab completes all six teaching games with no login step", as
   await page.getByRole("button", { name: /数字积木/ }).click();
   const frameTarget = Number(await page.locator('[class*="targetNumber"]').innerText());
   const cells = page.locator('[class*="frameCell"]');
+  await expect(cells).toHaveCount(5);
   for (let index = 0; index < frameTarget; index += 1) await cells.nth(index).click();
   await page.getByRole("button", { name: "放好了！" }).click();
   await expect(page.getByText("找到了！你用自己的办法发现了答案。")).toBeVisible();
