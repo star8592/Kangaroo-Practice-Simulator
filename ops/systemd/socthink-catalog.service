@@ -1,5 +1,5 @@
 [Unit]
-Description=SOC THINK read-only Rust catalogue (internal)
+Description=SOCTHINK internal Rust catalogue and Little Number Lab API
 After=network.target
 ConditionPathExists=/var/lib/socthink/catalog/active.json
 
@@ -10,6 +10,9 @@ Group=socthink-catalog
 WorkingDirectory=/var/lib/socthink/catalog
 Environment=SOCTHINK_CATALOG_SNAPSHOT=/var/lib/socthink/catalog/active.json
 Environment=SOCTHINK_RUST_BIND=127.0.0.1:37871
+Environment=SOCTHINK_KEAI_DATA_DIR=/var/lib/socthink-keai
+StateDirectory=socthink-keai
+StateDirectoryMode=0750
 ExecStart=/opt/socthink-catalog/current/socthink-catalog-api
 Restart=on-failure
 RestartSec=3
@@ -18,6 +21,7 @@ PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
 ReadOnlyPaths=/var/lib/socthink/catalog
+ReadWritePaths=/var/lib/socthink-keai
 UMask=0077
 TimeoutStopSec=15
 

@@ -39,7 +39,7 @@ const labels:Record<string,string>={exams:"全部考试",resources:"真题资料
 const byRoute=new Map(rows.map(r=>[r.route,r]));
 const crossover=(route:string)=>{
  if(route==="/"||route==="/search"||route==="/subjects"||route==="/teach"||route==="/teachers")return "全站入口";
- if(route==="/wuhan-map")return "独立研究项目";
+ if(route==="/wuhan-map"||route==="/keai"||route==="/keai/dashboard")return "独立研究项目";
  if(route.startsWith("/admin"))return "管理后台";
  if(route==="/privacy"||route==="/terms"||route.startsWith("/digital-purchase-policy"))return "政策与权益";
  if(route==="/workspace"||route==="/my/learning")return "账户与权益";
@@ -82,7 +82,7 @@ for(const route of htmlRoutes){
 assert.ok(!/<main\b/.test(read("src/components/SourceReviewDashboard.tsx")),
   "Admin source-review component must not nest a main landmark");
 const robots=read("src/app/robots.ts");
-for(const privatePrefix of ["/admin","/student","/parent","/account","/workspace","/report/","/result","/review","/login","/exam/","/arithmetic/print"]){
+for(const privatePrefix of ["/admin","/student","/parent","/account","/workspace","/report/","/result","/review","/login","/exam/","/arithmetic/print","/keai"]){
  assert.ok(robots.includes('"'+privatePrefix+'"'),"Missing robots privacy protection: "+privatePrefix);
 }
 // Public verification evidence must not be in the same robots disallow list.
@@ -102,7 +102,7 @@ assert.ok(sitemap.includes("listStoreProducts")&&sitemap.includes("publishedProd
 for(const hub of ["/career","/learn","/practice","/career/companies"]){
  assert.ok(sitemap.includes('"'+hub+'"'),"Public quality page missing from sitemap: "+hub);
 }
-for(const privatePrefix of ["/admin","/student","/account","/parent","/report","/result"]){
+for(const privatePrefix of ["/admin","/student","/account","/parent","/report","/result","/keai"]){
  assert.ok(!sitemap.includes('"'+privatePrefix+'"'),"Sensitive root listed in sitemap: "+privatePrefix);
 }
 for(const business of PRIMARY_BUSINESS_NAV){

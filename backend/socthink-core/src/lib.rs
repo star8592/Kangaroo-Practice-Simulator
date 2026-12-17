@@ -1,12 +1,11 @@
-//! SOCTHINK Rust R1: one read-only catalog adapter.
-//!
-//! The authoritative training-readiness decision is in
-//! `src/lib/training-question-bank.ts`. This Rust module accepts ONLY the
-//! already-gated public metadata snapshot built by the existing TypeScript
-//! adapter, never original questions, answers, users, scores or payment data.
-//! No new production endpoint is activated until a separate parity release.
+//! SOCTHINK Rust service: read-only public catalog plus the Little Number Lab
+//! learning-data domain. The catalog still accepts only pre-gated public
+//! metadata; Keai stores only child learning events and role-scoped summaries.
+//! No exam questions, answer keys, payment records or unrelated user data are
+//! admitted by the Keai endpoints.
 
 pub mod grading;
+pub mod keai;
 
 use std::collections::HashSet;
 use std::error::Error;
@@ -295,11 +294,14 @@ pub fn router(index: CatalogIndex) -> Router {
 }
 
 pub fn router_with_handle(handle: CatalogHandle) -> Router {
-    Router::new()
+    let catalog = Router::new()
         .route("/healthz", get(health))
         .route("/internal/catalog/status", get(catalog_runtime_status))
         .route("/v1/catalog/resources", get(list_resources))
-        .with_state(handle)
+        .with_state(handle);
+    Router::new()
+        .merge(catalog)
+        .merge(keai::router(keai::KeaiStore::from_env()))
 }
 
 #[cfg(test)]

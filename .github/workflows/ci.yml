@@ -72,6 +72,8 @@ jobs:
     timeout-minutes: 20
     env:
       SOCTHINK_RUST_CATALOG_INTERNAL_URL: http://127.0.0.1:37871
+      SOCTHINK_RUST_KEAI_INTERNAL_URL: http://127.0.0.1:37871
+      SOCTHINK_KEAI_DATA_DIR: /tmp/socthink-keai-e2e
     strategy:
       fail-fast: false
       matrix:
