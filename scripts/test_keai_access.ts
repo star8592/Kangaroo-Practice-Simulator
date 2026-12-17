@@ -48,6 +48,10 @@ try {
   assert.ok(publicParent);
   assert.equal("keaiAccessVersion" in publicParent, false,
     "private share-revocation metadata must never be serialized");
+  const parentLookup = parentAuth.parentByEmail("keai-access-owner@example.test");
+  assert.ok(parentLookup);
+  assert.equal("keaiAccessVersion" in parentLookup, false,
+    "parent lookup helpers must not expose private share-revocation metadata");
 
   console.log("KEAI_ACCESS_AUTH_TESTS=PASS");
 } finally {

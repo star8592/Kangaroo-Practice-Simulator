@@ -55,7 +55,7 @@ function pub(u:ParentUser):PublicParent{
 
 function loadParents():ParentUser[]{return readJsonArrayStrict<ParentUser>(FILE).map(u=>({...u,email:normalizeEmail(u.email)||undefined,role:"parent",active:u.active!==false,sessionVersion:Math.max(1,Number(u.sessionVersion)||1),keaiAccessVersion:Math.max(1,Number(u.keaiAccessVersion)||1)}))}
 function saveParents(rows:ParentUser[]){atomicWriteJson(FILE,rows)}
-export function parentByEmail(email:string){const k=normalizeEmail(email);return k?loadParents().find(x=>x.email===k):undefined}
+export function parentByEmail(email:string):PublicParent|undefined{const k=normalizeEmail(email);const row=k?loadParents().find(x=>x.email===k):undefined;return row?pub(row):undefined}
 /** Internal check for independently scoped family practice sessions.
  * Never return a parent's details in the public student token.
  */
@@ -75,7 +75,7 @@ export function rotateParentKeaiAccessVersion(parentId:string):number{
  saveParents(rows);
  return parent.keaiAccessVersion;
 }
-export function parentByWechatId(wechatId:string){const k=wechatId.trim();return k?loadParents().find(x=>x.wechatId===k||x.wechatOpenId===k||x.wechatAndroidOpenId===k):undefined}
+export function parentByWechatId(wechatId:string):PublicParent|undefined{const k=wechatId.trim();const row=k?loadParents().find(x=>x.wechatId===k||x.wechatOpenId===k||x.wechatAndroidOpenId===k):undefined;return row?pub(row):undefined}
 
 export function createParent(input:{email:string;name:string;passwordHash:string;termsAcceptedAt:number;guardianConfirmedAt:number}){
   const rows=loadParents(),email=normalizeEmail(input.email),name=input.name.trim().slice(0,60);
