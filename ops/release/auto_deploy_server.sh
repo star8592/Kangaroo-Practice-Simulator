@@ -142,6 +142,22 @@ if git cat-file -e "$TARGET_SHA:ops/db/20261120_accent_teacher_book_page_reviews
   log "R59_BOOK_REVIEW_DB_GATE_PASS sha=$TARGET_SHA detail=$R59_GATE_LOG"
 fi
 
+# R73: the multi-book teacher catalog must never activate before its shared
+# digital textbook tables, seeded unit/word rows and least-privilege SELECT
+# grant exist. This gate is strictly read-only; missing schema keeps the prior
+# immutable runtime active until the additive migration is applied.
+if git cat-file -e "$TARGET_SHA:ops/db/20261203_accent_digital_textbooks.sql" 2>/dev/null; then
+  if ! git cat-file -e "$TARGET_SHA:ops/release/check_r73_digital_textbook_catalog_db_ready.sh" 2>/dev/null; then
+    log "AUTO_DEPLOY=SKIP reason=r73_digital_textbook_db_gate_missing sha=$TARGET_SHA"
+    exit 0
+  fi
+  if ! R73_GATE_LOG="$(git show "$TARGET_SHA:ops/release/check_r73_digital_textbook_catalog_db_ready.sh" | bash -s -- accent_lab 2>&1)"; then
+    log "AUTO_DEPLOY=SKIP reason=r73_digital_textbook_database_not_ready sha=$TARGET_SHA detail=$R73_GATE_LOG"
+    exit 0
+  fi
+  log "R73_DIGITAL_TEXTBOOK_DB_GATE_PASS sha=$TARGET_SHA detail=$R73_GATE_LOG"
+fi
+
 PREV_CURRENT="$(readlink -f "$CURRENT" 2>/dev/null || true)"
 VERSION="$(git show "$TARGET_SHA:VERSION" 2>/dev/null | tr -d '\r\n' || true)"
 [[ -n "$VERSION" ]] || VERSION=dev

@@ -55,6 +55,7 @@ try {
     "-c listen_addresses=127.0.0.1 -c unix_socket_directories="+socket+" -p "+port,"-w","start"]);
   started=true;
   const adminCmd=(query:string)=>run(L,["-X","-v","ON_ERROR_STOP=1","-h",socket,"-p",String(port),"-d","postgres","-c",query]);
+  adminCmd("CREATE ROLE accentclass NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS");
   for(let version=1;version<=7;version++){
     const filename="000"+version+"_"+
       ["accent_lab_core","accent_classroom_homework","accent_teacher_expected_roster",
@@ -85,6 +86,12 @@ try {
   const password=crypto.randomBytes(18).toString("hex");
   adminCmd("CREATE ROLE "+role+" LOGIN PASSWORD '"+password+"' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS");
   adminCmd("GRANT USAGE ON SCHEMA accent TO "+role+"; GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA accent TO "+role+"; GRANT DELETE ON accent.class_expected_roster TO "+role);
+  const digitalGate=spawnSync("bash",[path.resolve(process.cwd(),"ops/release/check_r73_digital_textbook_catalog_db_ready.sh"),"postgres"],{
+    encoding:"utf8",timeout:15000,
+    env:{...process.env,SOCTHINK_DIGITAL_BOOKS_DATABASE_URL:"postgresql://"+role+":"+password+"@127.0.0.1:"+port+"/postgres"},
+  });
+  if(digitalGate.status!==0)throw Error("R73 digital textbook DB readiness gate failed: "+digitalGate.stderr+digitalGate.stdout);
+  console.log("PASS",digitalGate.stdout.trim());
   process.env.SOCTHINK_CLASSROOM_DATABASE_URL="postgresql://"+role+":"+password+"@127.0.0.1:"+port+"/postgres";
   const {NextRequest}=await import("next/server");
   const {GET,POST}=await import("../src/app/english/pronunciation/classroom-api/[...path]/route");
