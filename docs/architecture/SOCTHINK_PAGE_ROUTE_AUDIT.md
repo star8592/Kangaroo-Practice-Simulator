@@ -1,6 +1,6 @@
 # SOC THINK 全站逐页路由归属审计（代码扫描台账）
 
-审计基线：2026-12-17；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**109 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 110 个），非实际商品、试卷或动态 URL 实例数**。
+审计基线：2026-12-17；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**110 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 111 个），非实际商品、试卷或动态 URL 实例数**。
 
 > **地位**：本表是 [《全站信息架构总纲》](SOCTHINK_SITE_ARCHITECTURE_MASTER.md) 的逐页实施台账，不是另一套页面注册表、CMS、路由或授权来源。内容归属仍以 `src/lib/site-architecture.ts` 和现有业务权威目录为准。
 
@@ -126,6 +126,7 @@
 | `/wuhan-map` | 独立研究项目 | `/` | 独立研究项目 noindex | SchoolThink 独立子目录；项目立项书 `docs/wuhan-market-map/PROJECT_CHARTER.md`；不进入主导航、Sitemap，不接入学生账户或支付 |
 
 | `/keai` | 独立研究项目 | `/` | 受控学习工具 | K-A01 Little Number Lab 儿童互动端；免登录直接进入，学习事件写入 Rust 学习档案。 |
+| `/keai/curriculum` | 独立研究项目 | `/keai/dashboard` | 独立课程地图 noindex | 成长中心“课程地图”入口；展示 SOC THINK 全球数学课程蓝图和 K-A01 试点，不承载学生学习记录。 |
 | `/keai/dashboard` | 独立研究项目 | `/` | 受控管理 | 阿姨、家长、教师分角色访问；教师可查看任务级证据并调整自适应训练参数。 |
 
 ## 3. 逐层汇总与不变约束

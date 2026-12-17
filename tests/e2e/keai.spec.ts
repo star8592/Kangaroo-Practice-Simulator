@@ -242,3 +242,23 @@ test("child voice uses the approved Qwen3 B audio clips, never browser speech sy
   expect(playback.readyState).toBeGreaterThanOrEqual(1);
   expect(playback.paused).toBe(false);
 });
+
+test("Singapore-inspired curriculum map exposes the complete progression and the K-A01 pilot", async ({ page }) => {
+  await page.goto("/keai/curriculum");
+  await expect(page.getByRole("heading", { name: "从理解数量，到独立解决问题" })).toBeVisible();
+  await expect(page.getByText("课程地图 V1.0 · 内容蓝图")).toBeVisible();
+  await expect(page.getByText("12 个学习阶段")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "可爱五岁课程试点" })).toBeVisible();
+
+  const gradeSix = page.locator("details").filter({ hasText: "小学六年级" });
+  await gradeSix.locator("summary").click();
+  await expect(gradeSix.getByText("P6-U04")).toBeVisible();
+  await expect(gradeSix.getByText("比与比例")).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("heading", { name: "从理解数量，到独立解决问题" })).toBeVisible();
+  const horizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(horizontalOverflow).toBeLessThanOrEqual(1);
+});
