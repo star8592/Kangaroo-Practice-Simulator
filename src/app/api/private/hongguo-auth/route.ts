@@ -3,6 +3,7 @@ import { PARENT_SESSION_COOKIE, parentFromSessionToken } from "@/lib/parent-auth
 import { isSiteOwner } from "@/lib/site-owner";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 const noStore = {
   "Cache-Control": "private, no-store, max-age=0",
