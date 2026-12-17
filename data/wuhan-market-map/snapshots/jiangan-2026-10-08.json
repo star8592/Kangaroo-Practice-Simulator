@@ -10,18 +10,18 @@
     "sourceDate": "2026-10-08",
     "publishedAt": "2026-10-08",
     "url": "https://www.jiangan.gov.cn/bmzl/qjyj/gsgg/202610/t20261008_2857689.shtml",
-    "collectedAt": "2026-12-16",
-    "coverage": "partial_transcription",
-    "verification": "manual transcription of official white-list rows 1–33; independent second pass pending",
+    "collectedAt": "2026-12-17",
+    "coverage": "complete_transcription",
+    "verification": "官方HTML逐行转录并按白156、灰13、黑7核对；保留原始名单序号和地址。独立第二遍复核待执行。",
     "totals": {
       "white": 156,
       "gray": 13,
       "black": 7
     },
     "importedTotals": {
-      "white": 33,
-      "gray": 0,
-      "black": 0
+      "white": 156,
+      "gray": 13,
+      "black": 7
     }
   },
   "records": [
@@ -287,6 +287,1150 @@
       "entityName": "武汉市江岸成才专修学校",
       "address": "中原大厦15楼",
       "rawCategory": "科技类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 34,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区汉妙艺术培训学校有限公司",
+      "address": "武汉市江岸区二七街解放大道2159号航天星都（汉口东部购物公园）C7栋2层10、11、12室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 35,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区顾捷艺术培训学校有限公司",
+      "address": "武汉市江岸区二七街解放大道2159号航天星都（汉口东部购物公园）C7栋2层14、15、16室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 36,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区凌雅学堂艺术培训学校有限公司",
+      "address": "武汉市江岸区二七街解放大道2159号航天星都（汉口东部购物花园）C7栋2层18、19、20室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 37,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区北艺一未艺术教育培训学校有限公司",
+      "address": "武汉市江岸区解放大道2111号综合楼（新药临床研究服务中心）聚龙大厦15层1室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 38,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区九拍艺术培训学校有限公司",
+      "address": "武汉市江岸区永和路8号2层商28-29号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 39,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区乐怡欧同艺术培训学校有限公司",
+      "address": "武汉市江岸区永和路8号2层商05单元（2-05）",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 40,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区博昱美术培训学校",
+      "address": "江岸区二七街解放大道2159号航天星都(汉口东部购物公园)C4栋2层3室及2-3层2室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 41,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区英孚培训学校",
+      "address": "武汉市江岸区永和路8号二层商19、商20单元",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 42,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区中硬笔头文化艺术培训学校有限公司",
+      "address": "武汉市江岸区解放大道2159号航天星都汉口东部购物公园C2栋2层3室、5-9室、12-14室、16室、18室、20室、22室、24室、25室、30室、33室、35-37室、39室、40室、42室、45室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 43,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区传予艺术培训学校有限公司",
+      "address": "武汉市江岸区汉黄路8号武汉·上海创意产业园4栋/单元11层3号、4号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 44,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区蹈屿艺术培训学校有限公司",
+      "address": "武汉市江岸区百步亭花园路与解放大道交汇处百步亭花园里第1A幢第3层12、13号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 45,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区尚艺舞文化艺术教育培训学校有限公司",
+      "address": "武汉市江岸区百步亭花园路205号百步亭花园华庭商业/栋3层1室S3-19",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 46,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区海韵舞蹈艺术培训学校有限公司",
+      "address": "武汉市江岸区百步亭花园路205号百步亭花园华庭商业/栋3层1室AWJ1F3139号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 47,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区优教莺笛艺术培训学校有限公司",
+      "address": "武汉市江岸区百步亭花园路205号百步亭花园华庭商业/栋3层1室AWJ1F3148号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 48,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区奥思励行文化教育培训学校有限公司",
+      "address": "武汉市江岸区百步亭花园安居苑D区406栋3单元1层2室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 49,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区天童之爱培训学校有限公司",
+      "address": "武汉市江岸区百步亭花园怡和苑602栋A单元2层7室201商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 50,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区小谷粒文化艺术培训教育学校有限公司",
+      "address": "武汉市江岸区百花一路71号百步亭花园现代城二区203-205栋2层商铺1室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 51,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区中清和培训学校有限公司",
+      "address": "江岸区百步亭百花路6号康悦文体中心二楼202-204室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 52,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区童博教育培训学校有限公司",
+      "address": "武汉市江岸区百步亭花园路与解放大道交汇处百步亭·花园里第1B幢第3层1号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 53,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区华唐艺术教育培训学校有限公司",
+      "address": "武汉市江岸区百步亭花园路205号百步亭花园华庭商业3层AWJ1F3151号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 54,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区木木丫艺术教育培训学校有限公司",
+      "address": "武汉市江岸区怡和路1号银泰御华园三期S2栋/单元3层7室、8室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 55,
+      "officialStatus": "white",
+      "entityName": "武汉市求实培训学校",
+      "address": "江岸区后湖大道158号附40号同馨花园5号楼1楼17号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 56,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区舞动七彩光艺术培训学校有限公司",
+      "address": "武汉市江岸区后湖大道111号汉口城市广场二期商业B-1、C区、2号、3号楼栋3层34室WHHH-N302号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 57,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区曼斯特艺术培训学校有限公司",
+      "address": "武汉市江岸区后湖街佳海华苑会所2层202室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 58,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区炫舞动七彩光艺术教育培训学校有限公司",
+      "address": "武汉市江岸区后湖南路99号长投汉口年华7栋/单元2层商5-12室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 59,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区燕翼堂艺术教育培训学校",
+      "address": "武汉市江岸区汉口城市广场六期E区商业3楼5号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 60,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区博格教育培训学校有限公司",
+      "address": "武汉市江岸区兴业路169号海赋江城二期1栋/单元1层1号、2层1号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 61,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区兴程教育培训学校有限公司",
+      "address": "武汉市江岸区正义路天上人间1栋3单元3层1室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 62,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区金贝德艺术教育培训学校有限公司",
+      "address": "武汉市江岸区后湖街塔子湖东路18号塔子湖J地块项目一期S1栋/单元/3层商2号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 63,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区飞行屋艺术教育培训学校有限公司",
+      "address": "武汉市江岸区华盛路98号农房城市花苑15栋/单元1层摄影工作室14号，2层摄影工作室12-14号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 64,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区奈斯艺术培训学校有限公司",
+      "address": "武汉市江岸区夏鹃街77号星悦城三期4栋/单元2层（2）商室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 65,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区星墨艺术培训学校有限公司",
+      "address": "武汉市江岸区后湖街道塔子湖东路18号J地块项目一期S1栋/单元/2层商11、12号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 66,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区乐际教育培训学校有限公司",
+      "address": "武汉市江岸区华盛路66号金阶尚城8栋/单元1层（2）-1号、2层（1）（2）（3）（4）商号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 67,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区博才乐学教育培训学校有限公司",
+      "address": "武汉市江岸区塔子湖组团I地块第S3幢2层商16号房、商17号房",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 68,
+      "officialStatus": "white",
+      "entityName": "武汉市武昌区新东方艺术教育培训学校有限公司塔子湖分公司",
+      "address": "武汉市江岸区塔子湖编号为P（2012）126地块第S1幢/单元2层商9号房",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 69,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区火一鸟艺术培训学校有限公司",
+      "address": "武汉市江岸区育欣路177号红桥文化广场西区三楼1号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 70,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区流萤艺术培训学校有限公司",
+      "address": "武汉市江岸区育欣路177号红桥文化广场南区一楼14-1号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 71,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区星舞一艺术培训学校有限责任公司",
+      "address": "武汉市江岸区育欣路177号红桥文化广场南区三楼1号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 72,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区敏文艺术培训学校有限公司",
+      "address": "武汉市江岸区育欣路177号红桥文化广东区三楼3号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 73,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区星韵文化艺术培训学校有限公司",
+      "address": "武汉市江岸区解放公园路50号C栋6层2-1室、2-2室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 74,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区华播文化艺术培训学校有限公司",
+      "address": "武汉市江岸区竹叶山华中国际广场1栋2110-2121室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 75,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区珊妮来秀教育培训学校有限公司",
+      "address": "武汉市江岸区黄孝河路96号康乐大厦3楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 76,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区贰零玖上智艺术教育培训学校有限公司",
+      "address": "武汉市江岸区育才一村75号2层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 77,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区可乐堂艺术教育培训学校有限公司",
+      "address": "武汉市江岸区花桥街花桥一村15号第2层2号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 78,
+      "officialStatus": "white",
+      "entityName": "武汉市武昌区龙文培训学校有限公司花桥分公司",
+      "address": "江岸区解放公园路83号金色华府7栋1-2楼7室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 79,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区西西创意文化教育培训学校有限公司",
+      "address": "武汉市江岸区惠济一路17号御才名仕3栋1-2层商1、2号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 80,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区知知堂教育培训学校有限公司",
+      "address": "武汉市江岸区花桥村御才名仕第3幢/单元1-2层商11(复式)号、3层13、28、29号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 81,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区花桥素质教育培训中心",
+      "address": "武汉市江岸区惠济二路10号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 82,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区心语欣欣艺术培训学校有限公司",
+      "address": "武汉市江岸区惠济一路17号御才名仕3号楼/单元1-2层商9（复式)室、商10（复式）室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 83,
+      "officialStatus": "white",
+      "entityName": "武汉江岸区壹粒种子教育培训学校有限公司",
+      "address": "武汉市江岸区花桥街建设大道995号花桥村城中村改造K2地块一期（融玺公馆）2号商业a、b，1、2号住宅栋/单元1层（3）、（4）、（5）室（6）-2室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 84,
+      "officialStatus": "white",
+      "entityName": "长江水利委员会人才资源开发中心社会培训部",
+      "address": "武汉市江岸区惠济路48号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 85,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区巴洛克艺术培训学校",
+      "address": "武汉市江岸区惠济路48号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 86,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区佳越美术培训学校",
+      "address": "江岸区解放大道1757号（葡京花园内）",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 87,
+      "officialStatus": "white",
+      "entityName": "武歌艺术培训学校",
+      "address": "武汉市江岸区解放大道1801号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 88,
+      "officialStatus": "white",
+      "entityName": "武汉小百花艺术培训学校",
+      "address": "汉口解放大道1809号（武汉话剧院文化局党校）",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 89,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区惠学行知艺术培训学校",
+      "address": "武汉市江岸区劳动街解放公园30号1栋2层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 90,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区云中学堂教育培训学校有限公司",
+      "address": "武汉市江岸区解放大道1509-1511号化工大厦2层2-2",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 91,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区天天向上教育培训中心",
+      "address": "武汉市江岸区光荣坊23号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 92,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区拉维尼娅教育培训学校有限公司",
+      "address": "武汉市江岸区台北一路33号E栋3层304单元",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 93,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区艺来慧艺术培训学校有限公司",
+      "address": "武汉市江岸区台北路建委宿舍1层1-9号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 94,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区艾儿思思儿美艺术培训学校有限公司",
+      "address": "武汉市江岸区建设大道与台北路交汇处武汉万象城三楼K306",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 95,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区辰月夕艺术培训学校有限公司",
+      "address": "武汉市江岸区中原大厦18层EF座",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 96,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区贝尔曼艺术培训学校",
+      "address": "江岸区中山大道1622号武汉天地A4地块3号楼3-4-1、3-4-2单元",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 97,
+      "officialStatus": "white",
+      "entityName": "武汉市武昌区新东方艺术教育培训学校有限公司永清城分公司",
+      "address": "武汉市江岸区解放大道1340号（常阳永清城）B商铺2层商铺2",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 98,
+      "officialStatus": "white",
+      "entityName": "武汉市武昌区新东方艺术教育培训学校有限公司永清城分公司",
+      "address": "中山大道1515号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 99,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区奥杰塔艺术培训学校有限公司",
+      "address": "武汉天地南馆",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 100,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区蔓禾星梦艺术教育培训学校有限公司",
+      "address": "武汉市江岸区京汉大道四唯街解放大道1208号新长江国际裙楼3层1室1号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 101,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区简单教育培训学校有限公司",
+      "address": "武汉市江岸区四唯街三阳路118号金阳新城A栋3层2室1号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 102,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区范德堡之家艺术培训学校有限责任公司",
+      "address": "武汉市江岸区一元街岳飞街44号1-3层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 103,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区梓瀛阁艺术教育培训学校有限公司",
+      "address": "武汉市江岸区一元路7号锋尚时代大厦2层1-1室及1-2室A区",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 104,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区哥图艺术培训学校有限公司",
+      "address": "武汉市江岸区大智路与京汉大道交汇处京汉城市广场商街2栋2层商14-商15",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 105,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区克拉拉艺术培训学校有限公司",
+      "address": "武汉市江岸区解放大道新马路解放南路合围处融科天城三期15、16、17栋群楼栋/单元3层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 106,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区新栋力教育培训学校有限公司",
+      "address": "江岸区黄石路101号1层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 107,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区琅琅艺术培训学校有限公司",
+      "address": "武汉市江岸区车站街长青广场E座3层14室26、27号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 108,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区芯芭蕾艺术培训学校有限公司",
+      "address": "武汉市江岸区长青广场E座4层1-6室E-4-（1-9）19室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 109,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区壹米艺术培训学校有限公司",
+      "address": "武汉市江岸区车站街长青广场E座3层5-3室、3层1室（11）",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 110,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区寰宇杰豹艺术培训学校有限公司",
+      "address": "武汉市江岸区车站街中山大道975号（华清园-文源阁）1栋1-2层7室、8室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 111,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区凯乐艺术培训学校有限公司",
+      "address": "武汉市江岸区黄兴路6号一楼2号室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 112,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区小宇宙美学艺术培训学校有限公司",
+      "address": "武汉市江岸区车站街公安路68号公安小区（中福时代）1-1室1号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 113,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区六艺园教育培训学校有限公司",
+      "address": "江岸区黄兴路长青广场E座4层1-6-（10）室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 114,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区金思路教育培训学校有限公司",
+      "address": "长青广场三楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 115,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区他山教育培训学校有限公司",
+      "address": "武汉市江岸区大智街京汉大道1038号银泰•大智嘉园C栋1层36室下，1层32-37室上",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 116,
+      "officialStatus": "white",
+      "entityName": "武汉市青山区创新金子塔教育培训学校有限公司江岸分公司",
+      "address": "武汉市江岸区京汉大道898号#8-#19号三层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 117,
+      "officialStatus": "white",
+      "entityName": "慧字社教育咨询有限公司",
+      "address": "武汉市江岸区后湖街道后湖南路99号长投汉口年华6栋1层商1室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 118,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区卓雅美术培训工作室",
+      "address": "百步亭季佳荟二楼商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 119,
+      "officialStatus": "white",
+      "entityName": "武汉华夏司马书画院有限公司",
+      "address": "后湖大道355号新荣天街A-3F-51",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 120,
+      "officialStatus": "white",
+      "entityName": "武汉千朵文化传媒有限公司华盛路分公司",
+      "address": "华盛路66号金阶尚城8栋1-2层13号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 121,
+      "officialStatus": "white",
+      "entityName": "武汉馨亦文化艺术传播有限公司",
+      "address": "武汉市江岸区塔子湖组团J地块第S幢2层商22号房",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 122,
+      "officialStatus": "white",
+      "entityName": "武汉市未来科技文化有限责任公司",
+      "address": "塔子湖全民健身中心西区二楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 123,
+      "officialStatus": "white",
+      "entityName": "武汉众心名胜体育文化发展有限公司",
+      "address": "武汉市江岸区丹水池街道百步亭路丹水嘉苑2号楼2号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 124,
+      "officialStatus": "white",
+      "entityName": "武汉星童启智教育咨询有限公司",
+      "address": "武汉市江岸区塔子湖街道兴业路59号文体汇项目3-C7-1号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 125,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区熠熠乐器经营部",
+      "address": "百花一路88号百步亭现代城三区307栋1层商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 126,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区英孚艺术教育培训学校有限公司",
+      "address": "武汉市江岸区金桥大道15号永旺梦乐城3楼342号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 127,
+      "officialStatus": "white",
+      "entityName": "武汉极动舞艺教育咨询有限公司",
+      "address": "武汉市江岸区永和路8号壹方北馆3层商03单元3-03",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 128,
+      "officialStatus": "white",
+      "entityName": "武汉音斯艺教育科技有限公司",
+      "address": "武汉市江岸区永和路8号壹方北馆二层商37.38",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 129,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区艾儿思教育科技有限公司",
+      "address": "武汉市江岸区中山大道1515号三层商37A单元",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 130,
+      "officialStatus": "white",
+      "entityName": "武汉乐音文化有限公司",
+      "address": "球场街融科天城三期新马路7号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 131,
+      "officialStatus": "white",
+      "entityName": "武汉市锋格教育咨询有限公司",
+      "address": "花桥红桥文化广场南区一楼15号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 132,
+      "officialStatus": "white",
+      "entityName": "武汉市华唐司马书法院有限公司",
+      "address": "育欣路177号红桥文化广场202",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 133,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区培美艺术",
+      "address": "江岸区兴业路163号楚邦汉界商铺32号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 134,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区哥图艺术培训学校有限公司",
+      "address": "武汉市江岸区车站街长青广场E座三层113室（17号）",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 135,
+      "officialStatus": "white",
+      "entityName": "武汉画之家艺术有限公司",
+      "address": "武汉市江岸区百步亭现代城二区3号门65号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 136,
+      "officialStatus": "white",
+      "entityName": "武汉市流萤育才里艺术培训学校有限公司",
+      "address": "武汉市江岸区育欣路1号新建居住项目5号楼3层1号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 137,
+      "officialStatus": "white",
+      "entityName": "武汉市武昌区新东方艺术教育培训学校有限公司光彩国际分公司",
+      "address": "武汉市江岸区解放大道1866号光彩国际小区1栋1单元3层16.17.18.19",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 138,
+      "officialStatus": "white",
+      "entityName": "武汉市博善教育管理有限公司",
+      "address": "武汉市江岸区解放大道1330号1栋二楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 139,
+      "officialStatus": "white",
+      "entityName": "武汉芭蕾天使教育科技有限公司",
+      "address": "武汉市江岸区永和路8号二层商17商18单元2-17、2-18",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 140,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区童心童乐艺术培训学校有限公司",
+      "address": "武汉市江岸区京汉大道大智门艺术中心2003商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 141,
+      "officialStatus": "white",
+      "entityName": "武汉壹美绘域教育科技有限公司",
+      "address": "武汉市江岸区后湖大道幸福时代大家三期商业街C栋207",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 142,
+      "officialStatus": "white",
+      "entityName": "武汉市鸿影琢艺文化传播有限公司",
+      "address": "武汉市江岸区十大家K3地块商业B栋2层5号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 143,
+      "officialStatus": "white",
+      "entityName": "武汉露娜芭蕾文化传播有限公司",
+      "address": "武汉市江岸区京汉大道869号金地名郡商业裙房2-3E16",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 144,
+      "officialStatus": "white",
+      "entityName": "武汉新东方彼岸教育咨询有限公司育才名仕分公司",
+      "address": "武汉市江岸区花桥街道惠济一路育才名仕3号楼1-2层商铺2室3、4室部分",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 145,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区俞然艺术培训学校有限公司",
+      "address": "武汉市江岸区京汉大道1268号汇金广场写字楼3层3室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 146,
+      "officialStatus": "white",
+      "entityName": "武汉连丰科教艺术发展有限公司",
+      "address": "武汉市江岸区后湖大道幸福时代大家E-201",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 147,
+      "officialStatus": "white",
+      "entityName": "武汉大卫教育科技有限公司二七路分公司",
+      "address": "武汉市江岸区汉口东部购物广场C6栋二层1、2、43、44、45、203、204、205号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 148,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区嘉曜艺术培训学校有限公司",
+      "address": "武汉市江岸区花桥街道建设大道1001号新商务中心二层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 149,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区崇嘉艺术培训学校有限公司",
+      "address": "武汉市江岸区后湖南路99号长投汉口年华6栋3层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 150,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区於纯艺术培训学校有限公司",
+      "address": "武汉市江岸区四唯街道中山大道1629号麒麟小区2号楼（锦江苑）1层",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 151,
+      "officialStatus": "white",
+      "entityName": "绘美河马武汉市文化传播有限公司",
+      "address": "武汉市江岸区永和路8号3层商18单元3-18",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 152,
+      "officialStatus": "white",
+      "entityName": "武汉皮鲁埃特文化传播有限责任公司",
+      "address": "武汉市江岸区京汉大道869号金地名郡商业裙房2-层D2室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 153,
+      "officialStatus": "white",
+      "entityName": "武汉市知行不惑教育咨询有限公司",
+      "address": "武汉市江岸区同安家园五期1号商业栋1-3层商1-1",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 154,
+      "officialStatus": "white",
+      "entityName": "武汉市江岸区逸谦教育培训学校有限责任公司",
+      "address": "武汉市江岸区幸福街19号圣诚阳光丽景4号楼1单元1层4商室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 155,
+      "officialStatus": "white",
+      "entityName": "武汉市两只小熊文化传帮带有限公司",
+      "address": "武汉市江岸区花样年花好圆2栋商铺123号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 156,
+      "officialStatus": "white",
+      "entityName": "书为办（武汉）文化艺术有限公司",
+      "address": "武汉市江岸区育欣路177号红桥文化广场南区二楼三号商铺",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 1,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区力光艺术培训学校有限公司",
+      "address": "武汉市江岸区二七街解放大道2159号航天星都（汉口东部购物公园）C5栋3层02室附7号、附8-2号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 2,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区蓓丽朵艺术培训学校有限责任公司",
+      "address": "武汉市江岸区怡和路1号银泰御华园三期S6栋/单元1层3、4、5、6室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 3,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区盛世奇才艺术教育培训学校有限公司",
+      "address": "武汉市江岸区后湖南路99号长投汉口年华4栋/单元2层商1-8室、18-21室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 4,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区知能教育培训学校有限公司",
+      "address": "武汉市江岸区大智路银泰大智嘉园A2-3层19-24号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 5,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区天浩文化教育培训学校有限公司",
+      "address": "武汉市江岸区大智街京汉大道1038号银泰大智嘉园C栋2层1、5、6、7、8、9室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 6,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区兴心教育培训学校有限公司",
+      "address": "武汉市江岸区京汉大道869号商业裙房栋1层E10-2室、E11室、E12室、E13室、E14室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 7,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区隽悦艺术培训学校有限公司（小央美）",
+      "address": "武汉市江岸区塔子湖组团J地块第S幢/单元2层商19号房",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 8,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区霓芭蕾艺术培训学校有限公司",
+      "address": "武汉市江岸区金桥大道15号石桥村K9地块项目（美联•石桥永旺梦乐城）集中商业栋/单元1-4层1号3层区域NO.302号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 9,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区喵喵艺术培训学校有限公司",
+      "address": "武汉市江岸区后湖南路56号万锦公馆/栋/单元1-2层（15)商号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 10,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区魔音美艺术培训学校有限公司",
+      "address": "武汉市江岸区后湖南路99号长投汉口年华7栋/单元3层商6-11室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 11,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区君艺佳园艺术培训学校有限公司",
+      "address": "武汉市江岸区新江岸五村328号银泰御华园一区二期A15栋1层2室、3室、4-1室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 12,
+      "officialStatus": "gray",
+      "entityName": "赫德森艺术培训学校有限公司",
+      "address": "江岸区天地一期",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 13,
+      "officialStatus": "gray",
+      "entityName": "武汉市江岸区乐捷智文化教育培训学校有限公司",
+      "address": "江岸区后湖南路99号长投汉口年华6栋/单元1层商18室、2层16-19室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 1,
+      "officialStatus": "black",
+      "entityName": "武汉市江岸区卓文远博教育培训学校有限公司（原瑞堡领思）",
+      "address": "武汉市江岸区后湖街塔子湖东路18号塔子湖J地块项目一期S栋/单元2层商6号、7号、20号",
+      "rawCategory": "学科类",
+      "officialRemark": "准备注销中"
+    },
+    {
+      "serial": 2,
+      "officialStatus": "black",
+      "entityName": "武汉汉墨书院",
+      "address": "解放大道1809号艺苑社区16栋1单元1楼",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 3,
+      "officialStatus": "black",
+      "entityName": "武汉缘来琴声",
+      "address": "解放大道1809号",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 4,
+      "officialStatus": "black",
+      "entityName": "武汉贝卡斯音乐",
+      "address": "江岸区二七路89号东立国际二期21栋1层117室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 5,
+      "officialStatus": "black",
+      "entityName": "启艺美术书法培训",
+      "address": "武汉市江岸区二七街解放大道2159号航天星都（汉口东部购物公园）C5栋2层38室",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 6,
+      "officialStatus": "black",
+      "entityName": "语艺研（湖北武汉市）文化传播有限公司",
+      "address": "武汉市江岸区塔子湖组团J地块第S幢/B2单元18层商10号房",
+      "rawCategory": "文化艺术类",
+      "officialRemark": ""
+    },
+    {
+      "serial": 7,
+      "officialStatus": "black",
+      "entityName": "武汉跃行极社壹方体育文化发展有限公司",
+      "address": "武汉市江岸区中山大道1515号壹方购物中心五层商07A单元",
+      "rawCategory": "体育类",
       "officialRemark": ""
     }
   ]
