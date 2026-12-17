@@ -63,6 +63,19 @@ if ! git fetch --prune origin "$BRANCH"; then log "AUTO_DEPLOY=SKIP reason=git_f
 TARGET_SHA="$(git rev-parse --verify 'FETCH_HEAD^{commit}')"
 HEAD_SHA="$(git rev-parse HEAD)"
 DEPLOYED_SHA="$(cat .release/deployed_sha 2>/dev/null || true)"
+# MANUAL_PROMOTION_ANCESTRY_V1: do not replace an explicitly promoted live
+# release with a branch that does not contain its already verified commit.
+MANUAL_PROMOTION_MARKER="$APP/.release/manual-promotion-sha"
+if [[ -f "$MANUAL_PROMOTION_MARKER" ]]; then
+  MANUAL_SHA="$(cat "$MANUAL_PROMOTION_MARKER")"
+  LIVE_SHA="$(cat "$CURRENT/.release/deployed_sha" 2>/dev/null || true)"
+  if [[ "$MANUAL_SHA" =~ ^[0-9a-f]{40}$ && "$LIVE_SHA" == "$MANUAL_SHA" ]]; then
+    if ! git merge-base --is-ancestor "$MANUAL_SHA" "$TARGET_SHA"; then
+      log "AUTO_DEPLOY=SKIP reason=manual_promotion_not_in_target live=$MANUAL_SHA target=$TARGET_SHA"
+      exit 0
+    fi
+  fi
+fi
 if [[ "$TARGET_SHA" == "$HEAD_SHA" && "$TARGET_SHA" == "$DEPLOYED_SHA" && -L "$CURRENT" && -f "$IMMUTABLE_DROPIN" ]]; then
   log "AUTO_DEPLOY=CURRENT sha=$TARGET_SHA runtime=immutable"
   exit 0
