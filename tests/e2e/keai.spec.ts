@@ -209,6 +209,13 @@ test("dashboard opens directly and switches only between explicitly authorized v
   await expect(page.getByText("下一阶段教学设置")).toBeVisible();
 });
 
+test("guest dashboard clearly accepts both caregiver and teacher grants", async ({ page }) => {
+  await page.goto("/keai/dashboard");
+  await expect(page.getByText(/当前记录只属于此临时会话/)).toBeVisible();
+  await expect(page.getByLabel("陪练或教师授权码")).toBeVisible();
+  await expect(page.getByPlaceholder("粘贴家长分享的陪练或教师授权码")).toBeVisible();
+});
+
 test("an ordinary student session can play but cannot open adult dashboard roles", async ({ page }) => {
   await grantKeaiAccess(page, "student");
   await page.goto("/keai");
