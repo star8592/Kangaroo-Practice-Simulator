@@ -159,7 +159,8 @@
     "test:admin-teacher-preview": "tsx scripts/test_admin_teacher_preview.ts",
     "test:wuhan-market-map": "tsx scripts/test_wuhan_market_map.ts",
     "generate:wuhan-map-geometry": "node scripts/generate_wuhan_district_geometry.mjs",
-    "test:math-curriculum": "python3 scripts/validate_math_curriculum.py"
+    "test:math-curriculum": "python3 scripts/validate_math_curriculum.py",
+    "test:keai-access": "tsx scripts/test_keai_access.ts"
   },
   "dependencies": {
     "next": "16.4.5",

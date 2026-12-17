@@ -46,6 +46,7 @@ export default defineConfig({
     // Never reuse an unverified listener. Another workspace may return
     // HTTP 200 for /api/release via SPA fallback, causing false-green CI.
     reuseExistingServer:false,
+    env:{...process.env,KEAI_E2E_AUTH_SECRET:"local-keai-e2e-only"},
     stdout:"ignore",
     stderr:"pipe",
   },

@@ -1,5 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 
+async function grantKeaiAccess(page: Page, role: "caregiver" | "parent" | "teacher" | "all") {
+  const response = await page.request.get("/api/keai/e2e-auth?role=" + role);
+  expect(response.status()).toBe(200);
+}
+
 async function returnToHome(page: Page) {
   await page.getByRole("button", { name: /回到.*乐园/ }).first().click();
   await expect(page.getByRole("heading", { name: /探险吧/ })).toBeVisible();
@@ -13,10 +18,9 @@ async function completeAnswer(page: Page, answer: number) {
   await returnToHome(page);
 }
 
-test("Keai's adaptive plan starts from the observed 1–4 baseline with 1–3 daily practice and does not force reverse counting", async ({ page, request }) => {
-  const response = await request.get("/api/keai/plan");
-  expect(response.status()).toBe(200);
-  const plan = await response.json();
+test("Keai's adaptive plan starts from the observed 1–4 baseline with 1–3 daily practice and does not force reverse counting", async ({ page }) => {
+  await page.goto("/keai");
+  const plan = await page.evaluate(async () => await (await fetch("/api/keai/plan")).json());
   expect(plan.stage).toBe("数感重建 · 1～3");
   const count = plan.tasks.find((task: { gameId: string }) => task.gameId === "count");
   const collect = plan.tasks.find((task: { gameId: string }) => task.gameId === "collect");
@@ -33,16 +37,18 @@ test("Keai's adaptive plan starts from the observed 1–4 baseline with 1–3 da
   await expect(page.getByText("小兔子接数小路")).toBeVisible();
 });
 
-test("child enters the number playground directly without password or adult unlock", async ({ page, request }) => {
+test("child enters the number playground directly without password or adult unlock", async ({ page }) => {
   await page.goto("/keai");
   await expect(page.getByRole("heading", { name: /探险吧/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /开始今天的探险/ })).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
   await expect(page.getByText(/访问码|输入密码|解锁游戏/)).toHaveCount(0);
-  expect((await request.get("/api/keai/access")).status()).toBe(404);
+  const denied = await page.evaluate(async () => (await fetch("/api/keai/dashboard?role=teacher")).status);
+  expect(denied).toBe(403);
 });
 
-test("Little Number Lab completes all six teaching games with no login step", async ({ page }) => {
+test("Little Number Lab completes all six teaching games with no password step after family bootstrap", async ({ page }) => {
+  await grantKeaiAccess(page, "all");
   await page.goto("/keai");
   await expect(page.getByRole("heading", { name: /探险吧/ })).toBeVisible();
 
@@ -115,6 +121,7 @@ test("Little Number Lab completes all six teaching games with no login step", as
 });
 
 test("five-frame hidden-part reasoning reveals the covered counters and records the decomposition", async ({ page }) => {
+  await grantKeaiAccess(page, "all");
   await page.goto("/keai");
   await page.locator('button[class*="gameCard"]').filter({ hasText: "五格阵侦探" }).click();
 
@@ -153,6 +160,7 @@ test("five-frame hidden-part reasoning reveals the covered counters and records 
 });
 
 test("counting rounds vary materials and arrangements within one session", async ({ page }) => {
+  await grantKeaiAccess(page, "all");
   await page.goto("/keai");
   const startedAt = Date.now();
   await page.locator('button[class*="gameCard"]').filter({ hasText: "点点数数" }).click();
@@ -183,17 +191,16 @@ test("counting rounds vary materials and arrangements within one session", async
   expect(new Set(rows.map((item: { arrangement: string }) => item.arrangement)).size).toBeGreaterThanOrEqual(2);
 });
 
-test("dashboard opens directly and switches between caregiver, parent and teacher views", async ({ page }) => {
+test("dashboard opens directly and switches only between explicitly authorized views", async ({ page }) => {
+  await grantKeaiAccess(page, "all");
   await page.goto("/keai/dashboard");
-  await expect(page.getByText("阿姨 · 日常陪练")).toBeVisible();
-  await expect(page.getByText("今天的陪练任务")).toBeVisible();
-  await expect(page.locator('input[type="password"]')).toHaveCount(0);
-  await expect(page.getByText(/专属访问码|请输入访问码|登录/)).toHaveCount(0);
-
-  await page.getByRole("button", { name: "家长", exact: true }).click();
   await expect(page.getByText("家长 · 成长观察")).toBeVisible();
   await expect(page.getByText("正在发展的数学能力")).toBeVisible();
   await expect(page.getByText("隔日保持与迁移")).toBeVisible();
+
+  await page.getByRole("button", { name: "阿姨", exact: true }).click();
+  await expect(page.getByText("阿姨 · 日常陪练")).toBeVisible();
+  await expect(page.getByText("今天的陪练任务")).toBeVisible();
 
   await page.getByRole("button", { name: "老师", exact: true }).click();
   await expect(page.getByText("老师 · 教学分析")).toBeVisible();
@@ -202,11 +209,55 @@ test("dashboard opens directly and switches between caregiver, parent and teache
   await expect(page.getByText("下一阶段教学设置")).toBeVisible();
 });
 
-test("learning events can be saved without any login or password", async ({ request }) => {
-  const response = await request.post("/api/keai/events", {
-    headers: { "X-Keai-Client": "little-number-lab" },
+test("parent-issued caregiver and teacher grants are scoped, expire, and can be revoked independently", async ({ page }) => {
+  await grantKeaiAccess(page, "parent");
+  await page.goto("/keai/dashboard");
+  await expect(page.getByText("家长 · 成长观察")).toBeVisible();
+
+  await page.getByRole("button", { name: "生成阿姨陪练授权码" }).click();
+  const caregiverToken = await page.locator('textarea[aria-label="生成的授权码"]').inputValue();
+  expect(caregiverToken.length).toBeGreaterThan(100);
+  const caregiverRedeem = await page.request.post("/api/keai/access/redeem", { data: { token: caregiverToken } });
+  expect(caregiverRedeem.status()).toBe(200);
+  expect((await page.request.get("/api/keai/dashboard?role=caregiver")).status()).toBe(200);
+  expect((await page.request.get("/api/keai/dashboard?role=teacher")).status()).toBe(403);
+
+  await page.getByRole("button", { name: "生成老师教学授权码" }).click();
+  const teacherToken = await page.locator('textarea[aria-label="生成的授权码"]').inputValue();
+  const teacherRedeem = await page.request.post("/api/keai/access/redeem", { data: { token: teacherToken } });
+  expect(teacherRedeem.status()).toBe(200);
+  expect((await page.request.get("/api/keai/dashboard?role=teacher")).status()).toBe(200);
+
+  const revoke = await page.request.post("/api/keai/access/revoke");
+  expect(revoke.status()).toBe(200);
+  expect((await page.request.get("/api/keai/dashboard?role=teacher")).status()).toBe(403);
+  expect((await page.request.get("/api/keai/dashboard?role=parent")).status()).toBe(200);
+  const status = await page.request.get("/api/keai/access/status");
+  expect((await status.json()).roles).toEqual(["caregiver", "parent"]);
+});
+
+test("learning events require a scoped family or caregiver session; public client headers are not authorization", async ({ page }) => {
+  expect((await page.request.get("/api/keai/plan")).status()).toBe(401);
+  const denied = await page.request.post("/api/keai/events", {
+    headers: { "X-Keai-Client": "little-number-lab", "X-Keai-Scope": "a".repeat(64) },
     data: {
       sessionId: "anonymous-test-session",
+      gameId: "count",
+      expected: 3,
+      answer: 3,
+      attempts: 1,
+      hintLevel: 0,
+      durationMs: 1200,
+      interactionCount: 3,
+      wrongAnswers: [],
+      skipped: false,
+    },
+  });
+  expect(denied.status()).toBe(401);
+  await grantKeaiAccess(page, "caregiver");
+  const response = await page.request.post("/api/keai/events", {
+    data: {
+      sessionId: "authorized-caregiver-session",
       gameId: "count",
       expected: 3,
       answer: 3,
@@ -222,7 +273,26 @@ test("learning events can be saved without any login or password", async ({ requ
   expect((await response.json()).saved).toBe(true);
 });
 
+test("different family identities cannot see each other's learning records", async ({ page }) => {
+  await grantKeaiAccess(page, "caregiver");
+  const firstWrite = await page.request.post("/api/keai/events", {
+    data: {
+      sessionId: "family-one-session", gameId: "count", expected: 2, answer: 2,
+      attempts: 1, hintLevel: 0, durationMs: 900, interactionCount: 2,
+      wrongAnswers: [], skipped: false,
+    },
+  });
+  expect(firstWrite.status()).toBe(201);
+  const firstDashboard = await page.request.get("/api/keai/dashboard?role=caregiver");
+  expect((await firstDashboard.json()).summary.totalRounds).toBe(1);
+
+  await grantKeaiAccess(page, "caregiver");
+  const secondDashboard = await page.request.get("/api/keai/dashboard?role=caregiver");
+  expect((await secondDashboard.json()).summary.totalRounds).toBe(0);
+});
+
 test("caregiver view only shows daily tasks and limited recent activity", async ({ page }) => {
+  await grantKeaiAccess(page, "caregiver");
   await page.goto("/keai/dashboard?role=caregiver");
   await expect(page.getByText("阿姨 · 日常陪练")).toBeVisible();
   await expect(page.getByText("今天的陪练任务")).toBeVisible();
@@ -232,12 +302,14 @@ test("caregiver view only shows daily tasks and limited recent activity", async 
   expect(data.errors).toBeUndefined();
   expect(data.evidence).toBeUndefined();
   expect(data.recent.every((item: Record<string, unknown>) => !("attempts" in item) && !("errorLabel" in item))).toBe(true);
+  expect(await page.evaluate(async () => (await fetch("/api/keai/dashboard?role=parent")).status)).toBe(403);
+  expect(await page.evaluate(async () => (await fetch("/api/keai/dashboard?role=teacher")).status)).toBe(403);
+  expect(await page.evaluate(async () => (await fetch("/api/keai/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rangeLimit: "10", pathDirection: "backward" }) })).status)).toBe(403);
 });
 
 test("parent sees progress summary without detailed error evidence", async ({ page }) => {
+  await grantKeaiAccess(page, "parent");
   await page.goto("/keai/dashboard");
-  await expect(page.getByText("阿姨 · 日常陪练")).toBeVisible();
-  await page.getByRole("button", { name: "家长", exact: true }).click();
   await expect(page.getByText("家长 · 成长观察")).toBeVisible();
   await expect(page.getByText("正在发展的数学能力")).toBeVisible();
   const data = await page.evaluate(async () => await (await fetch("/api/keai/dashboard?role=parent")).json());
@@ -247,12 +319,15 @@ test("parent sees progress summary without detailed error evidence", async ({ pa
   expect(data.retention).toBeTruthy();
   expect(data.errors).toBeUndefined();
   expect(data.evidence).toBeUndefined();
+  const settingsAttempt = await page.request.post("/api/keai/settings", {
+    data: { rangeLimit: "10", pathDirection: "backward" },
+  });
+  expect(settingsAttempt.status()).toBe(403);
 });
 
-test("teacher can inspect evidence and adjust the adaptive plan without a password", async ({ page }) => {
+test("teacher can inspect evidence and adjust the adaptive plan only with a parent-issued teacher grant", async ({ page }) => {
+  await grantKeaiAccess(page, "teacher");
   await page.goto("/keai/dashboard");
-  await expect(page.getByText("阿姨 · 日常陪练")).toBeVisible();
-  await page.getByRole("button", { name: "老师", exact: true }).click();
   await expect(page.getByText("老师 · 教学分析")).toBeVisible();
   await expect(page.getByText("能力观察画像")).toBeVisible();
   await expect(page.getByText("最近任务记录")).toBeVisible();
@@ -263,6 +338,10 @@ test("teacher can inspect evidence and adjust the adaptive plan without a passwo
   expect(data.evidence).toBeTruthy();
   expect(data.retention).toBeTruthy();
   expect(data.retentionEvidence).toBeTruthy();
+  const teacherEvent = await page.request.post("/api/keai/events", {
+    data: { sessionId: "teacher-cannot-write", gameId: "count", expected: 1, answer: 1, attempts: 1, hintLevel: 0, durationMs: 700, interactionCount: 1, wrongAnswers: [], skipped: false },
+  });
+  expect(teacherEvent.status()).toBe(401);
 
   await page.locator("select").first().selectOption("5");
   await page.locator("select").nth(1).selectOption("forward");
