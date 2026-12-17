@@ -1,8 +1,5 @@
 {
-  "search_roots": [
-    "/mnt/disk1",
-    "/home/master/下载"
-  ],
+  "search_roots": [],
   "competitions": [
     "Kangaroo",
     "AMC",
