@@ -57,6 +57,8 @@ struct EventInput {
     interaction_count: Option<i32>,
     wrong_answers: Option<Vec<i32>>,
     skipped: Option<bool>,
+    range_max: Option<i32>,
+    direction: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -77,6 +79,10 @@ struct KeaiEvent {
     duration_ms: i64,
     interaction_count: i32,
     wrong_answers: Vec<i32>,
+    #[serde(default)]
+    range_max: i32,
+    #[serde(default)]
+    direction: Option<String>,
     error_type: Option<String>,
     created_at: i64,
 }
@@ -92,7 +98,7 @@ impl Default for TeachingConfig {
     fn default() -> Self {
         Self {
             range_limit: "auto".into(),
-            path_direction: "backward".into(),
+            path_direction: "forward".into(),
         }
     }
 }
@@ -129,6 +135,7 @@ struct SkillStat {
     skill_id: String,
     skill_label: String,
     rounds: usize,
+    max_range: u32,
     independent: usize,
     assisted: usize,
     skipped: usize,
@@ -239,6 +246,22 @@ impl KeaiStore {
             return Err("INVALID_EXPECTED".into());
         }
         let skipped = input.skipped.unwrap_or(false);
+        let range_max = input.range_max.unwrap_or(4);
+        if !(1..=20).contains(&range_max) {
+            return Err("INVALID_RANGE".into());
+        }
+        let direction = if input.game_id == "path" {
+            let value = input.direction.unwrap_or_else(|| "forward".into());
+            if !matches!(value.as_str(), "forward" | "backward") {
+                return Err("INVALID_DIRECTION".into());
+            }
+            Some(value)
+        } else {
+            if input.direction.is_some() {
+                return Err("INVALID_DIRECTION".into());
+            }
+            None
+        };
         if !skipped
             && !input
                 .answer
@@ -302,6 +325,8 @@ impl KeaiStore {
             duration_ms,
             interaction_count,
             wrong_answers,
+            range_max,
+            direction,
             error_type,
             created_at: now_ms(),
         };
@@ -395,12 +420,6 @@ impl KeaiStore {
         let events = self.read_events()?;
         let skills = build_skill_stats(&events);
         let config = self.read_config();
-        let stable = |skill_id: &str| {
-            skills
-                .iter()
-                .find(|item| item.skill_id == skill_id)
-                .is_some_and(skill_is_stable)
-        };
         let weakest = skills
             .iter()
             .filter(|item| item.rounds >= 3 && item.independent_rate.is_some())
@@ -410,19 +429,27 @@ impl KeaiStore {
                     .total_cmp(&right.independent_rate.unwrap_or(1.0))
             });
         let override_range = match config.range_limit.as_str() {
+            "3" => Some(3),
+            "4" => Some(4),
             "5" => Some(5),
             "10" => Some(10),
             _ => None,
         };
-        let count_range = override_range.unwrap_or(if stable("one_to_one") { 10 } else { 5 });
-        let collect_range =
-            override_range.unwrap_or(if stable("quantity_mapping") { 10 } else { 5 });
-        let path_range = override_range.unwrap_or(if stable("number_sequence") { 10 } else { 5 });
-        let direction = match config.path_direction.as_str() {
-            "forward" => Some("forward".to_string()),
-            "mixed" => None,
-            _ => Some("backward".to_string()),
+        // Expand the shared quantity band only when both one-to-one counting
+        // and number-to-quantity mapping have evidence at the current band.
+        let quantity_range = next_quantity_range(&events);
+        let count_range = override_range.unwrap_or(quantity_range);
+        let collect_range = override_range.unwrap_or(quantity_range);
+        let path_direction = config.path_direction.as_str();
+        let path_range = match override_range {
+            Some(value) if path_direction == "backward" => value.min(3),
+            Some(value) => value.min(10),
+            None if path_direction == "backward" => 3,
+            None => {
+                next_training_range(&events, "number_sequence", Some("forward")).min(quantity_range)
+            }
         };
+        let direction = Some(path_direction.to_string());
         let mut tasks = vec![
             PlanTask {
                 id: "daily-count".into(),
@@ -432,7 +459,9 @@ impl KeaiStore {
                 duration_minutes: 3,
                 range_max: count_range,
                 direction: None,
-                caregiver_tip: "让孩子自己点物品，不要替她报数；数完再问一共有几个。".into(),
+                caregiver_tip:
+                    "请可爱自己用手指或触屏点每个物品一次；数完再问一共有几个。不要替她报数。"
+                        .into(),
                 order: 1,
             },
             PlanTask {
@@ -443,28 +472,32 @@ impl KeaiStore {
                 duration_minutes: 3,
                 range_max: collect_range,
                 direction: None,
-                caregiver_tip: "拿错时先请她重新摆一排，再慢慢点数验证。".into(),
+                caregiver_tip: "先听数量，再一个一个取物；拿错时重新排一排验证，不直接告诉答案。"
+                    .into(),
                 order: 2,
             },
             PlanTask {
                 id: "daily-path".into(),
                 game_id: "path".into(),
-                title: if config.path_direction == "forward" {
-                    "小兔子向前走".into()
-                } else if config.path_direction == "mixed" {
-                    "小兔子数字小路".into()
+                title: if path_direction == "backward" {
+                    "小兔子小范围倒退".into()
                 } else {
-                    "小兔子倒着走".into()
+                    "小兔子数字小路".into()
                 },
-                goal: match config.path_direction.as_str() {
-                    "forward" => "从熟悉的数字开始，向前走一步。".to_string(),
-                    "mixed" => "向前或向后各走一步，观察数字怎样变化。".to_string(),
-                    _ => "从熟悉的数字开始，向后退一步。".to_string(),
+                goal: if path_direction == "backward" {
+                    "在3以内，从小兔子站着的数字向后退一步。".into()
+                } else {
+                    "从熟悉的数字开始，向前走一步。".into()
                 },
                 duration_minutes: 3,
                 range_max: path_range,
                 direction,
-                caregiver_tip: "让孩子边走边数，不追求速度；遇到困难时回到更小的范围。".into(),
+                caregiver_tip: if path_direction == "backward" {
+                    "仅作教师观察或短时体验，范围不超过3；若混乱，马上回到实物和顺数。".into()
+                } else {
+                    "先让孩子指出当前数字，再向前走一格；练习从中间起点接数，不要求倒数和速度。"
+                        .into()
+                },
                 order: 3,
             },
         ];
@@ -481,22 +514,22 @@ impl KeaiStore {
             task.order = index + 1;
             task.id = format!("{}-{}", date_key(now_ms()), task.id);
         }
-        let core_stable =
-            stable("one_to_one") && stable("quantity_mapping") && stable("number_sequence");
         let stage = if config.range_limit != "auto" {
-            format!("教师设置 · 1～{}", config.range_limit)
-        } else if core_stable {
-            "数字关系 · 1～10".into()
+            format!("教师观察 · 1～{}", config.range_limit)
+        } else if count_range >= 10 && collect_range >= 10 {
+            "十以内数量关系 · 1～10".into()
+        } else if count_range >= 5 && collect_range >= 5 {
+            "数量结构建立 · 1～5".into()
+        } else if count_range >= 4 && collect_range >= 4 {
+            "数量对应 · 1～4".into()
         } else {
-            "数感起步 · 1～5".into()
+            "数感重建 · 1～3".into()
         };
         Ok(DailyPlan {
             date: date_key(now_ms()),
             stage,
             tasks,
-            note:
-                "每天短时练习即可。完成质量比题量和速度更重要；只有跨日期稳定独立完成后才扩大范围。"
-                    .into(),
+            note: "基线观察覆盖1–4，日常训练先从1–3开始。点数和按数取物都在跨日期独立完成后，才逐步扩到1–4、1–5和1–10；倒数暂不作为默认日常任务。".into(),
         })
     }
 
@@ -594,18 +627,100 @@ impl KeaiStore {
     }
 }
 
+#[cfg(test)]
 fn skill_is_stable(item: &SkillStat) -> bool {
-    item.independent + item.assisted >= 5
-        && item.practice_days >= 2
+    item.independent + item.assisted >= 6
+        && item.practice_days >= 3
         && item.independent_rate.is_some_and(|rate| rate >= 0.8)
 }
 
+fn next_quantity_range(events: &[KeaiEvent]) -> u32 {
+    next_training_range(events, "one_to_one", None).min(next_training_range(
+        events,
+        "quantity_mapping",
+        None,
+    ))
+}
+
+fn next_training_range(events: &[KeaiEvent], skill_id: &str, direction: Option<&str>) -> u32 {
+    let matches_skill = |event: &&KeaiEvent| {
+        event.skill_id == skill_id
+            && direction.is_none_or(|expected| event.direction.as_deref() == Some(expected))
+            && !event.skipped
+            && event.range_max > 0
+    };
+    let current_range = events
+        .iter()
+        .rev()
+        .find(matches_skill)
+        .map(|event| event.range_max as u32)
+        .unwrap_or(0);
+    if current_range < 3 {
+        return 3;
+    }
+    let current_rows: Vec<&KeaiEvent> = events
+        .iter()
+        .filter(|event| {
+            event.skill_id == skill_id
+                && event.range_max as u32 == current_range
+                && !event.skipped
+                && direction.is_none_or(|expected| event.direction.as_deref() == Some(expected))
+        })
+        .collect();
+    let practice_days: HashSet<String> = current_rows
+        .iter()
+        .map(|event| date_key(event.created_at))
+        .collect();
+    let independent = current_rows
+        .iter()
+        .filter(|event| event.correct && event.independent)
+        .count();
+    let enough_evidence = current_rows.len() >= 6 && practice_days.len() >= 3;
+    let independent_rate = independent as f64 / current_rows.len().max(1) as f64;
+    let stable = enough_evidence && independent_rate >= 0.8;
+
+    match current_range {
+        3 => {
+            if stable {
+                4
+            } else {
+                3
+            }
+        }
+        4 => {
+            if stable {
+                5
+            } else if enough_evidence {
+                3
+            } else {
+                4
+            }
+        }
+        5 => {
+            if stable {
+                10
+            } else if enough_evidence {
+                4
+            } else {
+                5
+            }
+        }
+        10.. => {
+            if stable {
+                current_range.min(10)
+            } else if enough_evidence {
+                5
+            } else {
+                current_range.min(10)
+            }
+        }
+        _ => 3,
+    }
+}
+
 fn valid_config(config: &TeachingConfig) -> bool {
-    matches!(config.range_limit.as_str(), "auto" | "5" | "10")
-        && matches!(
-            config.path_direction.as_str(),
-            "backward" | "forward" | "mixed"
-        )
+    matches!(config.range_limit.as_str(), "auto" | "3" | "4" | "5" | "10")
+        && matches!(config.path_direction.as_str(), "backward" | "forward")
 }
 
 fn valid_game(game_id: &str) -> bool {
@@ -717,6 +832,11 @@ fn build_skill_stats(events: &[KeaiEvent]) -> Vec<SkillStat> {
             skill_id: skill_id.into(),
             skill_label: skill_label.into(),
             rounds: rows.len(),
+            max_range: rows
+                .iter()
+                .map(|event| event.range_max.max(0) as u32)
+                .max()
+                .unwrap_or(0),
             independent,
             assisted,
             skipped,
@@ -776,6 +896,7 @@ fn recent_view(event: &KeaiEvent, role: KeaiRole) -> Value {
             "correct": event.correct, "independent": event.independent,
             "assisted": event.assisted, "skipped": event.skipped,
             "attempts": event.attempts, "hintLevel": event.hint_level,
+            "rangeMax": event.range_max, "direction": event.direction,
             "durationMs": event.duration_ms, "errorType": event.error_type,
             "errorLabel": event.error_type.as_deref().map(error_label),
             "createdAt": event.created_at,
@@ -943,6 +1064,44 @@ mod tests {
         KeaiStore::new(dir)
     }
 
+    fn fixture_event(
+        skill_id: &str,
+        range_max: i32,
+        direction: Option<&str>,
+        correct: bool,
+        day_offset: i64,
+    ) -> KeaiEvent {
+        let now = now_ms();
+        KeaiEvent {
+            id: random_hex_16(),
+            session_id: "session-fixture-001".into(),
+            game_id: (if skill_id == "one_to_one" {
+                "count"
+            } else if skill_id == "quantity_mapping" {
+                "collect"
+            } else {
+                "path"
+            })
+            .into(),
+            skill_id: skill_id.into(),
+            expected: 2,
+            answer: Some(if correct { 2 } else { 1 }),
+            correct,
+            independent: correct,
+            assisted: false,
+            skipped: false,
+            attempts: 1,
+            hint_level: 0,
+            duration_ms: 1200,
+            interaction_count: 2,
+            wrong_answers: if correct { vec![] } else { vec![1] },
+            range_max,
+            direction: direction.map(str::to_string),
+            error_type: None,
+            created_at: now - day_offset * 24 * 60 * 60 * 1000,
+        }
+    }
+
     #[test]
     fn records_are_derived_and_retries_keep_the_original_error_type() {
         let store = temp_store();
@@ -956,7 +1115,8 @@ mod tests {
             "durationMs": 5300,
             "interactionCount": 3,
             "wrongAnswers": [2],
-            "skipped": false
+            "skipped": false,
+            "rangeMax": 4
         }))
         .unwrap();
         let result = store.append_event(input).unwrap();
@@ -965,6 +1125,8 @@ mod tests {
         let events = store.read_events().unwrap();
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].skill_id, "one_to_one");
+        assert_eq!(events[0].range_max, 4);
+        assert_eq!(events[0].direction, None);
         assert_eq!(events[0].error_type.as_deref(), Some("undercount"));
         assert!(events[0].assisted);
     }
@@ -977,6 +1139,7 @@ mod tests {
             skill_id: "one_to_one".into(),
             skill_label: "一一对应与点数".into(),
             rounds: 7,
+            max_range: 4,
             independent: 3,
             assisted: 0,
             skipped: 4,
@@ -991,15 +1154,159 @@ mod tests {
             independent: 5,
             assisted: 1,
             skipped: 0,
-            practice_days: 2,
+            practice_days: 3,
             ..mostly_skipped
         };
         assert!(skill_is_stable(&mastered));
     }
 
     #[test]
+    fn personalized_plan_starts_at_one_to_three_and_forward_counting() {
+        let store = temp_store();
+        let plan = store.plan().unwrap();
+        assert_eq!(plan.stage, "数感重建 · 1～3");
+        assert!(plan.tasks.iter().all(|task| task.range_max == 3));
+        let path = plan
+            .tasks
+            .iter()
+            .find(|task| task.game_id == "path")
+            .unwrap();
+        assert_eq!(path.direction.as_deref(), Some("forward"));
+        assert!(path.goal.contains("向前走一步"));
+        assert!(plan.note.contains("倒数暂不作为默认日常任务"));
+    }
+
+    #[test]
+    fn adaptive_range_starts_at_three_and_only_then_expands_to_four() {
+        assert_eq!(next_training_range(&[], "one_to_one", None), 3);
+        let mut events = Vec::new();
+        for day in 0..3 {
+            for _ in 0..2 {
+                events.push(fixture_event("one_to_one", 3, None, true, day));
+            }
+        }
+        assert_eq!(next_training_range(&events, "one_to_one", None), 4);
+    }
+
+    #[test]
+    fn adaptive_range_requires_six_independent_rounds_across_three_days() {
+        let mut events = Vec::new();
+        for day in 0..3 {
+            for _ in 0..2 {
+                events.push(fixture_event("one_to_one", 4, None, true, day));
+            }
+        }
+        assert_eq!(next_training_range(&events, "one_to_one", None), 5);
+
+        for day in 0..3 {
+            for _ in 0..2 {
+                events.push(fixture_event("one_to_one", 5, None, true, day));
+            }
+        }
+        assert_eq!(next_training_range(&events, "one_to_one", None), 10);
+
+        for day in 0..3 {
+            events.push(fixture_event("one_to_one", 10, None, true, day));
+            events.push(fixture_event("one_to_one", 10, None, false, day));
+        }
+        assert_eq!(next_training_range(&events, "one_to_one", None), 5);
+    }
+
+    #[test]
+    fn quantity_band_waits_for_both_counting_and_quantity_mapping() {
+        let mut events = Vec::new();
+        for day in 0..3 {
+            for _ in 0..2 {
+                events.push(fixture_event("one_to_one", 4, None, true, day));
+            }
+        }
+        assert_eq!(next_quantity_range(&events), 3);
+        for day in 0..3 {
+            for _ in 0..2 {
+                events.push(fixture_event("quantity_mapping", 4, None, true, day));
+            }
+        }
+        assert_eq!(next_quantity_range(&events), 5);
+    }
+
+    #[test]
+    fn forward_sequence_range_cannot_outrun_the_current_quantity_band() {
+        let mut events = Vec::new();
+        for day in 0..3 {
+            for _ in 0..2 {
+                events.push(fixture_event(
+                    "number_sequence",
+                    4,
+                    Some("forward"),
+                    true,
+                    day,
+                ));
+                events.push(fixture_event(
+                    "number_sequence",
+                    5,
+                    Some("forward"),
+                    true,
+                    day,
+                ));
+            }
+        }
+        let sequence_range = next_training_range(&events, "number_sequence", Some("forward"));
+        for day in 0..3 {
+            for _ in 0..2 {
+                events.push(fixture_event("one_to_one", 3, None, true, day));
+                events.push(fixture_event("quantity_mapping", 3, None, true, day));
+            }
+        }
+        let quantity_range = next_quantity_range(&events);
+        assert_eq!(sequence_range, 10);
+        assert_eq!(quantity_range, 4);
+        assert_eq!(sequence_range.min(quantity_range), 4);
+    }
+
+    #[test]
+    fn manual_backward_observation_is_capped_at_three() {
+        let store = temp_store();
+        store
+            .save_config(TeachingConfig {
+                range_limit: "10".into(),
+                path_direction: "backward".into(),
+            })
+            .unwrap();
+        let plan = store.plan().unwrap();
+        let path = plan
+            .tasks
+            .iter()
+            .find(|task| task.game_id == "path")
+            .unwrap();
+        assert_eq!(path.range_max, 3);
+        assert_eq!(path.direction.as_deref(), Some("backward"));
+        assert!(path.goal.contains("3以内"));
+    }
+
+    #[test]
+    fn backward_sequence_is_not_used_for_forward_promotion() {
+        let mut events = Vec::new();
+        for day in 0..3 {
+            for _ in 0..2 {
+                events.push(fixture_event(
+                    "number_sequence",
+                    5,
+                    Some("backward"),
+                    true,
+                    day,
+                ));
+            }
+        }
+        assert_eq!(
+            next_training_range(&events, "number_sequence", Some("forward")),
+            3
+        );
+    }
+
+    #[test]
     fn teacher_settings_are_validated_and_persisted() {
         let store = temp_store();
+        assert_eq!(store.read_config().path_direction, "forward");
         let config = TeachingConfig {
             range_limit: "5".into(),
             path_direction: "forward".into(),

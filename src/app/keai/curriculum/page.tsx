@@ -3,8 +3,8 @@ import curriculum from "../../../../data/curriculum/soc-think-global-math-curric
 import styles from "./curriculum.module.css";
 
 export const metadata: Metadata = {
-  title: "SOC THINK 数学课程地图 · Little Number Lab",
-  description: "以新加坡数学课程框架为参考的全球数学课程地图。",
+  title: "可爱个性化数学课程地图 · SOC THINK",
+  description: "为可爱定制的数学启蒙至小学一年级课程地图。",
   robots: { index: false, follow: false },
 };
 
@@ -19,6 +19,7 @@ type Unit = {
   transferTasks: string[];
   reviewStatus: string;
 };
+type PilotUnit = { id: string; stageLabel: string; title: string; games: string[]; teachingTargets?: string[]; guardrail?: string };
 
 const strandNames: Record<string, string> = {
   "number-and-algebra": "数与代数",
@@ -60,7 +61,8 @@ export default function KeaiCurriculumPage() {
     alignmentStatus?: string;
     units: Unit[];
   }>;
-  const pilot = curriculum.pilot;
+  const pilot = curriculum.pilot as typeof curriculum.pilot & { currentFocus: string; profile: { observations: string[]; interests: string[] }; teachingGuardrails: string[]; units: PilotUnit[] };
+  const unitCount = levels.reduce((total, level) => total + level.units.length, 0);
   return (
     <div className={styles.root}>
       <header className={styles.header}>
@@ -76,17 +78,17 @@ export default function KeaiCurriculumPage() {
           <div>
             <span className={styles.eyebrow}>SINGAPORE-INSPIRED · ORIGINAL CURRICULUM</span>
             <h1>从理解数量，到独立解决问题</h1>
-            <p>以新加坡数学课程框架为主要参考，结合儿童认知发展与本地课程要求，建立可持续进阶的数学学习路径。</p>
+            <p>以新加坡数学 CPA、数的分解组合和问题解决方法为参考，结合可爱的真实能力起点，定制从数学启蒙到小学一年级的原创课程。</p>
             <div className={styles.heroMeta}>
-              <span>12 个学习阶段</span><span>64 个课程单元</span><span>3 大内容领域</span>
+              <span>{levels.length} 个学习阶段</span><span>{unitCount} 个课程单元</span><span>3 大内容领域</span>
             </div>
           </div>
           <div className={styles.heroMark}><span>1</span><small>→</small><span>10</span><small>→</small><span>100</span></div>
         </section>
 
         <section className={styles.notice}>
-          <strong>课程地图 V1.0 · 内容蓝图</strong>
-          <p>目前已建立完整阶段地图和首个幼儿试点结构。小学与初中单元是课程规划，不代表所有互动课件和练习已经制作上线；将按单元完成内容、审核和教学验收后逐步开放。</p>
+          <strong>课程地图 V1.1 · 当前生产范围：启蒙至小学一年级</strong>
+          <p>本期只制作数学启蒙、幼小衔接和小学一年级内容，二年级及以上暂不纳入生产。年龄阶段仅供参考；可爱的实际起点以1–4数量基线观察为准，按跨日期、跨材料的掌握证据升级，不按年龄或日历赶进度。</p>
         </section>
 
         <section className={styles.section}>
@@ -99,17 +101,17 @@ export default function KeaiCurriculumPage() {
         </section>
 
         <section className={styles.section}>
-          <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>CURRICULUM MAP</span><h2>完整课程阶段</h2></div><span className={styles.count}>12 LEVELS</span></div>
+          <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>CURRICULUM MAP</span><h2>当前课程阶段</h2></div><span className={styles.count}>{levels.length} LEVELS</span></div>
           <div className={styles.levelList}>
             {levels.map((level, index) => (
-              <details className={styles.level} key={level.id} open={level.id === "EY5"}>
+              <details className={styles.level} key={level.id} open={level.id === "EY4"}>
                 <summary>
                   <span className={styles.levelIndex}>{String(index + 1).padStart(2, "0")}</span>
                   <span className={styles.levelTitle}><strong>{level.label}</strong><small>{level.id} · {level.ageRange} 岁</small></span>
                   <span className={styles.unitCount}>{level.units.length} 个单元</span>
                   <span className={styles.chevron}>⌄</span>
                 </summary>
-                {level.alignmentStatus === "local-standard-crosswalk-required" && <p className={styles.alignment}>初中阶段：待完成中国及目标国际课程标准逐条映射</p>}
+
                 <div className={styles.unitGrid}>
                   {level.units.map((unit) => (
                     <article className={styles.unit} key={unit.id}>
@@ -128,24 +130,43 @@ export default function KeaiCurriculumPage() {
         </section>
 
         <section className={styles.section}>
-          <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>FIRST PILOT · K-A01</span><h2>可爱五岁课程试点</h2></div><span className={styles.count}>8 WEEKS</span></div>
+          <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>PERSONALIZED PATH · K-A01</span><h2>可爱个性化学习路径</h2></div><span className={styles.count}>EVIDENCE-LED</span></div>
           <div className={styles.pilotIntro}>
-            <p>从 1–5 数量理解开始，逐步建立数字映射、数序、部分—整体和 10 以内的实物加减。课程不按日历强制升级，以不同材料、不同日期的独立掌握证据决定进度。</p>
-            <div><strong>{pilot.name}</strong><span>入门路径：{pilot.entryLevel} · 低压力 · 不限时 · 不排名</span></div>
+            <p>{pilot.currentFocus} 课程不按固定周数强制升级，先通过游戏化基线观察确认她真正掌握到哪里。</p>
+            <div><strong>{pilot.name}</strong><span>当前入口：{pilot.entryLevel} · 低压力 · 不限时 · 不排名</span></div>
+          </div>
+          <div className={styles.profileGrid}>
+            <article>
+              <span className={styles.eyebrow}>CURRENT OBSERVATIONS</span>
+              <h3>当前能力观察</h3>
+              <ul>{pilot.profile.observations.slice(0, 4).map((item) => <li key={item}>{item}</li>)}</ul>
+            </article>
+            <article>
+              <span className={styles.eyebrow}>MOTIVATION</span>
+              <h3>兴趣入口</h3>
+              <ul>{pilot.profile.interests.map((item) => <li key={item}>{item}</li>)}</ul>
+            </article>
+            <article>
+              <span className={styles.eyebrow}>TEACHING GUARDRAILS</span>
+              <h3>教学边界</h3>
+              <ul>{pilot.teachingGuardrails.slice(0, 4).map((item) => <li key={item}>{item}</li>)}</ul>
+            </article>
           </div>
           <div className={styles.pilotGrid}>
             {pilot.units.map((unit) => (
               <article className={styles.pilotUnit} key={unit.id}>
-                <span>{unit.weeks === "1-2" ? "第 1–2 周" : "第 " + unit.weeks + " 周"}</span>
+                <span>{unit.stageLabel}</span>
                 <h3>{unit.title}</h3>
+                {unit.teachingTargets && <ul className={styles.pilotTargets}>{unit.teachingTargets.slice(0, 3).map((target) => <li key={target}>{target}</li>)}</ul>}
                 <div>{unit.games.map((game) => <small key={game}>{game}</small>)}</div>
+                {unit.guardrail && <p className={styles.pilotGuardrail}>{unit.guardrail}</p>}
               </article>
             ))}
           </div>
-          <p className={styles.footerNote}>幼儿阶段以实物操作为主，iPad 互动负责辅助教学和过程性观察，不替代真实材料与成人陪伴。</p>
+          <p className={styles.footerNote}>兴趣入口：{pilot.profile.interests.join("；")}。倒数暂不作为日常主任务；先稳固一一对应、总量理解和任意起点顺数。iPad互动提供声音、动画和触屏反馈，但保留真实物品操作与阿姨陪伴。</p>
         </section>
 
-        <footer className={styles.footer}>SOC THINK · GLOBAL MATHEMATICS CURRICULUM · V1.0.0</footer>
+        <footer className={styles.footer}>SOC THINK · KEAI PERSONALIZED MATHEMATICS · V1.1.0</footer>
       </div>
     </div>
   );

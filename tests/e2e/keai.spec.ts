@@ -13,6 +13,22 @@ async function completeAnswer(page: Page, answer: number) {
   await returnToHome(page);
 }
 
+test("Keai's adaptive plan starts from the observed 1–4 baseline with 1–3 daily practice and does not force reverse counting", async ({ page, request }) => {
+  const response = await request.get("/api/keai/plan");
+  expect(response.status()).toBe(200);
+  const plan = await response.json();
+  expect(plan.stage).toBe("数感重建 · 1～3");
+  expect(plan.tasks.every((task: { rangeMax: number }) => task.rangeMax === 3)).toBe(true);
+  const path = plan.tasks.find((task: { gameId: string }) => task.gameId === "path");
+  expect(path.direction).toBe("forward");
+  expect(path.goal).toContain("向前走一步");
+  expect(plan.note).toContain("倒数暂不作为默认日常任务");
+
+  await page.goto("/keai");
+  await expect(page.getByText("数感重建 · 1～3")).toBeVisible();
+  await expect(page.getByText("小兔子数字小路")).toBeVisible();
+});
+
 test("child enters the number playground directly without password or adult unlock", async ({ page, request }) => {
   await page.goto("/keai");
   await expect(page.getByRole("heading", { name: /探险吧/ })).toBeVisible();
@@ -44,7 +60,7 @@ test("Little Number Lab completes all six teaching games with no login step", as
   await returnToHome(page);
 
   // Number sequence: take one step in the displayed direction.
-  await page.getByRole("button", { name: /数字小路/ }).click();
+  await page.locator('button[class*="gameCard"]').filter({ hasText: "数字小路" }).click();
   const current = Number(await page.locator('[class*="pathCurrent"] b').innerText());
   const direction = await page.locator('[class*="pathDirection"]').innerText();
   await completeAnswer(page, direction.includes("向后退") ? current - 1 : current + 1);
@@ -53,9 +69,12 @@ test("Little Number Lab completes all six teaching games with no login step", as
   await page.getByRole("button", { name: /数字侦探/ }).click();
   const sequence = await page.locator('[class*="sequenceCell"]').allTextContents();
   const missingIndex = sequence.indexOf("?");
+  expect(sequence).toHaveLength(3);
+  expect(Number(sequence[0])).toBeGreaterThanOrEqual(15);
+  expect(Number(sequence[2])).toBeLessThanOrEqual(19);
   await completeAnswer(page, Number(sequence[missingIndex - 1]) + 1);
 
-  // Build a quantity in a ten frame.
+  // Build a quantity in the five-frame while the current range is 1–4.
   await page.getByRole("button", { name: /数字积木/ }).click();
   const frameTarget = Number(await page.locator('[class*="targetNumber"]').innerText());
   const cells = page.locator('[class*="frameCell"]');
@@ -163,12 +182,22 @@ test("teacher can inspect evidence and adjust the adaptive plan without a passwo
   expect(overriddenPlan.tasks.every((task: { rangeMax: number }) => task.rangeMax === 5)).toBe(true);
   expect(overriddenPlan.tasks.find((task: { gameId: string }) => task.gameId === "path").direction).toBe("forward");
 
-  await page.locator("select").first().selectOption("auto");
+  await page.locator("select").first().selectOption("10");
   await page.locator("select").nth(1).selectOption("backward");
   await page.getByRole("button", { name: "保存教学设置" }).click();
   await expect(page.getByText("教学设置已保存")).toBeVisible();
+  const backwardObservation = await page.evaluate(async () => await (await fetch("/api/keai/plan")).json());
+  const backwardTask = backwardObservation.tasks.find((task: { gameId: string }) => task.gameId === "path");
+  expect(backwardTask.direction).toBe("backward");
+  expect(backwardTask.rangeMax).toBe(3);
+  expect(backwardTask.goal).toContain("3以内");
+
+  await page.locator("select").first().selectOption("auto");
+  await page.locator("select").nth(1).selectOption("forward");
+  await page.getByRole("button", { name: "保存教学设置" }).click();
+  await expect(page.getByText("教学设置已保存")).toBeVisible();
   const restoredPlan = await page.evaluate(async () => await (await fetch("/api/keai/plan")).json());
-  expect(restoredPlan.tasks.find((task: { gameId: string }) => task.gameId === "path").direction).toBe("backward");
+  expect(restoredPlan.tasks.find((task: { gameId: string }) => task.gameId === "path").direction).toBe("forward");
 });
 
 test("child voice uses the approved Qwen3 B audio clips, never browser speech synthesis", async ({ page, request }) => {
@@ -243,20 +272,24 @@ test("child voice uses the approved Qwen3 B audio clips, never browser speech sy
   expect(playback.paused).toBe(false);
 });
 
-test("Singapore-inspired curriculum map exposes the complete progression and the K-A01 pilot", async ({ page }) => {
+test("Keai personalized curriculum map is limited to early years through Grade 1", async ({ page }) => {
   await page.goto("/keai/curriculum");
   await expect(page.getByRole("heading", { name: "从理解数量，到独立解决问题" })).toBeVisible();
-  await expect(page.getByText("课程地图 V1.0 · 内容蓝图")).toBeVisible();
-  await expect(page.getByText("12 个学习阶段")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "可爱五岁课程试点" })).toBeVisible();
+  await expect(page.getByText("课程地图 V1.1 · 当前生产范围：启蒙至小学一年级")).toBeVisible();
+  await expect(page.getByText("4 个学习阶段")).toBeVisible();
+  await expect(page.getByText("19 个课程单元")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "可爱个性化学习路径" })).toBeVisible();
+  await expect(page.getByText("先用1–4做基线观察")).toBeVisible();
+  await expect(page.locator("li").filter({ hasText: "16、17、18遮盖数字侦探作为兴趣挑战" }).first()).toBeVisible();
 
-  const gradeSix = page.locator("details").filter({ hasText: "小学六年级" });
-  await gradeSix.locator("summary").click();
-  await expect(gradeSix.getByText("P6-U04")).toBeVisible();
-  await expect(gradeSix.getByText("比与比例")).toBeVisible();
+  const currentLevel = page.locator("details").filter({ hasText: "启蒙进阶｜1–5数量关系" });
+  await expect(currentLevel.getByText("1–3点数、一一对应与总量")).toBeVisible();
+  const gradeOne = page.locator("details").filter({ hasText: "小学一年级｜基础数学与问题解决" });
+  await gradeOne.locator("summary").click();
+  await expect(gradeOne.getByText("看图列式与一步应用题")).toBeVisible();
+  await expect(page.getByText("小学二年级")).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("heading", { name: "从理解数量，到独立解决问题" })).toBeVisible();
   const horizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
