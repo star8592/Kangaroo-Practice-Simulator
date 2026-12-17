@@ -365,11 +365,13 @@ test("child voice uses the approved Qwen3 B audio clips, never browser speech sy
 test("Keai personalized curriculum map is limited to early years through Grade 1", async ({ page }) => {
   await page.goto("/keai/curriculum");
   await expect(page.getByRole("heading", { name: "从理解数量，到独立解决问题" })).toBeVisible();
-  await expect(page.getByText("课程地图 V1.1 · 当前生产范围：启蒙至小学一年级")).toBeVisible();
+  await expect(page.getByText("课程地图 V1.2 · 当前生产范围：启蒙至小学一年级")).toBeVisible();
+  await expect(page.getByText(/五格阵侦探（摆放与遮挡）/)).toBeVisible();
+  await expect(page.getByText(/第2或第3天换材料、换排列/)).toBeVisible();
   await expect(page.getByText("4 个学习阶段")).toBeVisible();
   await expect(page.getByText("19 个课程单元")).toBeVisible();
   await expect(page.getByRole("heading", { name: "可爱个性化学习路径" })).toBeVisible();
-  await expect(page.getByText("先用1–4做基线观察")).toBeVisible();
+  await expect(page.getByText("当前以1–4做基线观察")).toBeVisible();
   await expect(page.locator("li").filter({ hasText: "16、17、18遮盖数字侦探作为兴趣挑战" }).first()).toBeVisible();
 
   const currentLevel = page.locator("details").filter({ hasText: "启蒙进阶｜1–5数量关系" });

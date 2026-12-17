@@ -87,8 +87,8 @@ export default function KeaiCurriculumPage() {
         </section>
 
         <section className={styles.notice}>
-          <strong>课程地图 V1.1 · 当前生产范围：启蒙至小学一年级</strong>
-          <p>本期只制作数学启蒙、幼小衔接和小学一年级内容，二年级及以上暂不纳入生产。年龄阶段仅供参考；可爱的实际起点以1–4数量基线观察为准，按跨日期、跨材料的掌握证据升级，不按年龄或日历赶进度。</p>
+          <strong>课程地图 V1.2 · 当前生产范围：启蒙至小学一年级</strong>
+          <p>本期只制作数学启蒙、幼小衔接和小学一年级内容，二年级及以上暂不纳入生产。年龄阶段仅供参考；可爱的实际起点以1–4数量基线观察为准，按跨日期、跨材料、跨排列和隔日保持证据升级，不按年龄、速度或题目数量赶进度。</p>
         </section>
 
         <section className={styles.section}>
@@ -163,10 +163,10 @@ export default function KeaiCurriculumPage() {
               </article>
             ))}
           </div>
-          <p className={styles.footerNote}>兴趣入口：{pilot.profile.interests.join("；")}。倒数暂不作为日常主任务；先稳固一一对应、总量理解和任意起点顺数。iPad互动提供声音、动画和触屏反馈，但保留真实物品操作与阿姨陪伴。</p>
+          <p className={styles.footerNote}>兴趣入口：{pilot.profile.interests.join("；")} 倒数暂不作为日常主任务；先稳固一一对应、总量理解和任意起点顺数。五格阵加入遮挡推理；进阶前还要通过第2或第3天换材料、换排列的延迟复测。iPad互动提供声音、动画和触屏反馈，但保留真实物品操作与阿姨陪伴。</p>
         </section>
 
-        <footer className={styles.footer}>SOC THINK · KEAI PERSONALIZED MATHEMATICS · V1.1.0</footer>
+        <footer className={styles.footer}>SOC THINK · KEAI PERSONALIZED MATHEMATICS · V1.2.0</footer>
       </div>
     </div>
   );
