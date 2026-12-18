@@ -12,7 +12,7 @@ use chrono_tz::Asia::Shanghai;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{BTreeMap, HashMap, HashSet, VecDeque},
     env,
     fs::{self, File, OpenOptions},
     io::{BufRead, BufReader, Read, Seek, SeekFrom, Write},
@@ -821,6 +821,8 @@ impl KeaiStore {
             "summary": role_summary,
             "dailyPlan": plan,
             "recent": recent_for_role,
+            "lessonGameStats": lesson_game_stats(&events, role),
+            "activityGameStats": if role == KeaiRole::Caregiver { Value::Null } else { activity_game_stats(&events, role) },
         });
         match role {
             KeaiRole::Caregiver => {}
@@ -850,6 +852,167 @@ impl KeaiStore {
         }
         Ok(result)
     }
+}
+
+// Aggregate retained event history, not the role's truncated recent evidence list.
+fn lesson_phase(session: &str) -> Option<(&str, &str)> {
+    let mut segments = session.splitn(3, '-');
+    let lesson = segments.next()?.strip_prefix("kl")?;
+    let phase = segments.next()?;
+    let suffix = segments.next()?;
+    if lesson.len() != 2
+        || !lesson.bytes().all(|b| b.is_ascii_digit())
+        || lesson == "00"
+        || !matches!(phase, "a" | "b" | "h")
+        || suffix.is_empty()
+    {
+        return None;
+    }
+    Some((lesson, phase))
+}
+
+fn activity_stats(rows: &[&KeaiEvent], role: KeaiRole) -> Value {
+    let rounds = rows.len();
+    let skipped = rows.iter().filter(|e| e.skipped).count();
+    let valid = rounds - skipped;
+    let independent = rows
+        .iter()
+        .filter(|e| !e.skipped && e.correct && e.independent)
+        .count();
+    let assisted = rows
+        .iter()
+        .filter(|e| !e.skipped && e.correct && !e.independent)
+        .count();
+    let unsuccessful = valid - independent - assisted;
+    let days = rows
+        .iter()
+        .map(|e| date_key(e.created_at))
+        .collect::<HashSet<_>>();
+    let sessions = rows.iter().map(|e| &e.session_id).collect::<HashSet<_>>();
+    let today = date_key(now_ms());
+    let mut value = json!({
+        "rounds": rounds, "validRounds": valid, "skipped": skipped,
+        "sessions": sessions.len(), "practiceDays": days.len(),
+        "todayRounds": rows.iter().filter(|e| date_key(e.created_at) == today).count(),
+        "lastPlayedAt": rows.iter().map(|e| e.created_at).max(),
+    });
+    if role != KeaiRole::Caregiver {
+        value["independent"] = json!(independent);
+        value["assisted"] = json!(assisted);
+        value["unsuccessful"] = json!(unsuccessful);
+        value["independentRate"] = if valid == 0 {
+            Value::Null
+        } else {
+            json!(independent as f64 / valid as f64)
+        };
+        value["accuracy"] = if valid == 0 {
+            Value::Null
+        } else {
+            json!((independent + assisted) as f64 / valid as f64)
+        };
+    }
+    if role == KeaiRole::Teacher {
+        let mut durations: Vec<i64> = rows
+            .iter()
+            .filter(|e| !e.skipped && e.duration_ms > 0)
+            .map(|e| e.duration_ms)
+            .collect();
+        durations.sort_unstable();
+        let median = if durations.is_empty() {
+            None
+        } else {
+            Some((durations[(durations.len() - 1) / 2] + durations[durations.len() / 2]) / 2)
+        };
+        let mut errors = BTreeMap::new();
+        let mut hints = BTreeMap::new();
+        let mut expected = BTreeMap::new();
+        let mut daily = BTreeMap::<String, [usize; 4]>::new();
+        for e in rows.iter().filter(|e| !e.skipped) {
+            if let Some(kind) = &e.error_type {
+                *errors.entry(kind.as_str()).or_insert(0usize) += 1;
+            }
+            *hints.entry(e.hint_level).or_insert(0usize) += 1;
+            let target = expected.entry(e.expected).or_insert([0usize; 3]);
+            target[0] += 1;
+            target[1] += usize::from(e.correct && e.independent);
+            target[2] += usize::from(e.correct);
+            let day = daily.entry(date_key(e.created_at)).or_default();
+            day[0] += 1;
+            day[1] += usize::from(e.correct && e.independent);
+            day[2] += usize::from(e.correct && !e.independent);
+            day[3] += usize::from(!e.correct);
+        }
+        value["medianDurationMs"] = json!(median);
+        value["timedRounds"] = json!(durations.len());
+        value["totalAttempts"] = json!(
+            rows.iter()
+                .filter(|e| !e.skipped)
+                .map(|e| i64::from(e.attempts))
+                .sum::<i64>()
+        );
+        value["retryRounds"] = json!(rows.iter().filter(|e| !e.skipped && e.attempts > 1).count());
+        value["hintRounds"] = json!(
+            rows.iter()
+                .filter(|e| !e.skipped && e.hint_level > 0)
+                .count()
+        );
+        value["errors"] = json!(
+            errors
+                .into_iter()
+                .map(|(id, count)| json!({"id":id,"label":error_label(id),"count":count}))
+                .collect::<Vec<_>>()
+        );
+        value["hints"] = json!(
+            hints
+                .into_iter()
+                .map(|(level, count)| json!({"level":level,"count":count}))
+                .collect::<Vec<_>>()
+        );
+        value["targets"] = json!(expected.into_iter().map(|(target,counts)| json!({"target":target,"rounds":counts[0],"independent":counts[1],"correct":counts[2]})).collect::<Vec<_>>());
+        value["daily"] = json!(daily.into_iter().rev().take(14).map(|(date,counts)| json!({"date":date,"rounds":counts[0],"independent":counts[1],"assisted":counts[2],"unsuccessful":counts[3]})).collect::<Vec<_>>());
+    }
+    value
+}
+
+fn lesson_game_stats(events: &[KeaiEvent], role: KeaiRole) -> Value {
+    let mut groups = BTreeMap::<(&str, &str, &str), Vec<&KeaiEvent>>::new();
+    for e in events {
+        if let Some((lesson, phase)) = lesson_phase(&e.session_id) {
+            groups
+                .entry((lesson, phase, &e.game_id))
+                .or_default()
+                .push(e);
+        }
+    }
+    json!(
+        groups
+            .into_iter()
+            .map(|((lesson, phase, game), rows)| {
+                let mut stats = activity_stats(&rows, role);
+                stats["lessonId"] = json!(lesson);
+                stats["phase"] = json!(phase);
+                stats["gameId"] = json!(game);
+                stats
+            })
+            .collect::<Vec<_>>()
+    )
+}
+
+fn activity_game_stats(events: &[KeaiEvent], role: KeaiRole) -> Value {
+    let mut groups = BTreeMap::<&str, Vec<&KeaiEvent>>::new();
+    for e in events {
+        groups.entry(&e.game_id).or_default().push(e);
+    }
+    json!(
+        groups
+            .into_iter()
+            .map(|(game, rows)| {
+                let mut stats = activity_stats(&rows, role);
+                stats["gameId"] = json!(game);
+                stats
+            })
+            .collect::<Vec<_>>()
+    )
 }
 
 fn local_date(timestamp_ms: i64) -> NaiveDate {
@@ -2382,6 +2545,59 @@ mod tests {
         store.save_config(config).unwrap();
         assert_eq!(store.read_config().range_limit, "5");
         assert_eq!(store.read_config().path_direction, "forward");
+    }
+
+    #[test]
+    fn lesson_analytics_keeps_full_history_and_role_boundaries() {
+        let mut events = Vec::new();
+        for index in 0..40 {
+            let mut e = fixture_event("one_to_one", 3, None, true, index % 3);
+            e.session_id = format!("kl01-a-session-{}", index / 4);
+            if index == 0 {
+                e.skipped = true;
+                e.correct = false;
+                e.independent = false;
+            }
+            if index == 1 {
+                e.independent = false;
+                e.assisted = true;
+                e.attempts = 2;
+                e.hint_level = 1;
+            }
+            if index == 2 {
+                e.correct = false;
+                e.independent = false;
+                e.error_type = Some("undercount".into());
+            }
+            events.push(e);
+        }
+        let mut home = fixture_event("one_to_one", 3, None, true, 0);
+        home.session_id = "kl01-h-session-home".into();
+        events.push(home);
+        events.push(fixture_event("one_to_one", 3, None, true, 0));
+        assert_eq!(lesson_phase("kl01-a-"), None);
+        assert_eq!(lesson_phase("klxx-a-session"), None);
+        let teacher = lesson_game_stats(&events, KeaiRole::Teacher);
+        assert_eq!(teacher[0]["rounds"], 40);
+        assert_eq!(teacher[0]["validRounds"], 39);
+        assert_eq!(teacher[0]["skipped"], 1);
+        assert_eq!(teacher[0]["independent"], 37);
+        assert_eq!(teacher[0]["assisted"], 1);
+        assert_eq!(teacher[0]["unsuccessful"], 1);
+        assert_eq!(teacher[0]["hintRounds"], 1);
+        assert_eq!(teacher[0]["medianDurationMs"], 1200);
+        assert_eq!(teacher[0]["errors"][0]["id"], "undercount");
+        assert_eq!(teacher[1]["phase"], "h");
+        assert_eq!(
+            activity_game_stats(&events, KeaiRole::Teacher)[0]["rounds"],
+            42
+        );
+        let parent = lesson_game_stats(&events, KeaiRole::Parent);
+        assert_eq!(parent[0]["independent"], 37);
+        assert!(parent[0].get("errors").is_none());
+        let caregiver = lesson_game_stats(&events, KeaiRole::Caregiver);
+        assert_eq!(caregiver[0]["rounds"], 40);
+        assert!(caregiver[0].get("independent").is_none());
     }
 
     #[test]

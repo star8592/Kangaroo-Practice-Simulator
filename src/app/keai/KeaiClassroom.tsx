@@ -23,7 +23,7 @@ export default function KeaiClassroom({lesson,onGame,onBack,completedGames}:{les
         </div>
       </article>
     })}
-    <section className={styles.observation}><h2>老师观察与复测</h2><p>{lesson.observe}</p><p>游戏明细进入现有成长中心；实物活动标记仅在本次课堂页面显示，不作为能力分数或云端记录。</p><a href="/keai/dashboard">查看成长中心</a></section>
+    <section className={styles.observation}><h2>老师观察与复测</h2><p>{lesson.observe}</p><p>游戏明细进入现有成长中心；实物活动标记仅在本次课堂页面显示，不作为能力分数或云端记录。</p><a href="/keai/dashboard#lesson-statistics">查看每课与游戏统计</a></section>
     <section className={styles.homework} id="homework"><h2>课后 · 阿姨陪练</h2><p>三个生活小游戏，每次约3–5分钟，孩子累了随时结束。第2或第3天换材料复测。</p>
       {lesson.homework.map((text,index)=><label className={styles.homeItem} key={index}><input type="checkbox" checked={homeMarked.includes(index)} onChange={()=>setHomeMarked(old=>old.includes(index)?old.filter(i=>i!==index):[...old,index])}/><span>{text}</span></label>)}
       <h3>iPad巩固 · {lesson.homeGame.title}</h3><p>{lesson.homeGame.goal}（3个回合，可重复，不要求连续做）</p><button className={styles.play} onClick={()=>onGame(lesson.homeGame,"h")}>开始课后游戏</button>

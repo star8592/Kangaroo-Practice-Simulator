@@ -536,4 +536,16 @@ test("45-minute lesson contains teaching, two games, homework and tracked return
   const data=await response.json();
   const rows=data.evidence.filter((item:{sessionId?:string})=>item.sessionId?.startsWith("kl01-a-"));
   expect(rows.length).toBeGreaterThanOrEqual(3);
+  const stats=data.lessonGameStats.find((item:{lessonId:string;phase:string;gameId:string})=>item.lessonId==="01"&&item.phase==="a"&&item.gameId==="count");
+  expect(stats.rounds).toBeGreaterThanOrEqual(3);
+  expect(stats.independent).toBeGreaterThanOrEqual(3);
+  expect(stats.validRounds).toBeGreaterThanOrEqual(3);
+  expect(stats.targets.length).toBeGreaterThan(0);
+  const caregiver=await (await page.request.get("/api/keai/dashboard?role=caregiver")).json();
+  expect(caregiver.lessonGameStats.find((item:{lessonId:string;phase:string})=>item.lessonId==="01"&&item.phase==="a").errors).toBeUndefined();
+  await page.goto("/keai/dashboard");
+  await expect(page.getByRole("heading",{name:"每课 · 每个游戏的学习统计"})).toBeVisible();
+  const report=page.locator("article").filter({has:page.getByRole("heading",{name:"课堂游戏一 · 苹果森林巡查"})});
+  await expect(report).toContainText("独立率");
+  await expect(report).toContainText("练习回合");
 });
