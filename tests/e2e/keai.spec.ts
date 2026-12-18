@@ -549,3 +549,23 @@ test("45-minute lesson contains teaching, two games, homework and tracked return
   await expect(report).toContainText("独立率");
   await expect(report).toContainText("练习回合");
 });
+
+test("original playground composition survives classroom expansion", async ({page})=>{
+  await page.goto("/keai");
+  const hero=page.getByRole("heading",{name:/今天，去数字世界/});
+  const daily=page.getByRole("heading",{name:"今天的三个小任务"});
+  const free=page.getByRole("heading",{name:"还想玩点什么？"});
+  const lessons=page.getByRole("heading",{name:"一课一课去探险"});
+  for(const heading of [hero,daily,free,lessons]) await expect(heading).toBeVisible();
+  const boxes=await Promise.all([hero,daily,free,lessons].map(h=>h.boundingBox()));
+  expect(boxes.every((b,i)=>b&&(!i||b.y>boxes[i-1]!.y))).toBeTruthy();
+  await expect(page.getByRole("button",{name:/开始今天的探险/})).toHaveCount(1);
+  await expect(page.getByRole("button",{name:"开始完整课堂"})).toHaveCount(0);
+  await page.getByRole("button",{name:/第 1 课 · 45 分钟.*苹果森林/}).click();
+  await expect(page.getByRole("heading",{name:"苹果森林 · 数量的秘密"})).toBeVisible();
+  await expect(page.locator('[class*="heroScene"]:visible')).toBeVisible();
+  await expect(page.getByRole("heading",{name:"课堂流程"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await page.getByRole("button",{name:/返回探险乐园/}).click();
+  await expect(hero).toBeVisible();
+});

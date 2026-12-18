@@ -622,6 +622,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
           }} aria-pressed={soundEnabled}>
             {soundEnabled ? "🔊 声音开" : "🔇 声音关"}
           </button>
+          {screen === "home" && <button className={styles.adultLink + " " + classroomStyles.courseNav} onClick={()=>document.getElementById("lessons")?.scrollIntoView({behavior:"smooth",block:"start"})}>课程课堂 ↓</button>}
           <button className={styles.adultLink} onClick={() => { window.location.href = "/keai/dashboard"; }}>大人入口 ↗</button>
           <button className={styles.fullscreenButton} onClick={fullscreen} aria-label="全屏">⛶</button>
         </div>
@@ -634,11 +635,10 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
               <span className={styles.eyebrow}>HELLO, LITTLE EXPLORER</span>
               <h1>今天，去数字世界<br /><em>探险吧！</em></h1>
               <p>点一点、找一找、听一听。<br />每一次发现，都是数学的小进步。</p>
-              <button className={styles.startButton} onClick={() => selectLesson(LESSONS[0].id)}>
-                开始完整课堂 <span>→</span>
+              <button className={styles.startButton} onClick={() => beginTask(plan.tasks[0] || DEFAULT_PLAN.tasks[0])}>
+                开始今天的探险 <span>→</span>
               </button>
-              <button className={classroomStyles.dailyButton} onClick={()=>beginTask(plan.tasks[0] || DEFAULT_PLAN.tasks[0])}>开始今天的探险 · 短时陪练</button>
-              <div className={styles.heroNote}><span>✦</span> 慢慢来，每一步都算数</div>
+              <div className={styles.heroNote}><span>✦</span> 慢慢来，每一步都算数 <a href="#lessons" className={classroomStyles.mobileCourse}>课程课堂 ↓</a></div>
             </div>
             <div className={styles.heroScene} aria-hidden="true">
               <div className={styles.cloud + " " + styles.cloudA} />
@@ -659,10 +659,6 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
             </div>
           </section>
 
-          <section className={styles.dailySection}>
-            <div className={styles.sectionHeading}><div><h2>一课一课去探险</h2><p>45分钟老师课堂 · 实物、互动游戏、数字认知和课后陪练</p></div><a href="/keai/curriculum">课程目录</a></div>
-            <div className={classroomStyles.lessonGrid}>{LESSONS.map((lesson)=><button key={lesson.id} className={classroomStyles.lessonButton} onClick={()=>selectLesson(lesson.id)}><span>{lesson.icon}</span><span><small>第 {Number(lesson.id)} 课 · 45 分钟</small><strong>{lesson.title}</strong><small>{lesson.objective}</small></span></button>)}</div>
-          </section>
           <section className={styles.dailySection}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.eyebrow}>A LITTLE PLAN FOR TODAY</span><h2>今天的三个小任务</h2></div>
@@ -703,6 +699,13 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
                 </button>
               ))}
             </div>
+          </section>
+          <section className={styles.gameSection} id="lessons">
+            <div className={styles.sectionHeading}>
+              <div><h2>一课一课去探险</h2><p className={classroomStyles.sectionIntro}>45分钟老师课堂 · 实物探索、数字游戏与家庭陪练</p></div>
+              <a className={classroomStyles.directoryLink} href="/keai/curriculum">全部课程目录 ↗</a>
+            </div>
+            <div className={classroomStyles.lessonGrid}>{LESSONS.map((lesson,index)=><button key={lesson.id} className={classroomStyles.lessonButton} onClick={()=>selectLesson(lesson.id)}><span className={classroomStyles.lessonBadge} data-tone={index%4}>{lesson.icon}</span><span className={classroomStyles.lessonText}><small>第 {Number(lesson.id)} 课 · 45 分钟</small><strong>{lesson.title}</strong><small>{lesson.objective}</small></span><span className={styles.gameArrow}>↗</span></button>)}</div>
           </section>
           <footer className={styles.homeFooter}>Little Number Lab · 和数字做朋友</footer>
         </section>

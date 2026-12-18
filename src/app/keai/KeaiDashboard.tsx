@@ -309,10 +309,10 @@ export default function KeaiDashboard() {
               <h1>可爱的数学成长档案</h1>
               <p>{ROLE_HINT[role]}</p>
             </div>
-            <div className={styles.rolePill}>{ROLE_LABEL[role]}</div>
+            <div className={styles.dashboardHeroActions}><span className={styles.rolePill}>{ROLE_LABEL[role]}</span><a className={styles.statsShortcut} href="#lesson-statistics">每课游戏统计 ↓</a></div>
           </section>
 
-          <KeaiLessonStats rows={data.lessonGameStats || []} allGames={data.activityGameStats || []} role={role} />
+
 
           {role === "caregiver" && (
             <>
@@ -523,6 +523,7 @@ export default function KeaiDashboard() {
               </section>
             </>
           )}
+          <KeaiLessonStats rows={data.lessonGameStats || []} allGames={data.activityGameStats || []} role={role} />
           <footer className={styles.footer}>K-A01 · Little Number Lab · 学习数据只用于可爱的教学观察与课程调整</footer>
         </section>
       )}
