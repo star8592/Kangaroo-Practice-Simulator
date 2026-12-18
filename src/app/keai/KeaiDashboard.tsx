@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import styles from "./dashboard.module.css";
+import { LESSONS, lessonSessionLabel } from "./lesson-content";
 
 type Role = "caregiver" | "parent" | "teacher";
 type Skill = {
@@ -311,6 +312,10 @@ export default function KeaiDashboard() {
           {role === "caregiver" && (
             <>
               <section className={styles.section}>
+                <div className={styles.sectionTitle}><div><h2>每课家庭陪练</h2><p>选择老师本次实际讲过的课程，而不是按年龄自动往后练。</p></div></div>
+                <div className={styles.taskGrid}>{LESSONS.map(lesson=><article key={lesson.id} className={styles.taskCard}><h3>{lesson.icon} 第{Number(lesson.id)}课 · {lesson.title}</h3><p>{lesson.homework[0]}</p><a href={"/keai?lesson="+lesson.id+"&view=homework"}>查看本课全部作业与游戏</a></article>)}</div>
+              </section>
+              <section className={styles.section}>
                 <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>TODAY'S LITTLE PLAN</span><h2>今天的陪练任务</h2></div><span className={styles.stage}>{data.dailyPlan.stage}</span></div>
                 <div className={styles.taskGrid}>
                   {tasks.map((task) => (
@@ -480,7 +485,7 @@ export default function KeaiDashboard() {
                     <thead><tr><th>时间</th><th>复测阶段</th><th>能力任务</th><th>新材料 / 新排列</th><th>结果</th><th>尝试</th><th>提示</th></tr></thead>
                     <tbody>
                       {(data.retentionEvidence || []).map((item) => <tr key={item.id}>
-                        <td>{timeLabel(item.createdAt)}</td><td>第{item.reviewDayOffset ?? "—"}天复测<small>实际间隔 {item.actualDelayDays ?? "—"} 天</small></td><td>{item.gameTitle}<small>{item.skillLabel}</small></td>
+                        <td>{timeLabel(item.createdAt)}</td><td>第{item.reviewDayOffset ?? "—"}天复测<small>实际间隔 {item.actualDelayDays ?? "—"} 天</small></td><td>{item.gameTitle}<small>{item.skillLabel}</small>{lessonSessionLabel(item.sessionId)&&<small>{lessonSessionLabel(item.sessionId)}</small>}</td>
                         <td>{materialLabel(item.materialId)} / {arrangementLabel(item.arrangement)}</td>
                         <td>{item.skipped ? "跳过" : item.independent ? "独立保持" : item.assisted ? "提示后完成" : "未保持"}</td>
                         <td>{item.attempts ?? "—"}</td><td>{item.hintLevel ?? "—"}</td>

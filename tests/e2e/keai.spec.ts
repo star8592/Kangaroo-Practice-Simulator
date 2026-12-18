@@ -508,3 +508,32 @@ test("Keai personalized curriculum map is limited to early years through Grade 1
   );
   expect(horizontalOverflow).toBeLessThanOrEqual(1);
 });
+
+test("45-minute lesson contains teaching, two games, homework and tracked return flow", async ({page})=>{
+  await grantKeaiAccess(page,"all");
+  await page.goto("/keai?lesson=01");
+  await expect(page.getByRole("heading",{name:"苹果森林 · 数量的秘密"})).toBeVisible();
+  await expect(page.getByText("第 1 课 · 45 分钟课堂")).toBeVisible();
+  await expect(page.getByRole("heading",{name:"实物教学"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"课后 · 阿姨陪练"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"开始这个游戏"})).toHaveCount(2);
+  await page.getByRole("button",{name:"标记本次完成"}).first().click();
+  await page.getByRole("button",{name:"开始这个游戏"}).first().click();
+  for(let i=0;i<3;i++){
+    const apples=page.locator('button[aria-label^="点第"]');
+    const amount=await apples.count();
+    expect(amount).toBeGreaterThanOrEqual(1);
+    for(let j=0;j<amount;j++) await apples.nth(j).click();
+    await page.locator('[class*="answerChoices"] button').filter({hasText:new RegExp("^"+amount+"$")}).click();
+    await expect(page.getByText("学习记录已保存")).toBeVisible();
+    await page.getByRole("button",{name:i===2?"完成今天的小冒险":/再来一个小挑战/}).click();
+  }
+  await page.getByRole("button",{name:/返回本课，继续课堂/}).click();
+  await expect(page.getByText("本次已走过游戏组（含跳过）")).toBeVisible();
+  await expect(page.getByRole("button",{name:"✓ 本次已走过"})).toBeVisible();
+  const response=await page.request.get("/api/keai/dashboard?role=teacher");
+  expect(response.ok()).toBeTruthy();
+  const data=await response.json();
+  const rows=data.evidence.filter((item:{sessionId?:string})=>item.sessionId?.startsWith("kl01-a-"));
+  expect(rows.length).toBeGreaterThanOrEqual(3);
+});
