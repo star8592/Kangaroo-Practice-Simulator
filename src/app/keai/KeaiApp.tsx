@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./keai.module.css";
+import classroomStyles from "./classroom.module.css";
+import KeaiClassroom from "./KeaiClassroom";
+import { LESSONS, type LessonGame } from "./lesson-content";
 
 type GameId = "count" | "collect" | "path" | "detect" | "frames" | "rhythm";
 type MaterialId = "apple" | "duck" | "flower" | "star" | "strawberry" | "orange" | "banana" | "pear" | "grape" | "toy" | "block" | "shell";
@@ -167,8 +170,8 @@ function makeRound(task: PlanTask, roundIndex: number, seed: string): Round {
       const pathSteps = [start - 1];
       return { expected: pathSteps[pathSteps.length - 1], rangeMax, objects: 0, start, direction: dir, pathSteps, ...review };
     }
-    const start = rangeMax >= 4 ? randomInt(2, Math.max(2, rangeMax - 2)) : 1;
-    const stepCount = Math.min(2, Math.max(1, rangeMax - start));
+    const start = rangeMax >= 4 ? randomInt(2, Math.max(2, rangeMax - 2)) : task.id.startsWith("kl") ? (roundIndex % 2 === 0 ? 2 : 1) : 1;
+    const stepCount = task.id.startsWith("kl") ? 1 : Math.min(2, Math.max(1, rangeMax - start));
     const pathSteps = Array.from({ length: stepCount }, (_, index) => start + index + 1);
     return { expected: pathSteps[pathSteps.length - 1], rangeMax, objects: 0, start, direction: dir, pathSteps, ...review };
   }
@@ -254,9 +257,12 @@ async function flushQueuedEvents() {
   } catch {}
 }
 
-export default function KeaiApp() {
+export default function KeaiApp({initialLessonId=null,initialHomework=false}:{initialLessonId?:string|null;initialHomework?:boolean}) {
   const [plan, setPlan] = useState<Plan>(DEFAULT_PLAN);
-  const [screen, setScreen] = useState<"home" | "play" | "finish">("home");
+  const [screen, setScreen] = useState<"home" | "classroom" | "play" | "finish">(initialLessonId ? "classroom" : "home");
+  const [lessonId, setLessonId] = useState<string | null>(initialLessonId);
+  const [lessonPhase, setLessonPhase] = useState<"a" | "b" | "h" | null>(null);
+  const [completedGames, setCompletedGames] = useState<string[]>([]);
   const [gameId, setGameId] = useState<GameId>("count");
   const [task, setTask] = useState<PlanTask>(DEFAULT_PLAN.tasks[0]);
   const [round, setRound] = useState<Round | null>(null);
@@ -282,6 +288,7 @@ export default function KeaiApp() {
 
   useEffect(() => {
     let active = true;
+    if (initialHomework) window.setTimeout(()=>document.getElementById("homework")?.scrollIntoView(),200);
     fetch("/api/keai/plan", { cache: "no-store" })
       .then((response) => response.ok ? response.json() as Promise<Plan> : null)
       .then((value) => { if (active && value?.tasks?.length) setPlan(value); })
@@ -298,7 +305,7 @@ export default function KeaiApp() {
       active = false;
       window.removeEventListener("online", onOnline);
     };
-  }, []);
+  }, [initialHomework]);
 
   useEffect(() => () => {
     timerRefs.current.forEach((timer) => window.clearTimeout(timer));
@@ -333,8 +340,12 @@ export default function KeaiApp() {
   function speak(text: string) {
     if (!soundEnabled || typeof window === "undefined") return;
     const url = VOICE_CLIPS[text];
-    if (!url) return;
+    if (!url) {
+      if ("speechSynthesis" in window) { try { voiceAudioRef.current?.pause(); window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang="zh-CN"; utterance.rate=0.85; window.speechSynthesis.speak(utterance); } catch {} }
+      return;
+    }
     try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       const current = voiceAudioRef.current;
       if (current) {
         current.pause();
@@ -364,9 +375,11 @@ export default function KeaiApp() {
     setStartedAt(clockNow());
   }
 
-  function beginTask(nextTask: PlanTask) {
+  function beginTask(nextTask: PlanTask, lessonContext?: { id: string; phase: "a" | "b" | "h" }) {
     tone(660, 0.12);
-    const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "keai-" + clockNow();
+    const nonce = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "keai-" + Math.round(clockNow());
+    const id = lessonContext ? "kl" + lessonContext.id + "-" + lessonContext.phase + "-" + nonce : nonce;
+    setLessonPhase(lessonContext?.phase || null);
     setSessionId(id);
     setTask(nextTask);
     setGameId(nextTask.gameId);
@@ -538,6 +551,7 @@ export default function KeaiApp() {
 
   function nextRound() {
     if (roundIndex >= 3) {
+      if (lessonPhase) setCompletedGames(previous => [...new Set([...previous, lessonPhase])]);
       setScreen("finish");
       tone(740, 0.2);
       speak("今天的探险完成啦！");
@@ -551,11 +565,24 @@ export default function KeaiApp() {
     timerRefs.current = [];
     voiceAudioRef.current?.pause();
     if (voiceAudioRef.current) voiceAudioRef.current.currentTime = 0;
-    setScreen("home");
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setScreen(lessonPhase && lessonId ? "classroom" : "home");
+    if (lessonPhase && lessonId) window.setTimeout(()=>document.getElementById(lessonPhase==="h"?"homework":lessonPhase==="a"?"phase-2":"phase-4")?.scrollIntoView({block:"start"}),50);
     setRound(null);
     setRhythmPlaying(false);
   }
 
+  function selectLesson(id: string) {
+    setLessonId(id); setLessonPhase(null); setCompletedGames([]); setScreen("classroom"); window.scrollTo(0,0);
+    window.history.replaceState(null,"", "/keai?lesson="+id);
+  }
+  function startLessonGame(g: LessonGame, phase: "a"|"b"|"h") {
+    if (!lessonId) return;
+    window.scrollTo(0,0);
+    beginTask({...g,id:"kl"+lessonId+"-"+phase,durationMinutes:phase==="h"?3:8,caregiverTip:GAME_TIPS[g.gameId]}, {id:lessonId,phase});
+  }
+  function exitClassroom(){setLessonId(null);setLessonPhase(null);setScreen("home");window.history.replaceState(null,"","/keai");}
+  const activeLesson = LESSONS.find(item=>item.id===lessonId);
   function fullscreen() {
     const element = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
     if (element.requestFullscreen) void element.requestFullscreen().catch(() => undefined);
@@ -587,6 +614,7 @@ export default function KeaiApp() {
         <div className={styles.topActions}>
           <button className={styles.soundButton} onClick={() => {
             if (soundEnabled) {
+              if ("speechSynthesis" in window) window.speechSynthesis.cancel();
               voiceAudioRef.current?.pause();
               if (voiceAudioRef.current) voiceAudioRef.current.currentTime = 0;
             }
@@ -606,8 +634,8 @@ export default function KeaiApp() {
               <span className={styles.eyebrow}>HELLO, LITTLE EXPLORER</span>
               <h1>今天，去数字世界<br /><em>探险吧！</em></h1>
               <p>点一点、找一找、听一听。<br />每一次发现，都是数学的小进步。</p>
-              <button className={styles.startButton} onClick={() => beginTask(plan.tasks[0] || DEFAULT_PLAN.tasks[0])}>
-                开始今天的探险 <span>→</span>
+              <button className={styles.startButton} onClick={() => selectLesson(LESSONS[0].id)}>
+                开始完整课堂 <span>→</span>
               </button>
               <div className={styles.heroNote}><span>✦</span> 慢慢来，每一步都算数</div>
             </div>
@@ -630,6 +658,10 @@ export default function KeaiApp() {
             </div>
           </section>
 
+          <section className={styles.dailySection}>
+            <div className={styles.sectionHeading}><div><h2>一课一课去探险</h2><p>45分钟老师课堂 · 实物、互动游戏、数字认知和课后陪练</p></div><a href="/keai/curriculum">课程目录</a></div>
+            <div className={classroomStyles.lessonGrid}>{LESSONS.map((lesson)=><button key={lesson.id} className={classroomStyles.lessonButton} onClick={()=>selectLesson(lesson.id)}><span>{lesson.icon}</span><span><small>第 {Number(lesson.id)} 课 · 45 分钟</small><strong>{lesson.title}</strong><small>{lesson.objective}</small></span></button>)}</div>
+          </section>
           <section className={styles.dailySection}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.eyebrow}>A LITTLE PLAN FOR TODAY</span><h2>今天的三个小任务</h2></div>
@@ -675,10 +707,12 @@ export default function KeaiApp() {
         </section>
       )}
 
+      {activeLesson && <div hidden={screen !== "classroom"}><KeaiClassroom key={activeLesson.id} lesson={activeLesson} onBack={exitClassroom} onGame={startLessonGame} completedGames={completedGames}/></div>}
+
       {screen === "play" && round && (
         <section className={styles.playArea}>
           <div className={styles.playTop}>
-            <button className={styles.backButton} onClick={goHome}>← 回到乐园</button>
+            <button className={styles.backButton} onClick={goHome}>{lessonPhase ? "← 返回本课" : "← 回到乐园"}</button>
             <div className={styles.progressWrap}>
               <span>小冒险 {roundIndex} / 3</span>
               <div className={styles.progressTrack}><i style={{ width: ((roundIndex - 1) / 3 * 100) + "%" }} /></div>
@@ -851,7 +885,7 @@ export default function KeaiApp() {
                     <div className={styles.drum} data-playing={rhythmPlaying}>{rhythmPlaying ? "🥁" : "🎵"}</div>
                     <div className={styles.beatDots}>{Array.from({ length: Math.max(5, round.expected) }, (_, index) => <i key={index} className={index < beat ? styles.beatOn : ""} />)}</div>
                     {stage === "action" && <button className={styles.listenButton} onClick={playRhythm} disabled={rhythmPlaying}>{rhythmPlaying ? "正在演奏……" : "▶ 听鼓声"}</button>}
-                    {stage === "answer" && <div className={styles.answerChoices}>{answerChoices(round.expected, 5).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}</div>}
+                    {stage === "answer" && <div className={styles.answerChoices}>{answerChoices(round.expected, lessonPhase ? round.rangeMax : 5).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}</div>}
                   </div>
                 )}
 
@@ -875,7 +909,7 @@ export default function KeaiApp() {
             <h1>今天的探险完成啦！</h1>
             <p>你认真观察、动手尝试，还发现了新的数字秘密。</p>
             <div className={styles.finishStars}>⭐ ⭐ ⭐</div>
-            <button className={styles.startButton} onClick={goHome}>回到数字乐园 →</button>
+            <button className={styles.startButton} onClick={goHome}>{lessonPhase ? "返回本课，继续课堂 →" : "回到数字乐园 →"}</button>
             <small>想继续玩的时候，我们再出发。</small>
           </div>
         </section>
