@@ -49,6 +49,6 @@ export default function KeaiLessonStats({rows,allGames,role}:{rows:GameStats[];a
     <div className={styles.analyticsMetrics}><span>全部记录 <b>{sum("rounds")}</b></span><span>已练游戏 <b>{selected.filter(s=>s?.rounds).length}/3</b></span>{role!=="caregiver"&&<span>本课独立率 <b>{pct(valid?sum("independent")/valid:null)}</b></span>}<span>跳过 <b>{sum("skipped")}</b></span></div>
     <div className={styles.analyticsGrid}>{parts.map(([phase,label,game],i)=><GameReport key={phase} title={label+" · "+game.title} goal={game.goal} stats={selected[i]} role={role}/>)}</div>
     <p className={styles.note}>统计基于当前档案中保留的已提交回合；独立与最终正确率均以非跳过回合为分母。无记录不是零分，不以一次游戏或速度判定能力。实物教学观察与生活作业尚未纳入云端统计。</p>
-    {role!=="caregiver"&&<><h2 className={styles.analyticsSubtitle}>各游戏能力累计统计</h2><p className={styles.note}>包含课堂、课后、日常陪练与自由探索的游戏记录。</p><div className={styles.analyticsGrid}>{engines.map(([id,title])=><GameReport key={id} title={title} stats={allGames.find(r=>r.gameId===id)} role={role}/>)}</div></>}
+    {role!=="caregiver"&&<details className={styles.allGamesDisclosure}><summary className={styles.analyticsSubtitle}>各游戏能力累计统计</summary><p className={styles.note}>包含课堂、课后、日常陪练与自由探索的游戏记录。</p><div className={styles.analyticsGrid}>{engines.map(([id,title])=><GameReport key={id} title={title} stats={allGames.find(r=>r.gameId===id)} role={role}/>)}</div></details>}
   </section>;
 }
