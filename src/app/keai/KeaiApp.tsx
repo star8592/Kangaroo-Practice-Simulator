@@ -637,6 +637,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
               <button className={styles.startButton} onClick={() => selectLesson(LESSONS[0].id)}>
                 开始完整课堂 <span>→</span>
               </button>
+              <button className={classroomStyles.dailyButton} onClick={()=>beginTask(plan.tasks[0] || DEFAULT_PLAN.tasks[0])}>开始今天的探险 · 短时陪练</button>
               <div className={styles.heroNote}><span>✦</span> 慢慢来，每一步都算数</div>
             </div>
             <div className={styles.heroScene} aria-hidden="true">
