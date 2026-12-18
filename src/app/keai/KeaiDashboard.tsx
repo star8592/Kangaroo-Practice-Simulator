@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "./dashboard.module.css";
 import { LESSONS, lessonSessionLabel } from "./lesson-content";
+import KeaiLessonStats, { type GameStats } from "./KeaiLessonStats";
 
 type Role = "caregiver" | "parent" | "teacher";
 type Skill = {
@@ -39,6 +40,8 @@ type Dashboard = {
   };
   dailyPlan: { stage: string; tasks: Task[]; note: string };
   recent: Recent[];
+  lessonGameStats?: GameStats[];
+  activityGameStats?: GameStats[] | null;
   skills?: Skill[];
   trend?: Array<{ date: string; rounds: number; independent: number }>;
   errors?: Array<{ id: string; label: string; count: number }>;
@@ -309,6 +312,8 @@ export default function KeaiDashboard() {
             <div className={styles.rolePill}>{ROLE_LABEL[role]}</div>
           </section>
 
+          <KeaiLessonStats rows={data.lessonGameStats || []} allGames={data.activityGameStats || []} role={role} />
+
           {role === "caregiver" && (
             <>
               <section className={styles.section}>
@@ -502,7 +507,7 @@ export default function KeaiDashboard() {
                     <thead><tr><th>时间</th><th>游戏 / 能力</th><th>目标 / 作答</th><th>数域 / 方向</th><th>材料 / 排列</th><th>结构 / 复测</th><th>步骤</th><th>结果</th><th>尝试</th><th>提示</th><th>用时</th><th title="首答耗时；之后为每次重试间隔">作答节奏</th><th>诊断</th></tr></thead>
                     <tbody>
                       {(data.evidence || []).map((item) => <tr key={item.id}>
-                        <td>{timeLabel(item.createdAt)}</td><td><strong>{item.gameTitle}</strong><small>{item.skillLabel}</small></td>
+                        <td>{timeLabel(item.createdAt)}</td><td><strong>{item.gameTitle}</strong><small>{item.skillLabel}</small>{lessonSessionLabel(item.sessionId)&&<small>{lessonSessionLabel(item.sessionId)}</small>}</td>
                         <td>{item.expected ?? "—"} / {item.answer ?? "—"}</td><td>{item.rangeMax ? "1–" + item.rangeMax : "—"}{item.direction ? " · " + (item.direction === "forward" ? "顺数" : "倒数") : ""}</td>
                         <td>{materialLabel(item.materialId)} / {arrangementLabel(item.arrangement)}</td>
                         <td>{item.frameMode === "hidden" ? "五格阵遮挡" : item.reviewDayOffset ? "第" + item.reviewDayOffset + "天复测" : "常规"}</td>
