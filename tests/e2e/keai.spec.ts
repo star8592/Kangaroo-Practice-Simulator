@@ -588,3 +588,31 @@ test("100以内 is playable and saves grouped collection evidence", async ({page
   const data=await page.evaluate(async()=>await(await fetch("/api/keai/dashboard?role=teacher")).json());
   expect(data.evidence.some((x:{gameId:string;rangeMax:number;expected:number})=>x.gameId==="collect"&&x.rangeMax===29&&x.expected===target)).toBe(true);
 });
+
+test("continuous practice keeps playing past 12 rounds and shows optional 30 minute reminder", async ({page})=>{
+  test.setTimeout(90000);
+  await grantKeaiAccess(page,"all");
+  await page.clock.install();
+  await page.goto("/keai");
+  await page.getByRole("checkbox",{name:"自适应进阶"}).uncheck();
+  await page.getByRole("button",{name:"🌱 10 以内"}).click();
+  await page.getByRole("button",{name:/数字侦探/}).click();
+  for(let i=1;i<=12;i++){
+    const seq=await page.locator('[class*="sequenceCell"]').allTextContents();
+    const hidden=seq.indexOf("?");
+    const answer=Number(seq[0])+hidden*((Number(seq.at(-1))-Number(seq[0]))/(seq.length-1));
+    await page.locator('[class*="answerChoices"] button').filter({hasText:new RegExp("^"+answer+"$")}).click();
+    await expect(page.getByText("学习记录已保存")).toBeVisible();
+    if(i<12)await page.getByRole("button",{name:/再来一个小挑战/}).click();
+  }
+  await expect(page.getByText(/第 12 题/)).toBeVisible();
+  await page.getByRole("button",{name:/再来一个小挑战/}).click();
+  await expect(page.getByText(/第 13 题/)).toBeVisible();
+  const before=await page.locator('[class*="answerChoices"] button').allTextContents();
+  await page.clock.fastForward(30*60*1000);
+  await expect(page.getByText("🌿 已经探险30分钟啦！")).toBeVisible();
+  await expect(page.getByText(/第 13 题/)).toBeVisible();
+  await page.getByRole("button",{name:"继续探险",exact:true}).click();
+  await expect(page.getByText("🌿 已经探险30分钟啦！")).toHaveCount(0);
+  expect(await page.locator('[class*="answerChoices"] button').allTextContents()).toEqual(before);
+});

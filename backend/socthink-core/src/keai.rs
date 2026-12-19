@@ -23,8 +23,8 @@ use std::{
 
 const CLIENT_HEADER: &str = "x-keai-client";
 const CLIENT_HEADER_VALUE: &str = "little-number-lab";
-const MAX_EVENTS: usize = 20_000;
-const MAX_EVENT_BYTES: u64 = 12 * 1024 * 1024;
+const MAX_EVENTS: usize = 50_000;
+const MAX_EVENT_BYTES: u64 = 48 * 1024 * 1024;
 
 fn default_sequence_length() -> i32 {
     1
@@ -51,6 +51,8 @@ impl KeaiRole {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct EventInput {
+    client_event_id: Option<String>,
+    client_retry: Option<bool>,
     session_id: Option<String>,
     game_id: String,
     expected: i32,
@@ -305,6 +307,13 @@ impl KeaiStore {
     }
 
     fn append_event(&self, input: EventInput) -> Result<Value, String> {
+        if input
+            .client_event_id
+            .as_deref()
+            .is_some_and(|id| id.len() != 32 || !id.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
+            return Err("INVALID_EVENT_ID".into());
+        }
         if !valid_game(&input.game_id) {
             return Err("INVALID_GAME".into());
         }
@@ -481,7 +490,7 @@ impl KeaiStore {
             None
         };
         let event = KeaiEvent {
-            id: random_hex_16(),
+            id: input.client_event_id.clone().unwrap_or_else(random_hex_16),
             session_id,
             game_id: input.game_id.clone(),
             skill_id: game_skill(&input.game_id).unwrap().0.into(),
@@ -516,6 +525,17 @@ impl KeaiStore {
             .write_lock
             .lock()
             .map_err(|_| "STORE_LOCK".to_string())?;
+        if input.client_retry.unwrap_or(false) && input.client_event_id.is_some() {
+            if let Some(previous) = self
+                .read_events()?
+                .into_iter()
+                .find(|row| row.id == event.id)
+            {
+                return Ok(
+                    json!({"id":previous.id,"correct":previous.correct,"independent":previous.independent}),
+                );
+            }
+        }
         let path = self.path("events.jsonl");
         let mut options = OpenOptions::new();
         options.create(true).append(true);
@@ -821,6 +841,7 @@ impl KeaiStore {
             "summary": role_summary,
             "dailyPlan": plan,
             "recent": recent_for_role,
+            "analysisWindowMaxRounds": MAX_EVENTS,
             "lessonGameStats": lesson_game_stats(&events, role),
             "activityGameStats": if role == KeaiRole::Caregiver { Value::Null } else { activity_game_stats(&events, role) },
         });
@@ -1035,6 +1056,15 @@ fn due_review_tasks(events: &[KeaiEvent], now: i64) -> Vec<PlanTask> {
             .push(event);
     }
 
+    let attempted: HashSet<(&str, i32)> = events
+        .iter()
+        .filter_map(|event| {
+            event
+                .review_of_session_id
+                .as_deref()
+                .zip(event.review_day_offset)
+        })
+        .collect();
     let mut candidates: Vec<(NaiveDate, i64, i32, PlanTask)> = Vec::new();
     for (session_id, rows) in sessions {
         if !rows.iter().any(|event| event.correct && !event.skipped)
@@ -1051,16 +1081,19 @@ fn due_review_tasks(events: &[KeaiEvent], now: i64) -> Vec<PlanTask> {
         let game_id = rows[0].game_id.as_str();
         let range_max = rows
             .iter()
+            .filter(|event| event.correct && !event.skipped)
             .map(|event| event.range_max.max(1) as u32)
             .max()
             .unwrap_or(3)
-            .min(5);
+            .min(100);
         let used_materials: HashSet<&str> = rows
             .iter()
+            .filter(|event| event.range_max as u32 == range_max && event.correct && !event.skipped)
             .filter_map(|event| event.material_id.as_deref())
             .collect();
         let used_arrangements: HashSet<&str> = rows
             .iter()
+            .filter(|event| event.range_max as u32 == range_max && event.correct && !event.skipped)
             .filter_map(|event| event.arrangement.as_deref())
             .collect();
         let material_options: &[&str] = if game_id == "count" {
@@ -1069,24 +1102,23 @@ fn due_review_tasks(events: &[KeaiEvent], now: i64) -> Vec<PlanTask> {
             &["strawberry", "apple", "orange", "banana", "pear", "grape"]
         };
         let arrangement_options: &[&str] = &["row", "cluster", "scattered", "circle", "vertical"];
-        let material_id = material_options
+        let Some(material_id) = material_options
             .iter()
             .find(|value| !used_materials.contains(**value))
-            .copied()
-            .unwrap_or(material_options[0])
-            .to_string();
-        let arrangement = arrangement_options
+            .map(|value| value.to_string())
+        else {
+            continue;
+        };
+        let Some(arrangement) = arrangement_options
             .iter()
             .find(|value| !used_arrangements.contains(**value))
-            .copied()
-            .unwrap_or(arrangement_options[0])
-            .to_string();
+            .map(|value| value.to_string())
+        else {
+            continue;
+        };
 
         for offset in [2_i32, 3_i32] {
-            let already_attempted = events.iter().any(|event| {
-                event.review_of_session_id.as_deref() == Some(session_id.as_str())
-                    && event.review_day_offset == Some(offset)
-            });
+            let already_attempted = attempted.contains(&(session_id.as_str(), offset));
             if already_attempted {
                 continue;
             }
@@ -2154,6 +2186,72 @@ mod tests {
         let tasks = due_review_tasks(&events, now_ms() + 24 * 60 * 60 * 1000);
         assert_eq!(tasks.len(), 1);
         assert_eq!(tasks[0].review_day_offset, Some(3));
+    }
+
+    #[test]
+    fn continuous_practice_retry_is_idempotent() {
+        let store = temp_store();
+        let data = json!({"sessionId":"session-continuous-01","gameId":"count",
+            "expected":100,"answer":100,"rangeMax":100,"clientEventId":"0123456789abcdef0123456789abcdef"});
+        let first: EventInput = serde_json::from_value(data.clone()).unwrap();
+        let first_receipt = store.append_event(first).unwrap();
+        let mut retry = data;
+        retry["clientRetry"] = json!(true);
+        let receipt = store
+            .append_event(serde_json::from_value(retry).unwrap())
+            .unwrap();
+        assert_eq!(receipt, first_receipt);
+        assert_eq!(store.read_events().unwrap().len(), 1);
+    }
+
+    #[test]
+    #[ignore = "capacity benchmark: executes 50,050 real isolated JSONL writes"]
+    fn capacity_benchmark_50050_learning_rounds() {
+        let root = temp_store();
+        let scope_id = "a".repeat(64);
+        let store = root.for_scope(&scope_id).unwrap();
+        let start = std::time::Instant::now();
+        for i in 0..50_050 {
+            let number = (i % 100) + 1;
+            let game = if i % 2 == 0 { "count" } else { "collect" };
+            let input: EventInput = serde_json::from_value(json!({
+                "sessionId":format!("kl01-a-capacity-{}",i/10),
+                "gameId":game,"expected":number,"answer":number,"rangeMax":100,
+                "materialId":"apple","arrangement":"row","attempts":1,"interactionCount":10
+            }))
+            .unwrap();
+            assert!(
+                store.append_event(input).unwrap()["correct"]
+                    .as_bool()
+                    .unwrap()
+            );
+        }
+        let write_time = start.elapsed();
+        let path = store.path("events.jsonl");
+        let bytes = fs::metadata(&path).unwrap().len();
+        let disk_rounds = BufReader::new(File::open(&path).unwrap()).lines().count();
+        let start = std::time::Instant::now();
+        let report = store.dashboard(KeaiRole::Teacher).unwrap();
+        let report_time = start.elapsed();
+        assert_eq!(disk_rounds, 50_050);
+        assert_eq!(report["summary"]["totalRounds"], json!(50_000));
+        assert_eq!(report["summary"]["independentRounds"], json!(50_000));
+        assert!(
+            root.for_scope(&"b".repeat(64))
+                .unwrap()
+                .read_events()
+                .unwrap()
+                .is_empty()
+        );
+        eprintln!(
+            "CAPACITY_OK disk={} analyzed={} bytes={} write_ms={} report_ms={}",
+            disk_rounds,
+            report["summary"]["totalRounds"],
+            bytes,
+            write_time.as_millis(),
+            report_time.as_millis()
+        );
+        fs::remove_dir_all(&root.inner.dir).unwrap();
     }
 
     #[test]

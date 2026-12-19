@@ -5,6 +5,8 @@ import styles from "./keai.module.css";
 import classroomStyles from "./classroom.module.css";
 import KeaiClassroom from "./KeaiClassroom";
 import { LESSONS, type LessonGame } from "./lesson-content";
+import { saveEvent, flushQueuedEvents, type RecordSync } from "./event-queue";
+import { EYE_BREAK_MS, advancePracticeClock, formatPracticeTime } from "./practice-clock";
 import { BANDS, initialProgress, advanceProgress, units, totalUnits, type Tier, type Progress } from "./difficulty";
 
 type GameId = "count" | "collect" | "path" | "detect" | "frames" | "rhythm";
@@ -33,6 +35,7 @@ type Round = {
   expected: number;
   rangeMax: number;
   objects: number;
+  options?: number[];
   units?: number[];
   start?: number;
   direction?: "backward" | "forward";
@@ -158,15 +161,15 @@ function makeRound(task: PlanTask, roundIndex: number, seed: string): Round {
   };
   if (gameId === "count") {
     const expected = randomInt(min, rangeMax);
-    const materialId = task.materialId || (roundIndex === 1 ? "apple" : pickVariant(COUNT_MATERIALS.slice(1), seed, roundIndex));
-    const arrangement = task.arrangement || pickVariant(ARRANGEMENTS, seed, roundIndex);
+    const materialId = task.materialId || (roundIndex === 1 ? "apple" : pickVariant(COUNT_MATERIALS.slice(1,-1), seed, roundIndex));
+    const arrangement = task.arrangement || pickVariant(ARRANGEMENTS.slice(0,-1), seed, roundIndex);
     const pieces = units(expected, grouped);
     return { expected, rangeMax, objects: pieces.length, units: pieces, materialId, arrangement, ...review };
   }
   if (gameId === "collect") {
     const expected = randomInt(min, rangeMax);
-    const materialId = task.materialId || (roundIndex === 1 ? "strawberry" : pickVariant(COLLECT_MATERIALS.slice(1), seed, roundIndex));
-    const arrangement = task.arrangement || pickVariant(ARRANGEMENTS, seed, roundIndex);
+    const materialId = task.materialId || (roundIndex === 1 ? "strawberry" : pickVariant(COLLECT_MATERIALS.slice(1,-1), seed, roundIndex));
+    const arrangement = task.arrangement || pickVariant(ARRANGEMENTS.slice(0,-1), seed, roundIndex);
     const pieces = grouped ? [...Array(Math.floor(rangeMax/10)).fill(10), ...Array(10).fill(1)] : units(Math.min(12, rangeMax + 2), false);
     return { expected, rangeMax, objects: pieces.length, units: pieces, materialId, arrangement, ...review };
   }
@@ -227,42 +230,6 @@ function makeRound(task: PlanTask, roundIndex: number, seed: string): Round {
   return { expected: randomInt(min, rangeMax), rangeMax, objects: 0, ...review };
 }
 
-function queueEvent(event: Record<string, unknown>) {
-  try {
-    const current = JSON.parse(localStorage.getItem("keai.pending.events") || "[]") as Record<string, unknown>[];
-    localStorage.setItem("keai.pending.events", JSON.stringify([...current.slice(-40), event]));
-  } catch {}
-}
-async function saveEvent(event: Record<string, unknown>) {
-  try {
-    const response = await fetch("/api/keai/events", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(event),
-      keepalive: true,
-    });
-    if (!response.ok) throw new Error("save failed");
-    return true;
-  } catch {
-    queueEvent(event);
-    return false;
-  }
-}
-async function flushQueuedEvents() {
-  try {
-    const events = JSON.parse(localStorage.getItem("keai.pending.events") || "[]") as Record<string, unknown>[];
-    if (!events.length) return;
-    const remaining: Record<string, unknown>[] = [];
-    for (const event of events) {
-      try {
-        const response = await fetch("/api/keai/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(event) });
-        if (!response.ok) remaining.push(event);
-      } catch { remaining.push(event); }
-    }
-    localStorage.setItem("keai.pending.events", JSON.stringify(remaining));
-  } catch {}
-}
-
 export default function KeaiApp({initialLessonId=null,initialHomework=false,learnerKey}:{initialLessonId?:string|null;initialHomework?:boolean;learnerKey:string}) {
   const [tier,setTier]=useState<Tier>(10);
   const [adaptive,setAdaptive]=useState(true);
@@ -296,7 +263,26 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [rhythmPlaying, setRhythmPlaying] = useState(false);
   const [beat, setBeat] = useState(0);
-  const [syncState, setSyncState] = useState<"ready" | "saved" | "offline">("ready");
+  const [syncState, setSyncState] = useState<"ready" | RecordSync>("ready");
+  const latestEvent=useRef(0);
+  const [practiceMs,setPracticeMs]=useState(0);
+  const [eyeReminder,setEyeReminder]=useState(false);
+  const [resting,setResting]=useState(false);
+  const practiceClock=useRef(0);
+  const practiceKey="keai.practice-clock.v1."+learnerKey;
+  useEffect(()=>{
+    const load=window.setTimeout(()=>{try{const n=Number(sessionStorage.getItem(practiceKey));if(Number.isFinite(n)&&n>=0){practiceClock.current=Math.min(n,EYE_BREAK_MS);setPracticeMs(practiceClock.current);setEyeReminder(n>=EYE_BREAK_MS);}}catch{}},0);
+    return ()=>window.clearTimeout(load);
+  },[practiceKey]);
+  useEffect(()=>{
+    let last=performance.now();
+    const tick=()=>{const now=performance.now();const active=!document.hidden&&!resting&&!eyeReminder;const result=advancePracticeClock(practiceClock.current,now-last,active);last=now;practiceClock.current=Math.min(result.elapsed,EYE_BREAK_MS);setPracticeMs(practiceClock.current);if(result.reminder)setEyeReminder(true);try{sessionStorage.setItem(practiceKey,String(practiceClock.current))}catch{}};
+    const visibility=()=>{last=performance.now()};
+    const timer=window.setInterval(tick,1000);
+    document.addEventListener("visibilitychange",visibility);
+    return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",visibility)};
+  },[eyeReminder,resting,practiceKey]);
+  function resumePractice(){practiceClock.current=0;setPracticeMs(0);setEyeReminder(false);setResting(false);try{sessionStorage.setItem(practiceKey,"0")}catch{}}
   const audioRef = useRef<AudioContext | null>(null);
   const responseTimesRef = useRef<number[]>([]);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -315,14 +301,15 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
       audio.preload = "auto";
       voiceCacheRef.current.set(url, audio);
     }
-    void flushQueuedEvents();
-    const onOnline = () => { void flushQueuedEvents(); };
+    void flushQueuedEvents(learnerKey);
+    const onOnline = () => { void flushQueuedEvents(learnerKey); };
+    const queueTimer=window.setInterval(onOnline,30000);
     window.addEventListener("online", onOnline);
     return () => {
       active = false;
-      window.removeEventListener("online", onOnline);
+      window.removeEventListener("online", onOnline);window.clearInterval(queueTimer);
     };
-  }, [initialHomework]);
+  }, [initialHomework,learnerKey]);
 
   useEffect(() => () => {
     timerRefs.current.forEach((timer) => window.clearTimeout(timer));
@@ -379,7 +366,9 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
     const band=BANDS[difficultyFor(nextTask.gameId).level] || BANDS[1];
     const scoped=nextTask.reviewOfSessionId?nextTask:{...nextTask,rangeMin:adaptive?band[0]:tier===100?11:1,rangeMax:adaptive?band[1]:tier};
     const nextRound = makeRound(scoped, nextIndex, seed || nextTask.id);
+    nextRound.options=answerChoices(nextRound.expected,nextRound.frameMode==="hidden"?(nextRound.totalCount||nextRound.rangeMax):nextRound.rangeMax);
     roundDone.current=false;
+    setSyncState("ready");latestEvent.current++;
     setRound(nextRound);
     setRoundIndex(nextIndex);
     setStage(nextTask.gameId === "path" || nextTask.gameId === "detect" || (nextTask.gameId === "frames" && nextRound.frameMode === "hidden") ? "answer" : "action");
@@ -422,7 +411,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
       answer,
       attempts,
       hintLevel,
-      durationMs: Math.max(0, Math.round(clockNow() - startedAt)),
+      durationMs: Math.min(900000,Math.max(0, Math.round(clockNow() - startedAt))),
       interactionCount,
       responseTimesMs: responseTimesMs.slice(0, 12),
       rangeMax: round.rangeMax,
@@ -438,13 +427,14 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
       wrongAnswers,
       skipped,
     };
-    const saved = await saveEvent(payload);
-    setSyncState(saved ? "saved" : "offline");
+    const generation=latestEvent.current;
+    const saved = await saveEvent(learnerKey,payload);
+    if(generation===latestEvent.current)setSyncState(saved);
   }
 
   function pushResponseTime(elapsed: number) {
     const previous = responseTimesRef.current;
-    const next = [...previous, Math.max(previous[previous.length - 1] ?? 0, elapsed)];
+    const next = [...previous, Math.min(900000,Math.max(previous[previous.length - 1] ?? 0, elapsed))];
     responseTimesRef.current = next.length > 12 ? [next[0], ...next.slice(-11)] : next;
     return responseTimesRef.current;
   }
@@ -453,7 +443,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
     if (!round || stage === "complete" || roundDone.current) return;
     roundDone.current=true;
     const increased=updateDifficulty(attempts===1 && hintLevel===0 && wrongAnswers.length===0);
-    const elapsed = Math.max(0, Math.round(clockNow() - startedAt));
+    const elapsed = Math.min(900000,Math.max(0, Math.round(clockNow() - startedAt)));
     const responseTimesMs = pushResponseTime(elapsed);
     setStage("complete");
     setFeedback(gameId === "frames" && round.frameMode === "hidden"
@@ -467,7 +457,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
 
   function retry(answer: number, message: string) {
     if (stage === "complete") return;
-    const elapsed = Math.max(0, Math.round(clockNow() - startedAt));
+    const elapsed = Math.min(900000,Math.max(0, Math.round(clockNow() - startedAt)));
     pushResponseTime(elapsed);
     setWrongAnswers((current) => [...current, answer].slice(-8));
     setAttempts((current) => Math.min(12, current + 1));
@@ -576,14 +566,14 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
   }
 
   function nextRound() {
-    if (roundIndex >= 3) {
-      if (lessonPhase) setCompletedGames(previous => [...new Set([...previous, lessonPhase])]);
-      setScreen("finish");
-      tone(740, 0.2);
-      speak("今天的探险完成啦！");
-      return;
-    }
+    if(stage!=="complete")return;
     beginRound(task, roundIndex + 1, sessionId);
+  }
+  function finishPractice(){
+    if (lessonPhase) setCompletedGames(previous => [...new Set([...previous, lessonPhase])]);
+    setScreen("finish");
+    tone(740, 0.2);
+    speak("今天的探险完成啦！");
   }
 
   function goHome() {
@@ -656,6 +646,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
           </button>
           {screen === "home" && <button className={styles.adultLink + " " + classroomStyles.courseNav} onClick={()=>document.getElementById("lessons")?.scrollIntoView({behavior:"smooth",block:"start"})}>课程课堂 ↓</button>}
           <button className={styles.adultLink} onClick={() => { window.location.href = "/keai/dashboard"; }}>大人入口 ↗</button>
+          <span className={styles.totalClock} aria-label="本轮护眼计时">⏱ {formatPracticeTime(practiceMs)}</span>
           <button className={styles.fullscreenButton} onClick={fullscreen} aria-label="全屏">⛶</button>
         </div>
       </header>
@@ -751,8 +742,8 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
           <div className={styles.playTop}>
             <button className={styles.backButton} onClick={goHome}>{lessonPhase ? "← 返回本课" : "← 回到乐园"}</button>
             <div className={styles.progressWrap}>
-              <span>小冒险 {roundIndex} / 3</span>
-              <div className={styles.progressTrack}><i style={{ width: ((roundIndex - 1) / 3 * 100) + "%" }} /></div>
+              <span>第 {roundIndex} 题 · <span data-testid="practice-time">{formatPracticeTime(practiceMs)}</span></span>
+              <div className={styles.progressTrack}><i style={{ width: Math.min(100,(roundIndex - 1) / 10 * 100) + "%" }} /></div>
             </div>
             <span className={styles.playGameTag}>{game.icon} {game.title} · {round.rangeMax>10?"100":"10"}以内</span>
           </div>
@@ -793,8 +784,8 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
                   </div>
                 )}
                 <div className={styles.successStars}>✦  ✧  ✦</div>
-                <button className={styles.startButton} onClick={nextRound}>{roundIndex >= 3 ? "完成今天的小冒险" : "再来一个小挑战 →"}</button>
-                <small>{syncState === "saved" ? "学习记录已保存" : syncState === "offline" ? "网络恢复后会自动补交记录" : "正在保存学习记录"}</small>
+                <div className={styles.continuousActions}><button className={styles.startButton} onClick={nextRound}>再来一个小挑战 →</button><button className={styles.endPractice} onClick={finishPractice}>完成今天的小冒险</button></div>
+                <small>{syncState === "saved" ? "学习记录已保存" : syncState === "offline" ? "已保存到本机，网络恢复后会自动补交" : syncState==="error" ? "本题记录未能保存，请通知大人" : "正在保存学习记录"}</small>
               </div>
             ) : (
               <>
@@ -808,7 +799,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
                       ))}
                     </div>
                     <div className={styles.tapCounter}><span>已经点了</span><strong>{tappedQuantity}</strong><span>个</span></div>
-                    {stage === "answer" && <div className={styles.answerChoices}>{answerChoices(round.expected, round.rangeMax).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer, tapped.length)}>{answer}</button>)}</div>}
+                    {stage === "answer" && <div className={styles.answerChoices}>{(round.options||[]).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer, tapped.length)}>{answer}</button>)}</div>}
                   </div>
                 )}
 
@@ -879,7 +870,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
                     </div>
                     <p>看看前后两个数字，谁躲起来啦？</p>
                     <div className={styles.answerChoices}>
-                      {answerChoices(round.expected, round.rangeMax).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}
+                      {(round.options||[]).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}
                     </div>
                   </div>
                 )}
@@ -898,7 +889,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
                           <div className={styles.frameCurtain} style={{ gridColumn: `${(round.visibleCount || 0) + 1} / 6` }} aria-hidden="true"><span>☁️</span></div>
                         </div>}
                         <div className={styles.answerChoices}>
-                          {answerChoices(round.expected, round.totalCount || round.rangeMax).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}
+                          {(round.options||[]).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}
                         </div>
                       </>
                     ) : (
@@ -923,7 +914,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
                     <div className={styles.drum} data-playing={rhythmPlaying}>{rhythmPlaying ? "🥁" : "🎵"}</div>
                     {grouped?<p>低音一声代表十个，高音一声代表一个。</p>:<div className={styles.beatDots}>{Array.from({ length: Math.max(5, round.expected) }, (_, index) => <i key={index} className={index < beat ? styles.beatOn : ""} />)}</div>}
                     {stage === "action" && <button className={styles.listenButton} onClick={playRhythm} disabled={rhythmPlaying}>{rhythmPlaying ? "正在演奏……" : "▶ 听鼓声"}</button>}
-                    {stage === "answer" && <div className={styles.answerChoices}>{answerChoices(round.expected, round.rangeMax).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}</div>}
+                    {stage === "answer" && <div className={styles.answerChoices}>{(round.options||[]).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}</div>}
                   </div>
                 )}
 
@@ -939,6 +930,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
         </section>
       )}
 
+      {(eyeReminder||resting)&&<div className={styles.eyeNotice} role="status" aria-live="polite"><div><strong>{resting?"🌿 休息一下":"🌿 已经探险30分钟啦！"}</strong><p>{resting?"看看远处，活动活动。准备好了再继续。":"让小眼睛休息一下，看看远处吧。你的游戏会留在这里。"}</p></div><div className={styles.continuousActions}>{!resting&&<button className={styles.endPractice} onClick={()=>setResting(true)}>休息一下</button>}<button className={styles.startButton} onClick={resumePractice}>{resting?"休息好了，继续":"继续探险"}</button></div></div>}
       {screen === "finish" && (
         <section className={styles.finishArea}>
           <div className={styles.finishCard}>
@@ -946,7 +938,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
             <span className={styles.eyebrow}>A LOVELY LITTLE JOURNEY</span>
             <h1>今天的探险完成啦！</h1>
             <p>你认真观察、动手尝试，还发现了新的数字秘密。</p>
-            <div className={styles.finishStars}>⭐ ⭐ ⭐</div>
+            <div className={styles.finishStars}>⭐ ⭐ ⭐</div><p>本次已练习 {roundIndex} 题，随时都可以继续。</p>
             <button className={styles.startButton} onClick={goHome}>{lessonPhase ? "返回本课，继续课堂 →" : "回到数字乐园 →"}</button>
             <small>想继续玩的时候，我们再出发。</small>
           </div>
