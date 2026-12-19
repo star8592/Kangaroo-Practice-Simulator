@@ -11,3 +11,19 @@ export function units(n:number,grouped:boolean):number[]{
   return grouped?[...Array(Math.floor(n/10)).fill(10),...Array(n%10).fill(1)]:Array(n).fill(1);
 }
 export function totalUnits(items:number[],indices:number[]){return indices.reduce((sum,i)=>sum+(items[i]||0),0)}
+
+// Independent teaching limits: listening is not place-value practice.
+export const GAME_BANDS: Record<string, readonly (readonly [number,number])[]> = {
+  rhythm:[[1,3],[4,5],[6,8],[8,10],[10,12],[10,12]],
+  frames:[[1,3],[4,5],[6,10],[11,15],[16,20],[16,20]],
+  compare:[[1,3],[4,5],[6,10],[11,20],[21,50],[51,100]],
+  bonds:[[1,3],[4,5],[6,10],[11,15],[16,20],[16,20]],
+};
+export function gameBand(game:string,level:number){return (GAME_BANDS[game]||BANDS)[Math.max(0,Math.min(5,level))]}
+export function gameLimit(game:string){return gameBand(game,5)[1]}
+export function gameRange(game:string,tier:Tier,adaptive:boolean,level:number):readonly [number,number]{
+  if(adaptive)return gameBand(game,level);
+  const max=Math.min(tier,gameLimit(game));
+  return [tier===100&&max>10?11:1,max];
+}
+export function rhythmOffsets(n:number,grouped:boolean){return Array.from({length:n},(_,i)=>i*550+(grouped?Math.floor(i/3)*350:0))}

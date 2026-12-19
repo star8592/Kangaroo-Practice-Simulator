@@ -7,9 +7,9 @@ import KeaiClassroom from "./KeaiClassroom";
 import { LESSONS, type LessonGame } from "./lesson-content";
 import { saveEvent, flushQueuedEvents, type RecordSync } from "./event-queue";
 import { EYE_BREAK_MS, advancePracticeClock, formatPracticeTime } from "./practice-clock";
-import { BANDS, initialProgress, advanceProgress, units, totalUnits, type Tier, type Progress } from "./difficulty";
+import { gameRange, gameLimit, rhythmOffsets, initialProgress, advanceProgress, units, totalUnits, type Tier, type Progress } from "./difficulty";
 
-type GameId = "count" | "collect" | "path" | "detect" | "frames" | "rhythm";
+type GameId = "count" | "collect" | "path" | "detect" | "frames" | "rhythm" | "compare" | "bonds";
 type MaterialId = "apple" | "duck" | "flower" | "star" | "strawberry" | "orange" | "banana" | "pear" | "grape" | "toy" | "block" | "shell";
 type Arrangement = "row" | "cluster" | "scattered" | "circle" | "vertical" | "five-frame-standard" | "five-frame-hidden";
 type FrameMode = "build" | "hidden";
@@ -33,6 +33,7 @@ type PlanTask = {
 type Plan = { stage: string; tasks: PlanTask[]; note: string };
 type Round = {
   expected: number;
+  pair?: [number,number];
   rangeMax: number;
   objects: number;
   options?: number[];
@@ -59,6 +60,8 @@ const GAME_META: Array<{ id: GameId; icon: string; title: string; sub: string; c
   { id: "path", icon: "🐇", title: "数字小路", sub: "先学会从中间接着往前数", color: "blue" },
   { id: "detect", icon: "🔎", title: "数字侦探", sub: "找出藏起来的数字", color: "lilac" },
   { id: "frames", icon: "🧩", title: "五格阵侦探", sub: "摆一摆、藏一藏，发现数量关系", color: "yellow" },
+  { id: "compare", icon: "⚖️", title: "数量比大小", sub: "看看哪一边更多", color: "mint" },
+  { id: "bonds", icon: "🍓", title: "数字好朋友", sub: "把一个数分成两部分", color: "peach" },
   { id: "rhythm", icon: "🥁", title: "节奏乐队", sub: "听一听，有几下？", color: "pink" },
 ];
 
@@ -68,6 +71,8 @@ const GAME_TIPS: Record<GameId, string> = {
   path: "先从孩子熟悉的数字开始向前走一格；倒数暂缓，不追求速度。",
   detect: "先从左到右读一遍，再看看哪个位置空了。",
   frames: "先看一共有几个，再遮住一部分，让孩子自己推理；需要时再揭开验证。",
+  compare: "先观察两边的数量，必要时逐个配对，再判断哪边更多。",
+  bonds: "先看总数，再看已知的一部分，找出另一部分。",
   rhythm: "听完再选，不需要抢答；可以请孩子轻轻跟着拍手。",
 };
 
@@ -81,7 +86,7 @@ const VOICE_CLIPS: Record<string, string> = {
   "听一听，有几下？": "/keai/voice/b-v1/goal-rhythm.mp3",
   "每个苹果只数一次，最后说出一共有几个。": "/keai/voice/b-v1/goal-daily-count.mp3",
   "听到数量后，拿出一样多的水果。": "/keai/voice/b-v1/goal-daily-collect.mp3",
-  "从熟悉的数字开始，向前走一步。": "/keai/voice/b-v1/goal-path.mp3",
+
   "找到了，真不错！": "/keai/voice/b-v1/found.mp3",
   "没关系，再观察一下。我们慢慢来。": "/keai/voice/b-v1/retry-generic.mp3",
   "篮子里好像还少几个，再数一数。": "/keai/voice/b-v1/retry-collect-fewer.mp3",
@@ -92,7 +97,7 @@ const VOICE_CLIPS: Record<string, string> = {
   "仔细听一听": "/keai/voice/b-v1/listen-carefully.mp3",
   "有几下鼓声？": "/keai/voice/b-v1/beat-question.mp3",
   "今天的探险完成啦！": "/keai/voice/b-v1/finish.mp3",
-  "从小兔子站着的数字开始，向前走一格。": "/keai/voice/b-v1/goal-path.mp3",
+
   "从小兔子站着的数字开始，向后退一格。": "/keai/voice/b-v1/hint-path.mp3",
   "从左往右读一遍，想想中间应该接哪个数字。": "/keai/voice/b-v1/hint-detect.mp3",
   "每个苹果只点一次，可以从左边开始慢慢数。": "/keai/voice/b-v1/hint-count.mp3",
@@ -159,6 +164,16 @@ function makeRound(task: PlanTask, roundIndex: number, seed: string): Round {
     reviewOfSessionId: task.reviewOfSessionId,
     reviewDayOffset: task.reviewDayOffset,
   };
+  if(gameId==="compare"){
+    const a=randomInt(Math.max(2,min),Math.max(2,rangeMax));
+    const b=randomInt(1,a-1);
+    return {expected:a,rangeMax,objects:0,pair:roundIndex%2?[a,b]:[b,a],...review};
+  }
+  if(gameId==="bonds"){
+    const total=randomInt(Math.max(2,min),Math.max(2,rangeMax));
+    const known=randomInt(1,total-1);
+    return {expected:total-known,rangeMax,objects:0,pair:[total,known],...review};
+  }
   if (gameId === "count") {
     const expected = randomInt(min, rangeMax);
     const materialId = task.materialId || (roundIndex === 1 ? "apple" : pickVariant(COUNT_MATERIALS.slice(1,-1), seed, roundIndex));
@@ -358,20 +373,26 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
       const audio = voiceCacheRef.current.get(url) || new Audio(url);
       audio.currentTime = 0;
       voiceAudioRef.current = audio;
-      void audio.play().catch(() => undefined);
+      void audio.play().catch(() => {
+        if(voiceAudioRef.current!==audio || !("speechSynthesis" in window))return;
+        const utterance=new SpeechSynthesisUtterance(text);utterance.lang="zh-CN";utterance.rate=0.85;
+        window.speechSynthesis.speak(utterance);
+      });
     } catch {}
   }
 
   function beginRound(nextTask: PlanTask, nextIndex: number, seed = sessionId) {
-    const band=BANDS[difficultyFor(nextTask.gameId).level] || BANDS[1];
-    const scoped=nextTask.reviewOfSessionId?nextTask:{...nextTask,rangeMin:adaptive?band[0]:tier===100?11:1,rangeMax:adaptive?band[1]:tier};
+    const band=gameRange(nextTask.gameId,tier,adaptive,difficultyFor(nextTask.gameId).level);
+    const scoped=nextTask.reviewOfSessionId?nextTask:{...nextTask,rangeMin:band[0],rangeMax:band[1]};
+    if(!nextTask.reviewOfSessionId && nextTask.id.startsWith("kl")) {scoped.rangeMax=Math.min(nextTask.rangeMax,gameLimit(nextTask.gameId));scoped.rangeMin=1;}
+
     const nextRound = makeRound(scoped, nextIndex, seed || nextTask.id);
     nextRound.options=answerChoices(nextRound.expected,nextRound.frameMode==="hidden"?(nextRound.totalCount||nextRound.rangeMax):nextRound.rangeMax);
     roundDone.current=false;
     setSyncState("ready");latestEvent.current++;
     setRound(nextRound);
     setRoundIndex(nextIndex);
-    setStage(nextTask.gameId === "path" || nextTask.gameId === "detect" || (nextTask.gameId === "frames" && nextRound.frameMode === "hidden") ? "answer" : "action");
+    setStage(nextTask.gameId === "path" || nextTask.gameId === "detect" || nextTask.gameId === "compare" || nextTask.gameId === "bonds" || (nextTask.gameId === "frames" && nextRound.frameMode === "hidden") ? "answer" : "action");
     setPicked([]);
     setTapped([]);
     setWrongAnswers([]);
@@ -394,7 +415,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
     setGameId(nextTask.gameId);
     beginRound(nextTask, 1, id);
     setScreen("play");
-    speak(nextTask.goal);
+    speak(nextTask.gameId==="path" ? (nextTask.direction==="backward"?"从小兔子站着的数字开始，向后退一格。":"从小兔子站着的数字开始，向前走一格。") : nextTask.goal);
   }
 
   async function recordRound(
@@ -493,8 +514,8 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
       complete(answer, next.length);
       return;
     }
-    setFeedback("真棒！现在从" + answer + "开始，再向前走一步。");
-    speak("从小兔子站着的数字开始，向前走一格。");
+    setFeedback("真棒！现在从" + answer + (round.direction==="backward"?"开始，再向后退一步。":"开始，再向前走一步。"));
+    speak(round.direction==="backward"?"从小兔子站着的数字开始，向后退一格。":"从小兔子站着的数字开始，向前走一格。");
   }
 
   function checkCollection() {
@@ -533,27 +554,25 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
   }
 
   function playRhythm() {
-    if (!round || rhythmPlaying || stage !== "action") return;
+    if (!round || rhythmPlaying || stage === "complete") return;
+    if(stage==="answer")setHintLevel(v=>Math.min(3,v+1));
+    voiceAudioRef.current?.pause();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if(soundEnabled){try{audioRef.current=audioRef.current||new AudioContext();void audioRef.current.resume().catch(()=>undefined);}catch{}}
+    setStage("action");
     setRhythmPlaying(true);
     setBeat(0);
     setFeedback("听一听鼓声……");
-    speak("仔细听一听");
-    const beats = units(round.expected,round.rangeMax>10);
-    const count = beats.length;
-    for (let index = 0; index < count; index += 1) {
-      const timer = window.setTimeout(() => {
-        tone(beats[index]===10?180:520, beats[index]===10?0.35:0.16, "triangle");
-        setBeat(index + 1);
-      }, index * 650 + 250);
-      timerRefs.current.push(timer);
-    }
-    const finishTimer = window.setTimeout(() => {
-      setRhythmPlaying(false);
-      setStage("answer");
-      setFeedback("听完啦！有几下鼓声？");
-      speak("有几下鼓声？");
-    }, count * 650 + 450);
-    timerRefs.current.push(finishTimer);
+    const offsets=rhythmOffsets(round.expected,round.rangeMax>8);
+    offsets.forEach((offset,index)=>{
+      timerRefs.current.push(window.setTimeout(()=>{
+        tone(220,0.15,"triangle");setBeat(index+1);
+      },offset+400));
+    });
+    timerRefs.current.push(window.setTimeout(()=>{
+      setRhythmPlaying(false);setStage("answer");
+      setFeedback("听完啦！有几下鼓声？");speak("有几下鼓声？");
+    },(offsets.at(-1)||0)+950));
   }
 
   function skipRound() {
@@ -621,6 +640,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
       gameId === "collect" ? "把篮子里的小物件重新摆开，再一个一个点数。" :
       gameId === "frames" && round?.frameMode === "hidden" ? "先记住原来一共有几个，再看看露出来几个；不用着急。" :
       gameId === "frames" ? "每个格子放一个积木，填好以后再数一遍。" :
+      gameId==="compare"?"试着把两边的水果一一配对。":gameId==="bonds"?"从总数里拿走已经看见的部分。":
       "可以再听一次鼓声，不用着急。"
     : "";
 
@@ -708,7 +728,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
           <section className={styles.gameSection}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.eyebrow}>CHOOSE YOUR ADVENTURE</span><h2>还想玩点什么？</h2></div>
-              <span className={styles.sideNote}>六种数学小冒险</span>
+              <span className={styles.sideNote}>八种数学小冒险</span>
             </div>
             <div className={styles.gameGrid}>
               {GAME_META.map((item) => (
@@ -745,7 +765,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
               <span>第 {roundIndex} 题 · <span data-testid="practice-time">{formatPracticeTime(practiceMs)}</span></span>
               <div className={styles.progressTrack}><i style={{ width: Math.min(100,(roundIndex - 1) / 10 * 100) + "%" }} /></div>
             </div>
-            <span className={styles.playGameTag}>{game.icon} {game.title} · {round.rangeMax>10?"100":"10"}以内</span>
+            <span className={styles.playGameTag}>{game.icon} {game.title} · {round.rangeMax}以内</span>
           </div>
 
           <section className={styles.playCard}>
@@ -758,6 +778,8 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
                 gameId === "collect" ? "请给小兔子拿出" :
                 gameId === "path" ? "小兔子再走一步，会到哪里？" :
                 gameId === "detect" ? "哪个数字躲起来了？" :
+                gameId === "compare" ? "哪一边的水果更多？" :
+                gameId === "bonds" ? "另一部分有几个？" :
                 gameId === "frames" ? round.frameMode === "hidden" ? "原来一共有" : "把积木放进格子里" :
                 stage === "action" ? "听一听，有几下鼓声？" : "你听到了几下？"}
               {gameId === "collect" && <strong className={styles.targetNumber}>{round.expected}</strong>}
@@ -909,12 +931,20 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
                   </div>
                 )}
 
+                {gameId==="compare" && round.pair && <div className={styles.mathPair}>
+                  {round.pair.map((n,i)=><button key={i} aria-label={i===0?"左边更多":"右边更多"} onClick={()=>chooseAnswer(n)}>{displayGroups(n)}<small>{i===0?"左边":"右边"}</small></button>)}
+                </div>}
+                {gameId==="bonds" && round.pair && <div className={styles.bondStage}>
+                  <div className={styles.bondTotal}><strong>一共 {round.pair[0]} 个</strong>{displayGroups(round.pair[0])}</div>
+                  <div className={styles.bondBranches}><div>{displayGroups(round.pair[1])}<strong>{round.pair[1]}</strong></div><div><strong>？</strong><small>另一部分</small></div></div>
+                  <div className={styles.answerChoices}>{(round.options||[]).map(n=><button key={n} onClick={()=>chooseAnswer(n)}>{n}</button>)}</div>
+                </div>}
                 {gameId === "rhythm" && (
                   <div className={styles.rhythmStage}>
-                    <div className={styles.drum} data-playing={rhythmPlaying}>{rhythmPlaying ? "🥁" : "🎵"}</div>
-                    {grouped?<p>低音一声代表十个，高音一声代表一个。</p>:<div className={styles.beatDots}>{Array.from({ length: Math.max(5, round.expected) }, (_, index) => <i key={index} className={index < beat ? styles.beatOn : ""} />)}</div>}
+                    <div className={styles.drum} data-playing={rhythmPlaying} key={beat}>{rhythmPlaying ? "🥁" : "🎵"}</div>
+                    {round.rangeMax<=3?<div className={styles.beatDots}>{Array.from({length:3},(_,index)=><i key={index} className={index<beat?styles.beatOn:""}/>)}</div>:<p>{round.rangeMax>8?"听听每一小组鼓声，再合起来数。":"可以跟着鼓声轻轻拍手。"}</p>}
                     {stage === "action" && <button className={styles.listenButton} onClick={playRhythm} disabled={rhythmPlaying}>{rhythmPlaying ? "正在演奏……" : "▶ 听鼓声"}</button>}
-                    {stage === "answer" && <div className={styles.answerChoices}>{(round.options||[]).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}</div>}
+                    {stage === "answer" && <><button className={styles.listenButton} onClick={playRhythm}>再听一次</button><div className={styles.answerChoices}>{(round.options||[]).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}</div></>}
                   </div>
                 )}
 

@@ -1475,6 +1475,8 @@ fn game_skill(game_id: &str) -> Option<(&'static str, &'static str, &'static str
         "path" => Some(("number_sequence", "数字小路", "任意起点接数")),
         "detect" => Some(("number_order", "数字侦探", "数字顺序与缺失数")),
         "frames" => Some(("cardinality", "数字积木", "数量结构与总数")),
+        "compare" => Some(("quantity_comparison", "数量比大小", "数量比较")),
+        "bonds" => Some(("number_bonds", "数字好朋友", "部分与整体")),
         "rhythm" => Some(("auditory_quantity", "节奏乐队", "听觉数量感")),
         _ => None,
     }
@@ -1500,6 +1502,8 @@ fn error_type_for(game_id: &str, expected: i32, answer: i32) -> Option<String> {
         "detect" => "missing_number_confusion",
         "frames" => "quantity_structure_confusion",
         "rhythm" => "auditory_quantity_confusion",
+        "compare" => "quantity_comparison_confusion",
+        "bonds" => "part_whole_confusion",
         _ => return None,
     };
     Some(value.into())
@@ -1617,7 +1621,9 @@ fn retention_summary(events: &[KeaiEvent], now: i64) -> Value {
 
 fn build_skill_stats(events: &[KeaiEvent]) -> Vec<SkillStat> {
     let mut result = Vec::new();
-    for game_id in ["count", "collect", "path", "detect", "frames", "rhythm"] {
+    for game_id in [
+        "count", "collect", "path", "detect", "frames", "rhythm", "compare", "bonds",
+    ] {
         let Some((skill_id, game_title, skill_label)) = game_skill(game_id) else {
             continue;
         };
