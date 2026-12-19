@@ -1410,7 +1410,18 @@ fn valid_game(game_id: &str) -> bool {
 fn valid_material_id(value: &str) -> bool {
     matches!(
         value,
-        "apple" | "duck" | "flower" | "star" | "strawberry" | "orange" | "banana" | "pear" | "grape" | "toy" | "block" | "shell"
+        "apple"
+            | "duck"
+            | "flower"
+            | "star"
+            | "strawberry"
+            | "orange"
+            | "banana"
+            | "pear"
+            | "grape"
+            | "toy"
+            | "block"
+            | "shell"
     )
 }
 
@@ -2152,20 +2163,23 @@ mod tests {
             "sessionId":"session-hundred-001","gameId":"collect","expected":100,
             "answer":100,"rangeMax":100,"materialId":"grape","arrangement":"row",
             "attempts":1,"interactionCount":10
-        })).unwrap();
+        }))
+        .unwrap();
         store.append_event(event).unwrap();
         let invalid: EventInput = serde_json::from_value(json!({
             "sessionId":"session-hundred-002","gameId":"count","expected":101,
             "answer":101,"rangeMax":101
-        })).unwrap();
-        assert_eq!(store.append_event(invalid).unwrap_err(),"INVALID_EXPECTED");
+        }))
+        .unwrap();
+        assert_eq!(store.append_event(invalid).unwrap_err(), "INVALID_EXPECTED");
         let frames: EventInput = serde_json::from_value(json!({
             "sessionId":"session-hundred-003","gameId":"frames","expected":37,
             "answer":37,"rangeMax":100,"materialId":"block","arrangement":"five-frame-hidden",
             "frameMode":"hidden","totalCount":100,"visibleCount":63
-        })).unwrap();
+        }))
+        .unwrap();
         store.append_event(frames).unwrap();
-        assert_eq!(store.read_events().unwrap().len(),2);
+        assert_eq!(store.read_events().unwrap().len(), 2);
     }
 
     #[test]
