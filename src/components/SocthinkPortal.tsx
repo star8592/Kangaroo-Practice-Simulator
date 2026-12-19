@@ -19,6 +19,17 @@ const ENTRIES=[
 ] as const;
 export default function SocthinkPortal(){
  return <div className={styles.shell} data-socthink-portal="true" data-site-shell="content">
+  <section className={styles.creativityHero} aria-labelledby="creativity-title" data-testid="creativity-home-promotion">
+   <div className={styles.creativityCopy}>
+    <span className={styles.creativityKicker}>SOCTHINK / AI CREATIVITY LAB · 2027</span>
+    <h2 id="creativity-title">让想象力拥有执行力。</h2>
+    <h3>AI少年创造力实验室</h3>
+    <p>从一个奇思妙想，到一个真实的作品。融合文学、艺术、科学、数学与工程，借助AI完成自己的原创项目。</p>
+    <a className={styles.creativityLink} href="/creativity/">探索创造力实验室 →</a>
+    <small>2027寒假 · 首期计划5人 · 5次项目制课程</small>
+   </div>
+   <div className={styles.creativityArt} aria-hidden="true"><span>01 / IMAGINE</span><strong>CREATE.</strong><span>02 / DESIGN　03 / BUILD</span><div>FILM / GAMES / SCIENCE / ART</div></div>
+  </section>
   <section className={styles.intro}>
    <span className={styles.kicker}>SOC THINK · LEARN · TEACH · TRAIN</span>
    <h1>今天想学什么？</h1>
