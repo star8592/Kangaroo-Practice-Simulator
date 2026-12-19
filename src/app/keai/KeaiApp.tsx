@@ -5,6 +5,7 @@ import styles from "./keai.module.css";
 import classroomStyles from "./classroom.module.css";
 import KeaiClassroom from "./KeaiClassroom";
 import { LESSONS, type LessonGame } from "./lesson-content";
+import { BANDS, initialProgress, advanceProgress, units, totalUnits, type Tier, type Progress } from "./difficulty";
 
 type GameId = "count" | "collect" | "path" | "detect" | "frames" | "rhythm";
 type MaterialId = "apple" | "duck" | "flower" | "star" | "strawberry" | "orange" | "banana" | "pear" | "grape" | "toy" | "block" | "shell";
@@ -17,6 +18,7 @@ type PlanTask = {
   goal: string;
   durationMinutes: number;
   rangeMax: number;
+  rangeMin?: number;
   direction?: "backward" | "forward";
   materialId?: MaterialId;
   arrangement?: Arrangement;
@@ -31,6 +33,7 @@ type Round = {
   expected: number;
   rangeMax: number;
   objects: number;
+  units?: number[];
   start?: number;
   direction?: "backward" | "forward";
   sequence?: number[];
@@ -147,57 +150,60 @@ function pickVariant<T>(values: T[], seed: string, roundIndex: number): T {
 
 function makeRound(task: PlanTask, roundIndex: number, seed: string): Round {
   const { gameId, rangeMax, direction } = task;
+  const min = Math.max(1, Math.min(task.rangeMin || 1, rangeMax));
+  const grouped = rangeMax > 10;
   const review = {
     reviewOfSessionId: task.reviewOfSessionId,
     reviewDayOffset: task.reviewDayOffset,
   };
   if (gameId === "count") {
-    const expected = randomInt(1, Math.min(10, rangeMax));
+    const expected = randomInt(min, rangeMax);
     const materialId = task.materialId || (roundIndex === 1 ? "apple" : pickVariant(COUNT_MATERIALS.slice(1), seed, roundIndex));
     const arrangement = task.arrangement || pickVariant(ARRANGEMENTS, seed, roundIndex);
-    return { expected, rangeMax, objects: expected, materialId, arrangement, ...review };
+    const pieces = units(expected, grouped);
+    return { expected, rangeMax, objects: pieces.length, units: pieces, materialId, arrangement, ...review };
   }
   if (gameId === "collect") {
-    const expected = randomInt(1, Math.min(10, rangeMax));
+    const expected = randomInt(min, rangeMax);
     const materialId = task.materialId || (roundIndex === 1 ? "strawberry" : pickVariant(COLLECT_MATERIALS.slice(1), seed, roundIndex));
     const arrangement = task.arrangement || pickVariant(ARRANGEMENTS, seed, roundIndex);
-    return { expected, rangeMax, objects: 12, materialId, arrangement, ...review };
+    const pieces = grouped ? [...Array(Math.floor(rangeMax/10)).fill(10), ...Array(10).fill(1)] : units(Math.min(12, rangeMax + 2), false);
+    return { expected, rangeMax, objects: pieces.length, units: pieces, materialId, arrangement, ...review };
   }
   if (gameId === "path") {
     const dir = direction || "forward";
     if (dir === "backward") {
-      const start = randomInt(2, Math.max(2, Math.min(3, rangeMax)));
+      const start = randomInt(Math.max(2,min), Math.max(2, rangeMax));
       const pathSteps = [start - 1];
       return { expected: pathSteps[pathSteps.length - 1], rangeMax, objects: 0, start, direction: dir, pathSteps, ...review };
     }
-    const start = rangeMax >= 4 ? randomInt(2, Math.max(2, rangeMax - 2)) : task.id.startsWith("kl") ? (roundIndex % 2 === 0 ? 2 : 1) : 1;
+    const availableSteps = task.id.startsWith("kl")?1:2;
+    const upperStart=Math.max(1,rangeMax-availableSteps);
+    const start = randomInt(Math.min(Math.max(1,min-1),upperStart),upperStart);
     const stepCount = task.id.startsWith("kl") ? 1 : Math.min(2, Math.max(1, rangeMax - start));
     const pathSteps = Array.from({ length: stepCount }, (_, index) => start + index + 1);
     return { expected: pathSteps[pathSteps.length - 1], rangeMax, objects: 0, start, direction: dir, pathSteps, ...review };
   }
-  if (gameId === "detect" && rangeMax >= 20) {
-    const start = randomInt(16, 17);
-    const sequence = [start, start + 1, start + 2];
-    return { expected: sequence[1], rangeMax, objects: 0, sequence, hiddenIndex: 1, ...review };
-  }
   if (gameId === "detect") {
     const length = Math.min(4, rangeMax);
-    const start = randomInt(1, Math.max(1, rangeMax - length + 1));
-    const sequence = Array.from({ length }, (_, index) => start + index);
+    const stride = grouped ? pickVariant([1,2,5,10],seed,roundIndex) : 1;
+    const start = randomInt(Math.max(1, Math.min(min, rangeMax-(length-1)*stride)), Math.max(1, rangeMax-(length-1)*stride));
+    const sequence = Array.from({ length }, (_, index) => start + index*stride);
+    if (roundIndex % 2 === 0) sequence.reverse();
     const hiddenIndex = randomInt(1, Math.max(1, length - 2));
     return { expected: sequence[hiddenIndex], rangeMax, objects: 0, sequence, hiddenIndex, ...review };
   }
   if (gameId === "frames") {
     const frameMode = task.frameMode || (roundIndex % 2 === 0 ? "hidden" : "build");
     const materialId = task.materialId || pickVariant(FRAME_MATERIALS, seed, roundIndex);
-    const maxTotal = Math.max(2, Math.min(5, rangeMax));
+    const maxTotal = Math.max(2, rangeMax);
     if (frameMode === "hidden") {
-      const totalCount = randomInt(2, maxTotal);
+      const totalCount = randomInt(Math.max(2,min), maxTotal);
       const visibleCount = randomInt(1, totalCount - 1);
       return {
         expected: totalCount - visibleCount,
         rangeMax: Math.max(rangeMax, totalCount),
-        objects: 5,
+        objects: rangeMax,
         materialId,
         arrangement: "five-frame-hidden",
         frameMode,
@@ -206,11 +212,11 @@ function makeRound(task: PlanTask, roundIndex: number, seed: string): Round {
         ...review,
       };
     }
-    const expected = randomInt(1, Math.min(5, rangeMax));
+    const expected = randomInt(min, rangeMax);
     return {
       expected,
       rangeMax,
-      objects: 5,
+      objects: Math.max(5,rangeMax),
       materialId,
       arrangement: "five-frame-standard",
       frameMode,
@@ -218,7 +224,7 @@ function makeRound(task: PlanTask, roundIndex: number, seed: string): Round {
       ...review,
     };
   }
-  return { expected: randomInt(1, Math.min(5, rangeMax)), rangeMax, objects: 0, ...review };
+  return { expected: randomInt(min, rangeMax), rangeMax, objects: 0, ...review };
 }
 
 function queueEvent(event: Record<string, unknown>) {
@@ -257,7 +263,18 @@ async function flushQueuedEvents() {
   } catch {}
 }
 
-export default function KeaiApp({initialLessonId=null,initialHomework=false}:{initialLessonId?:string|null;initialHomework?:boolean}) {
+export default function KeaiApp({initialLessonId=null,initialHomework=false,learnerKey}:{initialLessonId?:string|null;initialHomework?:boolean;learnerKey:string}) {
+  const [tier,setTier]=useState<Tier>(10);
+  const [adaptive,setAdaptive]=useState(true);
+  const progression=useRef<Record<string,Progress>>({});
+  const roundDone=useRef(false);
+  const prefKey="keai.difficulty.v1."+learnerKey;
+  function persist(t:Tier,a:boolean){try{localStorage.setItem(prefKey,JSON.stringify({tier:t,adaptive:a,progress:progression.current}));}catch{}}
+  function difficultyFor(g:GameId){return progression.current[tier+":"+g] || initialProgress(tier);}
+  function updateDifficulty(independent:boolean){if(!adaptive||task.reviewOfSessionId)return false;const before=difficultyFor(gameId);const after=advanceProgress(before,tier,independent);progression.current[tier+":"+gameId]=after;persist(tier,adaptive);return after.level>before.level;}
+  function chooseTier(t:Tier){setTier(t);persist(t,adaptive);}
+  useEffect(()=>{const timer=window.setTimeout(()=>{try{const p=JSON.parse(localStorage.getItem(prefKey)||"null");if(p){progression.current=p.progress||{};setTier(p.tier===100?100:10);setAdaptive(p.adaptive!==false);}}catch{}},0);return ()=>window.clearTimeout(timer)},[prefKey]);
+  const selector=<div className={styles.difficultyBar}><div role="group" aria-label="数字难度"><button aria-pressed={tier===10} onClick={()=>chooseTier(10)}>🌱 10 以内</button><button aria-pressed={tier===100} onClick={()=>chooseTier(100)}>🚀 100 以内</button></div><label><input type="checkbox" checked={adaptive} onChange={e=>{setAdaptive(e.target.checked);persist(tier,e.target.checked)}}/> 自适应进阶</label></div>;
   const [plan, setPlan] = useState<Plan>(DEFAULT_PLAN);
   const [screen, setScreen] = useState<"home" | "classroom" | "play" | "finish">(initialLessonId ? "classroom" : "home");
   const [lessonId, setLessonId] = useState<string | null>(initialLessonId);
@@ -359,7 +376,10 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
   }
 
   function beginRound(nextTask: PlanTask, nextIndex: number, seed = sessionId) {
-    const nextRound = makeRound(nextTask, nextIndex, seed || nextTask.id);
+    const band=BANDS[difficultyFor(nextTask.gameId).level] || BANDS[1];
+    const scoped=nextTask.reviewOfSessionId?nextTask:{...nextTask,rangeMin:adaptive?band[0]:tier===100?11:1,rangeMax:adaptive?band[1]:tier};
+    const nextRound = makeRound(scoped, nextIndex, seed || nextTask.id);
+    roundDone.current=false;
     setRound(nextRound);
     setRoundIndex(nextIndex);
     setStage(nextTask.gameId === "path" || nextTask.gameId === "detect" || (nextTask.gameId === "frames" && nextRound.frameMode === "hidden") ? "answer" : "action");
@@ -430,13 +450,15 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
   }
 
   function complete(answer: number, interactionCount: number) {
-    if (!round || stage === "complete") return;
+    if (!round || stage === "complete" || roundDone.current) return;
+    roundDone.current=true;
+    const increased=updateDifficulty(attempts===1 && hintLevel===0 && wrongAnswers.length===0);
     const elapsed = Math.max(0, Math.round(clockNow() - startedAt));
     const responseTimesMs = pushResponseTime(elapsed);
     setStage("complete");
     setFeedback(gameId === "frames" && round.frameMode === "hidden"
       ? `一共${round.totalCount}个，看到${round.visibleCount}个，藏起来${round.expected}个！`
-      : "找到了！你用自己的办法发现了答案。");
+      : increased ? "找到了！你用自己的办法发现了答案。下一轮挑战升级啦！" : "找到了！你用自己的办法发现了答案。");
     tone(660, 0.12);
     window.setTimeout(() => tone(820, 0.18), 100);
     speak("找到了，真不错！");
@@ -487,8 +509,9 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
 
   function checkCollection() {
     if (!round || stage !== "action") return;
-    if (picked.length === round.expected) complete(picked.length, picked.length);
-    else retry(picked.length, picked.length < round.expected ? "篮子里好像还少几个，再数一数。" : "篮子里好像多了一些，拿回几个试试。");
+    const quantity=totalUnits(round.units||units(round.objects,false),picked);
+    if (quantity === round.expected) complete(quantity, picked.length);
+    else retry(quantity, quantity < round.expected ? "篮子里好像还少几个，再数一数。" : "篮子里好像多了一些，拿回几个试试。");
   }
 
   function checkFrame() {
@@ -513,7 +536,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
   function togglePicked(index: number, maximum: number) {
     if (stage !== "action") return;
     setPicked((current) => {
-      const next = current.includes(index) ? current.filter((item) => item !== index) : current.length < maximum ? [...current, index] : current;
+      const next = current.includes(index) ? current.filter((item) => item !== index) : current.length < maximum && (gameId!=="collect" || totalUnits(round?.units||[],current)+(round?.units?.[index]||1)<=100) ? [...current, index] : current;
       tone(next.length > current.length ? 500 : 300, 0.07);
       return next;
     });
@@ -525,10 +548,11 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
     setBeat(0);
     setFeedback("听一听鼓声……");
     speak("仔细听一听");
-    const count = round.expected;
+    const beats = units(round.expected,round.rangeMax>10);
+    const count = beats.length;
     for (let index = 0; index < count; index += 1) {
       const timer = window.setTimeout(() => {
-        tone(350, 0.16, "triangle");
+        tone(beats[index]===10?180:520, beats[index]===10?0.35:0.16, "triangle");
         setBeat(index + 1);
       }, index * 650 + 250);
       timerRefs.current.push(timer);
@@ -543,7 +567,9 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
   }
 
   function skipRound() {
-    if (!round || stage === "complete") return;
+    if (!round || stage === "complete" || roundDone.current) return;
+    roundDone.current=true; updateDifficulty(false);
+    timerRefs.current.forEach(timer=>window.clearTimeout(timer)); timerRefs.current=[];setRhythmPlaying(false);
     setStage("complete");
     setFeedback("我们先休息一下，下一次再来探索。");
     void recordRound(null, tapped.length + picked.length, true, responseTimesRef.current);
@@ -591,7 +617,13 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
 
   const game = GAME_META.find((item) => item.id === gameId) || GAME_META[0];
   const roundMaterial = round?.materialId ? MATERIALS[round.materialId] : MATERIALS.apple;
-  const freePlayRange = plan.tasks.find((item) => item.gameId === "count")?.rangeMax || 4;
+  const freePlayRange = tier;
+  const grouped=Boolean(round && round.rangeMax>10);
+  const unitList=round?.units||[];
+  const quantity=totalUnits(unitList,picked);
+  const tappedQuantity=totalUnits(unitList,tapped);
+  const materialGroup=(n:number,emoji:string)=>n===10?<span className={styles.tenPack}><span>{Array.from({length:10},(_,i)=><i key={i}>{emoji}</i>)}</span><small>十个一组</small></span>:emoji;
+  const displayGroups=(n:number)=> <div className={styles.groupDisplay}>{units(n,grouped).map((u,i)=><div key={i}>{materialGroup(u,roundMaterial.emoji)}</div>)}</div>;
   const hint = wrongAnswers.length
     ? gameId === "path" ? round?.direction === "backward" ? "从小兔子站着的数字开始，向后退一格。" : "从小兔子站着的数字开始，向前走一格。" :
       gameId === "detect" ? "从左往右读一遍，想想中间应该接哪个数字。" :
@@ -659,10 +691,11 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
             </div>
           </section>
 
+          {selector}
           <section className={styles.dailySection}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.eyebrow}>A LITTLE PLAN FOR TODAY</span><h2>今天的三个小任务</h2></div>
-              <span className={styles.stagePill}>{plan.stage}</span>
+              <span className={styles.stagePill}>{tier===10?"10 以内":"100 以内"} · {adaptive?"自适应":"固定难度"}</span>
             </div>
             <div className={styles.missionGrid}>
               {plan.tasks.map((item, index) => {
@@ -678,7 +711,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
                 );
               })}
             </div>
-            <p className={styles.dailyNote}>☁ {plan.note}</p>
+            <p className={styles.dailyNote}>☁ {adaptive?"每类游戏独立进阶，连续4题独立正确升级。":"在选择的数字范围内练习。"} 复习任务保留原测评范围。</p>
           </section>
 
           <section className={styles.gameSection}>
@@ -690,7 +723,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
               {GAME_META.map((item) => (
                 <button key={item.id} className={styles.gameCard + " " + styles[item.color]} onClick={() => beginTask({
                   id: "free-" + item.id, gameId: item.id, title: item.title, goal: item.sub,
-                  durationMinutes: 3, rangeMax: item.id === "detect" ? 20 : item.id === "path" ? Math.max(4, freePlayRange) : freePlayRange, caregiverTip: GAME_TIPS[item.id],
+                  durationMinutes: 3, rangeMax: freePlayRange, caregiverTip: GAME_TIPS[item.id],
                   direction: item.id === "path" ? "forward" : undefined,
                 })}>
                   <span className={styles.gameIcon}>{item.icon}</span>
@@ -711,7 +744,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
         </section>
       )}
 
-      {activeLesson && <div hidden={screen !== "classroom"}><KeaiClassroom key={activeLesson.id} lesson={activeLesson} onBack={exitClassroom} onGame={startLessonGame} completedGames={completedGames}/></div>}
+      {activeLesson && <div hidden={screen !== "classroom"}>{selector}<KeaiClassroom key={activeLesson.id} lesson={activeLesson} onBack={exitClassroom} onGame={startLessonGame} completedGames={completedGames}/></div>}
 
       {screen === "play" && round && (
         <section className={styles.playArea}>
@@ -721,13 +754,13 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
               <span>小冒险 {roundIndex} / 3</span>
               <div className={styles.progressTrack}><i style={{ width: ((roundIndex - 1) / 3 * 100) + "%" }} /></div>
             </div>
-            <span className={styles.playGameTag}>{game.icon} {game.title}</span>
+            <span className={styles.playGameTag}>{game.icon} {game.title} · {round.rangeMax>10?"100":"10"}以内</span>
           </div>
 
           <section className={styles.playCard}>
             <div className={styles.playCardTop}>
               <span className={styles.playEyebrow}>LET'S EXPLORE</span>
-              <span className={styles.softBadge}>不着急，慢慢来</span>
+              <span className={styles.softBadge}>{round.rangeMax}以内 · 慢慢来</span>
             </div>
             <h1 className={styles.prompt}>
               {gameId === "count" ? stage === "action" ? `点一点每个${roundMaterial.name}` : `一共有几个${roundMaterial.name}？` :
@@ -749,13 +782,13 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
                 <p>{feedback}</p>
                 {gameId === "frames" && round.frameMode === "hidden" && (
                   <div className={styles.frameReveal}>
-                    <div className={styles.tenFrame + " " + styles.fiveFrame}>
+                    {round.rangeMax>5?displayGroups(round.totalCount||0):<div className={styles.tenFrame + " " + styles.fiveFrame}>
                       {Array.from({ length: 5 }, (_, index) => (
                         <div key={index} className={styles.frameCell + (index < (round.totalCount || 0) ? " " + styles.frameFilled : "")}>
                           {index < (round.totalCount || 0) ? roundMaterial.emoji : ""}
                         </div>
                       ))}
-                    </div>
+                    </div>}
                     <small>原来一共有 {round.totalCount} 个：看见 {round.visibleCount} 个，还有 {round.expected} 个藏着。</small>
                   </div>
                 )}
@@ -767,31 +800,31 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
               <>
                 {gameId === "count" && (
                   <div className={styles.appleStage}>
-                    <div className={styles.objectRow} data-arrangement={round.arrangement || "row"} data-material={round.materialId || "apple"}>
+                    <div className={styles.objectRow + (grouped?" "+styles.groupedObjects:"")} data-arrangement={round.arrangement || "row"} data-material={round.materialId || "apple"}>
                       {Array.from({ length: round.objects }, (_, index) => (
-                        <button key={index} className={styles.appleObject + (tapped.includes(index) ? " " + styles.tappedObject : "")} onClick={() => tapObject(index)} aria-label={"点第" + (index + 1) + "个" + roundMaterial.name} disabled={tapped.includes(index)}>
-                          <span>{roundMaterial.emoji}</span>{tapped.includes(index) && <b>{tapped.indexOf(index) + 1}</b>}
+                        <button key={index} className={styles.appleObject + (tapped.includes(index) ? " " + styles.tappedObject : "")} onClick={() => tapObject(index)} aria-label={"点第" + (index + 1) + (unitList[index]===10?"组（十个）":"个") + roundMaterial.name} disabled={tapped.includes(index)}>
+                          {materialGroup(unitList[index]||1,roundMaterial.emoji)}{tapped.includes(index) && <b>✓</b>}
                         </button>
                       ))}
                     </div>
-                    <div className={styles.tapCounter}><span>已经点了</span><strong>{tapped.length}</strong><span>个</span></div>
+                    <div className={styles.tapCounter}><span>已经点了</span><strong>{tappedQuantity}</strong><span>个</span></div>
                     {stage === "answer" && <div className={styles.answerChoices}>{answerChoices(round.expected, round.rangeMax).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer, tapped.length)}>{answer}</button>)}</div>}
                   </div>
                 )}
 
                 {gameId === "collect" && (
                   <div className={styles.shopStage}>
-                    <div className={styles.supplyRow} data-arrangement={round.arrangement || "row"} data-material={round.materialId || "strawberry"}>
+                    <div className={styles.supplyRow + (grouped?" "+styles.groupedObjects:"")} data-arrangement={round.arrangement || "row"} data-material={round.materialId || "strawberry"}>
                       {Array.from({ length: round.objects }, (_, index) => (
-                        <button key={index} className={styles.fruitObject + (picked.includes(index) ? " " + styles.fruitPicked : "")} onClick={() => togglePicked(index, round.objects)} disabled={stage !== "action" || (picked.length >= round.expected && !picked.includes(index))} aria-label={"选择第" + (index + 1) + "个" + roundMaterial.name}>
-                          {roundMaterial.emoji}
+                        <button key={index} className={styles.fruitObject + (picked.includes(index) ? " " + styles.fruitPicked : "")} onClick={() => togglePicked(index, round.objects)} disabled={stage !== "action" || (quantity+(unitList[index]||1)>100 && !picked.includes(index))} aria-label={"选择第" + (index + 1) + (unitList[index]===10?"组（十个）":"个") + roundMaterial.name}>
+                          {materialGroup(unitList[index]||1,roundMaterial.emoji)}
                         </button>
                       ))}
                     </div>
                     <div className={styles.basketArea}>
                       <div className={styles.basketEmoji}>🧺</div>
-                      <div className={styles.basketItems}>{picked.map((item) => <span key={item}>{roundMaterial.emoji}</span>)}</div>
-                      <div className={styles.basketCount}>篮子里有 <strong>{picked.length}</strong> 个</div>
+                      <div className={styles.basketItems}>{picked.map((item) => <div key={item}>{materialGroup(unitList[item]||1,roundMaterial.emoji)}</div>)}</div>
+                      <div className={styles.basketCount}>篮子里有 <strong>{quantity}</strong> 个</div>
                     </div>
                     <button className={styles.checkButton} onClick={checkCollection}>装好了！</button>
                   </div>
@@ -805,7 +838,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
                         : "🐇 从起点出发，接着往前数"}
                     </div>
                     <div className={styles.numberPath}>
-                      {Array.from({ length: round.rangeMax }, (_, index) => index + 1).map((number) => {
+                      {Array.from({ length: Math.min(9,round.rangeMax) }, (_, index) => Math.max(1, Math.min((picked.at(-1)||round.start||1)-4,round.rangeMax-8))+index).map((number) => {
                         const current = picked.length ? picked[picked.length - 1] : (round.start || 1);
                         const isCurrent = number === current;
                         const isVisited = number === round.start || picked.includes(number);
@@ -856,23 +889,24 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
                     {round.frameMode === "hidden" ? (
                       <>
                         <div className={styles.frameQuestion}>看看露出来的积木，云朵后面还藏着几个？</div>
-                        <div className={styles.tenFrame + " " + styles.fiveFrame + " " + styles.hiddenFrame} data-testid="five-frame-hidden">
+                        {round.rangeMax>5?<div data-testid="five-frame-hidden">{displayGroups(round.visibleCount||0)}<p>☁️ 还有一些藏起来了</p></div>:<div className={styles.tenFrame + " " + styles.fiveFrame + " " + styles.hiddenFrame} data-testid="five-frame-hidden">
                           {Array.from({ length: 5 }, (_, index) => (
                             <div key={index} className={styles.frameCell + (index < (round.visibleCount || 0) ? " " + styles.frameFilled : "")}>
                               {index < (round.visibleCount || 0) ? roundMaterial.emoji : ""}
                             </div>
                           ))}
                           <div className={styles.frameCurtain} style={{ gridColumn: `${(round.visibleCount || 0) + 1} / 6` }} aria-hidden="true"><span>☁️</span></div>
-                        </div>
+                        </div>}
                         <div className={styles.answerChoices}>
                           {answerChoices(round.expected, round.totalCount || round.rangeMax).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}
                         </div>
                       </>
                     ) : (
                       <>
-                        <div className={styles.tenFrame + " " + styles.fiveFrame} data-testid="five-frame-build">
-                          {Array.from({ length: 5 }, (_, index) => (
-                            <button key={index} className={styles.frameCell + (picked.includes(index) ? " " + styles.frameFilled : "")} onClick={() => togglePicked(index, round.objects)} aria-label={"第" + (index + 1) + "格"}>
+                        {round.rangeMax>10&&<button className={styles.checkButton} onClick={()=>setPicked(current=>{const next=Array.from({length:round.objects},(_,i)=>i).filter(i=>!current.includes(i)).slice(0,10);return [...current,...next]})}>放一组（10个）</button>}
+                        <div className={round.rangeMax>5?styles.extendedFrame:styles.tenFrame + " " + styles.fiveFrame} data-testid="five-frame-build">
+                          {Array.from({ length: Math.max(5,round.objects) }, (_, index) => (
+                            <button key={index} className={styles.frameCell + (picked.includes(index) ? " " + styles.frameFilled : "")} onClick={() => togglePicked(index, round.objects)} aria-label={"第" + (index + 1) + "格"} disabled={index>=round.objects}>
                               {picked.includes(index) ? roundMaterial.emoji : ""}
                             </button>
                           ))}
@@ -887,9 +921,9 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false}:{in
                 {gameId === "rhythm" && (
                   <div className={styles.rhythmStage}>
                     <div className={styles.drum} data-playing={rhythmPlaying}>{rhythmPlaying ? "🥁" : "🎵"}</div>
-                    <div className={styles.beatDots}>{Array.from({ length: Math.max(5, round.expected) }, (_, index) => <i key={index} className={index < beat ? styles.beatOn : ""} />)}</div>
+                    {grouped?<p>低音一声代表十个，高音一声代表一个。</p>:<div className={styles.beatDots}>{Array.from({ length: Math.max(5, round.expected) }, (_, index) => <i key={index} className={index < beat ? styles.beatOn : ""} />)}</div>}
                     {stage === "action" && <button className={styles.listenButton} onClick={playRhythm} disabled={rhythmPlaying}>{rhythmPlaying ? "正在演奏……" : "▶ 听鼓声"}</button>}
-                    {stage === "answer" && <div className={styles.answerChoices}>{answerChoices(round.expected, lessonPhase ? round.rangeMax : 5).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}</div>}
+                    {stage === "answer" && <div className={styles.answerChoices}>{answerChoices(round.expected, round.rangeMax).map((answer) => <button key={answer} onClick={() => chooseAnswer(answer)}>{answer}</button>)}</div>}
                   </div>
                 )}
 

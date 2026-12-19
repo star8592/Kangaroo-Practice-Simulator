@@ -33,7 +33,7 @@ test("Keai's adaptive plan starts from the observed 1–4 baseline with 1–3 da
   expect(plan.note).toContain("倒数暂不作为默认日常任务");
 
   await page.goto("/keai");
-  await expect(page.getByText("数感重建 · 1～3")).toBeVisible();
+  await expect(page.getByRole("button",{name:"🌱 10 以内"})).toHaveAttribute("aria-pressed","true");
   await expect(page.getByText("小兔子接数小路")).toBeVisible();
 });
 
@@ -72,7 +72,8 @@ test("Little Number Lab completes all six teaching games with no password step a
   // Flexible counting: start from a middle number and continue two steps in order.
   await page.locator('button[class*="gameCard"]').filter({ hasText: "数字小路" }).click();
   const start = Number(await page.locator('[class*="pathCurrent"] b').innerText());
-  expect(start).toBe(2);
+  expect(start).toBeGreaterThanOrEqual(1);
+  expect(start).toBeLessThanOrEqual(5);
   const pathCells = page.locator('[class*="numberPath"] button');
   await pathCells.filter({ hasText: new RegExp("^" + (start + 1) + "$") }).click();
   await expect(page.locator('[class*="pathCurrent"] b')).toHaveText(String(start + 1));
@@ -82,7 +83,7 @@ test("Little Number Lab completes all six teaching games with no password step a
   const pathEvidence = await page.evaluate(async () => await (await fetch("/api/keai/dashboard?role=teacher")).json());
   const pathRecord = pathEvidence.evidence.find((item: { gameId: string }) => item.gameId === "path");
   expect(pathRecord.sequenceLength).toBe(2);
-  expect(pathRecord.rangeMax).toBe(4);
+  expect(pathRecord.rangeMax).toBe(7);
   expect(pathRecord.direction).toBe("forward");
   await returnToHome(page);
 
@@ -90,16 +91,16 @@ test("Little Number Lab completes all six teaching games with no password step a
   await page.getByRole("button", { name: /数字侦探/ }).click();
   const sequence = await page.locator('[class*="sequenceCell"]').allTextContents();
   const missingIndex = sequence.indexOf("?");
-  expect(sequence).toHaveLength(3);
-  expect(Number(sequence[0])).toBeGreaterThanOrEqual(15);
-  expect(Number(sequence[2])).toBeLessThanOrEqual(19);
+  expect(sequence).toHaveLength(4);
+  expect(Number(sequence[0])).toBeGreaterThanOrEqual(1);
+  expect(Number(sequence[3])).toBeLessThanOrEqual(7);
   await completeAnswer(page, Number(sequence[missingIndex - 1]) + 1);
 
   // Build a quantity in the five-frame while the daily quantity range is 1–3.
   await page.locator('button[class*="gameCard"]').filter({ hasText: "五格阵侦探" }).click();
   const frameTarget = Number(await page.locator('[class*="targetNumber"]').innerText());
   const cells = page.locator('[class*="frameCell"]');
-  await expect(cells).toHaveCount(5);
+  await expect(cells).toHaveCount(7);
   for (let index = 0; index < frameTarget; index += 1) await cells.nth(index).click();
   await page.getByRole("button", { name: "放好了！" }).click();
   await expect(page.getByText("找到了！你用自己的办法发现了答案。")).toBeVisible();
@@ -111,7 +112,7 @@ test("Little Number Lab completes all six teaching games with no password step a
   await expect(page.locator('[class*="answerChoices"] button').first()).toBeVisible({ timeout: 8000 });
   const beats = await page.locator('[class*="beatDots"] i[class*="beatOn"]').count();
   expect(beats).toBeGreaterThanOrEqual(1);
-  expect(beats).toBeLessThanOrEqual(5);
+  expect(beats).toBeLessThanOrEqual(7);
   await completeAnswer(page, beats);
 
   const horizontalOverflow = await page.evaluate(
@@ -120,32 +121,32 @@ test("Little Number Lab completes all six teaching games with no password step a
   expect(horizontalOverflow).toBeLessThanOrEqual(1);
 });
 
-test("five-frame hidden-part reasoning reveals the covered counters and records the decomposition", async ({ page }) => {
+test("extended-frame hidden-part reasoning reveals the covered counters and records the decomposition", async ({ page }) => {
   await grantKeaiAccess(page, "all");
   await page.goto("/keai");
   await page.locator('button[class*="gameCard"]').filter({ hasText: "五格阵侦探" }).click();
 
   // Round one keeps the familiar concrete build interaction.
   const buildTarget = Number(await page.locator('[class*="targetNumber"]').innerText());
-  const buildCells = page.locator('[class*="framesStage"] [class*="tenFrame"] [class*="frameCell"]');
-  await expect(buildCells).toHaveCount(5);
+  const buildCells = page.getByTestId('five-frame-build').locator('[class*="frameCell"]');
+  await expect(buildCells).toHaveCount(7);
   for (let index = 0; index < buildTarget; index += 1) await buildCells.nth(index).click();
   await page.getByRole("button", { name: "放好了！" }).click();
   await expect(page.getByText("找到了！你用自己的办法发现了答案。")).toBeVisible();
   await page.getByRole("button", { name: /再来一个小挑战/ }).click();
 
   // Round two hides both occupied and empty cells so the child cannot count the curtain.
-  const hiddenBoard = page.locator('[class*="hiddenFrame"]');
+  const hiddenBoard = page.getByTestId('five-frame-hidden');
   await expect(hiddenBoard).toBeVisible();
   const total = Number(await page.locator('[class*="targetNumber"]').innerText());
-  const visible = await hiddenBoard.locator('[class*="frameCell"][class*="frameFilled"]').count();
+  const visible = await hiddenBoard.locator('[class*="groupDisplay"] > div').count();
   const hidden = total - visible;
   expect(total).toBeGreaterThan(1);
   expect(visible).toBeGreaterThan(0);
   expect(hidden).toBeGreaterThan(0);
   await page.locator('[class*="answerChoices"] button').filter({ hasText: new RegExp("^" + hidden + "$") }).click();
   await expect(page.getByText(`一共${total}个，看到${visible}个，藏起来${hidden}个！`)).toBeVisible();
-  await expect(page.locator('[class*="frameReveal"] [class*="frameCell"][class*="frameFilled"]')).toHaveCount(total);
+  await expect(page.locator('[class*="frameReveal"] [class*="groupDisplay"] > div')).toHaveCount(total);
 
   await expect.poll(async () => {
     const data = await page.evaluate(async () => await (await fetch("/api/keai/dashboard?role=teacher")).json());
@@ -568,4 +569,22 @@ test("original playground composition survives classroom expansion", async ({pag
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await page.getByRole("button",{name:/返回探险乐园/}).click();
   await expect(hero).toBeVisible();
+});
+
+test("100以内 is playable and saves grouped collection evidence", async ({page})=>{
+  await grantKeaiAccess(page,"all");
+  await page.goto("/keai");
+  await page.getByRole("button",{name:"🚀 100 以内"}).click();
+  await page.getByRole("button",{name:/小小商店/}).click();
+  const target=Number(await page.locator('[class*="targetNumber"]').innerText());
+  expect(target).toBeGreaterThan(10);
+  expect(target).toBeLessThanOrEqual(29);
+  const groups=page.locator('button[aria-label^="选择第"][aria-label*="组"]');
+  const singles=page.locator('button[aria-label^="选择第"]:not([aria-label*="组"])');
+  for(let i=0;i<Math.floor(target/10);i++)await groups.nth(i).click();
+  for(let i=0;i<target%10;i++)await singles.nth(i).click();
+  await page.getByRole("button",{name:"装好了！"}).click();
+  await expect(page.getByText("学习记录已保存")).toBeVisible();
+  const data=await page.evaluate(async()=>await(await fetch("/api/keai/dashboard?role=teacher")).json());
+  expect(data.evidence.some((x:{gameId:string;rangeMax:number;expected:number})=>x.gameId==="collect"&&x.rangeMax===29&&x.expected===target)).toBe(true);
 });
