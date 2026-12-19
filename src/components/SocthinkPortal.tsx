@@ -24,7 +24,7 @@ export default function SocthinkPortal(){
     <span className={styles.creativityKicker}>SOCTHINK / AI CREATIVITY LAB · 2027</span>
     <h2 id="creativity-title">让想象力拥有执行力。</h2>
     <h3>AI少年创造力实验室</h3>
-    <p>从一个奇思妙想，到一个真实的作品。融合文学、艺术、科学、数学与工程，借助AI完成自己的原创项目。</p>
+    <p>创造复杂的世界，不必先学习复杂的工具。依托自主研发的 Zoria Control 智能执行系统，探索用语音和持续对话驱动电影、游戏、科学与软件创作，让孩子专注于想象、表达和创造。</p>
     <a className={styles.creativityLink} href="/creativity/">探索创造力实验室 →</a>
     <small>2027寒假 · 首期计划5人 · 5次项目制课程</small>
    </div>
