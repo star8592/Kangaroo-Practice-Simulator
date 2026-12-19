@@ -28,7 +28,7 @@ export default function SocthinkPortal(){
     <a className={styles.creativityLink} href="/creativity/">探索创造力实验室 →</a>
     <small>2027寒假 · 首期计划5人 · 5次项目制课程</small>
    </div>
-   <div className={styles.creativityArt} aria-hidden="true"><span>01 / IMAGINE</span><strong>CREATE.</strong><span>02 / DESIGN　03 / BUILD</span><div>FILM / GAMES / SCIENCE / ART</div></div>
+   <div className={styles.creativityArt} aria-hidden="true"><span>01 / IMAGINE</span><strong>CREATE.</strong><span>02 / DESIGN · 03 / BUILD</span><div>FILM / GAMES / SCIENCE / ART</div></div>
   </section>
   <section className={styles.intro}>
    <span className={styles.kicker}>SOC THINK · LEARN · TEACH · TRAIN</span>
