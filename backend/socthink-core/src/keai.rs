@@ -308,12 +308,12 @@ impl KeaiStore {
         if !valid_game(&input.game_id) {
             return Err("INVALID_GAME".into());
         }
-        if !(0..=20).contains(&input.expected) {
+        if !(0..=100).contains(&input.expected) {
             return Err("INVALID_EXPECTED".into());
         }
         let skipped = input.skipped.unwrap_or(false);
         let range_max = input.range_max.unwrap_or(4);
-        if !(1..=20).contains(&range_max) {
+        if !(1..=100).contains(&range_max) {
             return Err("INVALID_RANGE".into());
         }
         let direction = if input.game_id == "path" {
@@ -361,7 +361,7 @@ impl KeaiStore {
             ("frames", Some("hidden")) => {
                 let total = total_count.unwrap_or(0);
                 let visible = visible_count.unwrap_or(0);
-                if !(2..=5).contains(&total)
+                if !(2..=100).contains(&total)
                     || !(1..total).contains(&visible)
                     || input.expected != total - visible
                     || range_max < total
@@ -427,13 +427,13 @@ impl KeaiStore {
         if !skipped
             && !input
                 .answer
-                .is_some_and(|answer| (0..=20).contains(&answer))
+                .is_some_and(|answer| (0..=100).contains(&answer))
         {
             return Err("INVALID_ANSWER".into());
         }
         if input
             .answer
-            .is_some_and(|answer| !(0..=20).contains(&answer))
+            .is_some_and(|answer| !(0..=100).contains(&answer))
         {
             return Err("INVALID_ANSWER".into());
         }
@@ -449,7 +449,7 @@ impl KeaiStore {
             return Err("INVALID_METRICS".into());
         }
         let wrong_answers = input.wrong_answers.unwrap_or_default();
-        if wrong_answers.len() > 8 || wrong_answers.iter().any(|value| !(0..=20).contains(value)) {
+        if wrong_answers.len() > 8 || wrong_answers.iter().any(|value| !(0..=100).contains(value)) {
             return Err("INVALID_WRONG_ANSWERS".into());
         }
         let response_times_present = input.response_times_ms.is_some();
@@ -1410,7 +1410,7 @@ fn valid_game(game_id: &str) -> bool {
 fn valid_material_id(value: &str) -> bool {
     matches!(
         value,
-        "apple" | "duck" | "flower" | "star" | "strawberry" | "toy" | "block" | "shell"
+        "apple" | "duck" | "flower" | "star" | "strawberry" | "orange" | "banana" | "pear" | "grape" | "toy" | "block" | "shell"
     )
 }
 
@@ -2143,6 +2143,29 @@ mod tests {
         let tasks = due_review_tasks(&events, now_ms() + 24 * 60 * 60 * 1000);
         assert_eq!(tasks.len(), 1);
         assert_eq!(tasks[0].review_day_offset, Some(3));
+    }
+
+    #[test]
+    fn extended_keai_ranges_accept_valid_hundred_and_reject_overflow() {
+        let store = temp_store();
+        let event: EventInput = serde_json::from_value(json!({
+            "sessionId":"session-hundred-001","gameId":"collect","expected":100,
+            "answer":100,"rangeMax":100,"materialId":"grape","arrangement":"row",
+            "attempts":1,"interactionCount":10
+        })).unwrap();
+        store.append_event(event).unwrap();
+        let invalid: EventInput = serde_json::from_value(json!({
+            "sessionId":"session-hundred-002","gameId":"count","expected":101,
+            "answer":101,"rangeMax":101
+        })).unwrap();
+        assert_eq!(store.append_event(invalid).unwrap_err(),"INVALID_EXPECTED");
+        let frames: EventInput = serde_json::from_value(json!({
+            "sessionId":"session-hundred-003","gameId":"frames","expected":37,
+            "answer":37,"rangeMax":100,"materialId":"block","arrangement":"five-frame-hidden",
+            "frameMode":"hidden","totalCount":100,"visibleCount":63
+        })).unwrap();
+        store.append_event(frames).unwrap();
+        assert_eq!(store.read_events().unwrap().len(),2);
     }
 
     #[test]

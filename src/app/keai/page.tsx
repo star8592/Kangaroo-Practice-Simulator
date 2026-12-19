@@ -27,5 +27,5 @@ export default async function KeaiPage({searchParams}:{searchParams:Promise<{les
   if (!user || needsFamilyBootstrap) {
     redirect("/api/auth/guest/start?next="+encodeURIComponent(next));
   }
-  return <KeaiApp initialLessonId={lesson} initialHomework={Boolean(lesson && query.view==="homework")}/>;
+  return <KeaiApp learnerKey={user.id} initialLessonId={lesson} initialHomework={Boolean(lesson && query.view==="homework")}/>;
 }
