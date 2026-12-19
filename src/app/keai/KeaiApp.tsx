@@ -273,7 +273,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
   function difficultyFor(g:GameId){return progression.current[tier+":"+g] || initialProgress(tier);}
   function updateDifficulty(independent:boolean){if(!adaptive||task.reviewOfSessionId)return false;const before=difficultyFor(gameId);const after=advanceProgress(before,tier,independent);progression.current[tier+":"+gameId]=after;persist(tier,adaptive);return after.level>before.level;}
   function chooseTier(t:Tier){setTier(t);persist(t,adaptive);}
-  useEffect(()=>{try{const p=JSON.parse(localStorage.getItem(prefKey)||"null");if(p){setTier(p.tier===100?100:10);setAdaptive(p.adaptive!==false);progression.current=p.progress||{};}}catch{}},[prefKey]);
+  useEffect(()=>{const timer=window.setTimeout(()=>{try{const p=JSON.parse(localStorage.getItem(prefKey)||"null");if(p){progression.current=p.progress||{};setTier(p.tier===100?100:10);setAdaptive(p.adaptive!==false);}}catch{}},0);return ()=>window.clearTimeout(timer)},[prefKey]);
   const selector=<div className={styles.difficultyBar}><div role="group" aria-label="数字难度"><button aria-pressed={tier===10} onClick={()=>chooseTier(10)}>🌱 10 以内</button><button aria-pressed={tier===100} onClick={()=>chooseTier(100)}>🚀 100 以内</button></div><label><input type="checkbox" checked={adaptive} onChange={e=>{setAdaptive(e.target.checked);persist(tier,e.target.checked)}}/> 自适应进阶</label></div>;
   const [plan, setPlan] = useState<Plan>(DEFAULT_PLAN);
   const [screen, setScreen] = useState<"home" | "classroom" | "play" | "finish">(initialLessonId ? "classroom" : "home");
