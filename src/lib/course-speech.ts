@@ -38,6 +38,42 @@ export function isCourseSpeechTextAllowed(input: string): boolean {
   return /[\u3400-\u9fff]/u.test(text);
 }
 
+
+/** Split long classroom copy into short utterances to avoid cloud TTS stalls. */
+export function splitCourseSpeechText(input: string, maxChars = 28): string[] {
+  const text = cleanCourseSpeechText(input);
+  if (!text) return [];
+  const output: string[] = [];
+  let pending = "";
+  const appendLong = (segment: string) => {
+    let rest = segment;
+    while (Array.from(rest).length > maxChars) {
+      const chars = Array.from(rest);
+      const head = chars.slice(0, maxChars).join("");
+      const breaks = ["，", ",", "、", "：", ":", " "];
+      let breakAt = -1;
+      for (const mark of breaks) breakAt = Math.max(breakAt, head.lastIndexOf(mark));
+      const cut = breakAt >= Math.floor(maxChars * 0.45) ? breakAt + 1 : maxChars;
+      output.push(chars.slice(0, cut).join(""));
+      rest = chars.slice(cut).join("");
+    }
+    pending = rest;
+  };
+  const sentences = text.match(/[^。！？!?；;]+[。！？!?；;]?/gu) || [text];
+  for (const sentence of sentences) {
+    const combined = pending + sentence;
+    if (Array.from(combined).length <= maxChars) {
+      pending = combined;
+    } else {
+      if (pending) output.push(pending);
+      pending = "";
+      appendLong(sentence);
+    }
+  }
+  if (pending) output.push(pending);
+  return output;
+}
+
 function normalizeLanguage(language: string): string {
   return String(language || "").replace(/_/g, "-").toLowerCase();
 }
@@ -127,20 +163,26 @@ export async function speakCourseText(input: string): Promise<CourseSpeechResult
     const voice = await resolveMandarinVoice(synth);
     if (request !== generation) return { ok: false, reason: "cancelled" };
     if (!voice) return { ok: false, reason: "no-chinese-voice" };
-    return await new Promise((resolve) => {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.voice = voice;
-      utterance.lang = voice.lang;
-      utterance.rate = 0.92;
-      utterance.pitch = 1.04;
-      utterance.volume = 1;
-      const finish = (result: CourseSpeechResult) => {
-        resolve(request === generation ? result : { ok: false, reason: "cancelled" });
-      };
-      utterance.onend = () => finish({ ok: true });
-      utterance.onerror = () => finish({ ok: false, reason: "playback-error" });
-      try { synth.speak(utterance); } catch { resolve({ ok: false, reason: "playback-error" }); }
-    });
+    const chunks = splitCourseSpeechText(text);
+    for (const chunk of chunks) {
+      if (request !== generation) return { ok: false, reason: "cancelled" };
+      const outcome = await new Promise<CourseSpeechResult>((resolve) => {
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        utterance.voice = voice;
+        utterance.lang = voice.lang;
+        utterance.rate = 0.92;
+        utterance.pitch = 1.04;
+        utterance.volume = 1;
+        const finish = (result: CourseSpeechResult) => {
+          resolve(request === generation ? result : { ok: false, reason: "cancelled" });
+        };
+        utterance.onend = () => finish({ ok: true });
+        utterance.onerror = () => finish({ ok: false, reason: "playback-error" });
+        try { synth.speak(utterance); } catch { finish({ ok: false, reason: "playback-error" }); }
+      });
+      if (!outcome.ok) return outcome;
+    }
+    return { ok: true };
   } catch {
     return { ok: false, reason: "playback-error" };
   }
