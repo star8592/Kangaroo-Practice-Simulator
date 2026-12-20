@@ -55,6 +55,16 @@ CLIPS = [
     ("hint-collect", "把篮子里的水果排成一排，再一个一个点数。"),
     ("hint-frames", "每个格子放一个积木，填好以后再数一遍。"),
     ("hint-rhythm", "可以再听一次鼓声，不用着急。"),
+    ("goal-compare", "看看哪一边更多"),
+    ("goal-bonds", "把一个数分成两部分"),
+    ("goal-pattern", "发现颜色和形状的重复规律"),
+    ("goal-shape", "观察边和角，认识平面图形"),
+    ("goal-measure", "用小积木量一量有多长"),
+    ("goal-classify", "发现物品的共同属性"),
+    ("goal-balance", "找到让两边一样重的数量"),
+    ("goal-area", "用整齐的方格认识面积"),
+    ("goal-count-generic", "每个物品，只数一次"),
+    ("goal-path-forward", "从小兔子站着的数字开始，向前走一格"),
 ]
 
 def sha256(path: Path) -> str:

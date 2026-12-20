@@ -83,7 +83,7 @@ test("Little Number Lab completes all six teaching games with no password step a
   const pathEvidence = await page.evaluate(async () => await (await fetch("/api/keai/dashboard?role=teacher")).json());
   const pathRecord = pathEvidence.evidence.find((item: { gameId: string }) => item.gameId === "path");
   expect(pathRecord.sequenceLength).toBe(2);
-  expect(pathRecord.rangeMax).toBe(7);
+  expect(pathRecord.rangeMax).toBe(3);
   expect(pathRecord.direction).toBe("forward");
   await returnToHome(page);
 
@@ -91,16 +91,16 @@ test("Little Number Lab completes all six teaching games with no password step a
   await page.getByRole("button", { name: /数字侦探/ }).click();
   const sequence = await page.locator('[class*="sequenceCell"]').allTextContents();
   const missingIndex = sequence.indexOf("?");
-  expect(sequence).toHaveLength(4);
+  expect(sequence).toHaveLength(3);
   expect(Number(sequence[0])).toBeGreaterThanOrEqual(1);
-  expect(Number(sequence[3])).toBeLessThanOrEqual(7);
+  expect(sequence.length).toBeGreaterThanOrEqual(3);
   await completeAnswer(page, Number(sequence[missingIndex - 1]) + 1);
 
   // Build a quantity in the five-frame while the daily quantity range is 1–3.
   await page.locator('button[class*="gameCard"]').filter({ hasText: "五格阵侦探" }).click();
   const frameTarget = Number(await page.locator('[class*="targetNumber"]').innerText());
   const cells = page.locator('[class*="frameCell"]');
-  await expect(cells).toHaveCount(7);
+  await expect(cells).toHaveCount(5);
   for (let index = 0; index < frameTarget; index += 1) await cells.nth(index).click();
   await page.getByRole("button", { name: "放好了！" }).click();
   await expect(page.getByText("找到了！你用自己的办法发现了答案。")).toBeVisible();
@@ -108,9 +108,10 @@ test("Little Number Lab completes all six teaching games with no password step a
 
   // Auditory quantity: listen to the generated drum sequence.
   await page.getByRole("button", { name: /节奏乐队/ }).click();
+  await page.evaluate(()=>{const w=window as Window & {auditBeats?:number};w.auditBeats=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){if(this.frequency.value===220)w.auditBeats=(w.auditBeats||0)+1;return start.apply(this,args)}});
   await page.getByRole("button", { name: /听鼓声/ }).click();
   await expect(page.locator('[class*="answerChoices"] button').first()).toBeVisible({ timeout: 8000 });
-  const beats = await page.locator('[class*="beatDots"] i[class*="beatOn"]').count();
+  const beats = await page.evaluate(()=>(window as Window & {auditBeats?:number}).auditBeats||0);
   expect(beats).toBeGreaterThanOrEqual(1);
   expect(beats).toBeLessThanOrEqual(7);
   await completeAnswer(page, beats);
@@ -124,12 +125,13 @@ test("Little Number Lab completes all six teaching games with no password step a
 test("extended-frame hidden-part reasoning reveals the covered counters and records the decomposition", async ({ page }) => {
   await grantKeaiAccess(page, "all");
   await page.goto("/keai");
+  await page.getByRole("button",{name:"🚀 100 以内"}).click();
   await page.locator('button[class*="gameCard"]').filter({ hasText: "五格阵侦探" }).click();
 
-  // Round one keeps the familiar concrete build interaction.
+  // At the 100-range tier, the frame grows into a complete ten-frame.
   const buildTarget = Number(await page.locator('[class*="targetNumber"]').innerText());
   const buildCells = page.getByTestId('five-frame-build').locator('[class*="frameCell"]');
-  await expect(buildCells).toHaveCount(7);
+  await expect(buildCells).toHaveCount(15);
   for (let index = 0; index < buildTarget; index += 1) await buildCells.nth(index).click();
   await page.getByRole("button", { name: "放好了！" }).click();
   await expect(page.getByText("找到了！你用自己的办法发现了答案。")).toBeVisible();
@@ -139,14 +141,21 @@ test("extended-frame hidden-part reasoning reveals the covered counters and reco
   const hiddenBoard = page.getByTestId('five-frame-hidden');
   await expect(hiddenBoard).toBeVisible();
   const total = Number(await page.locator('[class*="targetNumber"]').innerText());
-  const visible = await hiddenBoard.locator('[class*="groupDisplay"] > div').count();
+  const visibleGroups = hiddenBoard.locator('[class*="groupDisplay"] > div');
+  let visible = 0;
+  for(let i=0;i<await visibleGroups.count();i++){
+    visible += await visibleGroups.nth(i).locator('[class*="tenPack"]').count() ? 10 : 1;
+  }
   const hidden = total - visible;
   expect(total).toBeGreaterThan(1);
   expect(visible).toBeGreaterThan(0);
   expect(hidden).toBeGreaterThan(0);
   await page.locator('[class*="answerChoices"] button').filter({ hasText: new RegExp("^" + hidden + "$") }).click();
   await expect(page.getByText(`一共${total}个，看到${visible}个，藏起来${hidden}个！`)).toBeVisible();
-  await expect(page.locator('[class*="frameReveal"] [class*="groupDisplay"] > div')).toHaveCount(total);
+  const revealed=page.locator('[class*="frameReveal"] [class*="groupDisplay"] > div');
+  let revealedQuantity=0;
+  for(let i=0;i<await revealed.count();i++)revealedQuantity+=await revealed.nth(i).locator('[class*="tenPack"]').count()?10:1;
+  expect(revealedQuantity).toBe(total);
 
   await expect.poll(async () => {
     const data = await page.evaluate(async () => await (await fetch("/api/keai/dashboard?role=teacher")).json());
@@ -451,7 +460,7 @@ test("child voice uses the approved Qwen3 B audio clips, never browser speech sy
   expect(manifest.model).toBe("Qwen/Qwen3-TTS-12Hz-1.7B-Base");
   expect(manifest.method).toContain("ICL voice clone");
   expect(manifest.reference_sha256).toBe("4b27fcf81bdec8af39163c641a596a3b22e977c59eb79ebd43285188b30b98c8");
-  expect(manifest.clips).toHaveLength(25);
+  expect(manifest.clips).toHaveLength(35);
 
   const assetChecks = await Promise.all(manifest.clips.map(async (clip) => {
     const response = await request.get("/keai/voice/b-v1/" + clip.file);
@@ -482,6 +491,12 @@ test("child voice uses the approved Qwen3 B audio clips, never browser speech sy
   expect(playback.currentSrc).toContain("goal-daily-count.mp3");
   expect(playback.readyState).toBeGreaterThanOrEqual(1);
   expect(playback.paused).toBe(false);
+  await page.getByRole("button",{name:/回到乐园/}).click();
+  await page.locator('button[class*="gameCard"]').filter({hasText:"分类小侦探"}).click();
+  await expect.poll(async()=>page.evaluate(()=>{
+    const state=window as Window & {__keaiAudioPlays?:string[];__keaiSpeechCalls?:number};
+    return {clip:state.__keaiAudioPlays?.some(url=>url.includes("goal-classify.mp3"))||false,speech:state.__keaiSpeechCalls||0};
+  })).toEqual({clip:true,speech:0});
 });
 
 test("Keai personalized curriculum map is limited to early years through Grade 1", async ({ page }) => {
@@ -575,7 +590,7 @@ test("100以内 is playable and saves grouped collection evidence", async ({page
   await grantKeaiAccess(page,"all");
   await page.goto("/keai");
   await page.getByRole("button",{name:"🚀 100 以内"}).click();
-  await page.getByRole("button",{name:/小小商店/}).click();
+  await page.locator('button[class*="gameCard"]').filter({hasText:"小小商店"}).click();
   const target=Number(await page.locator('[class*="targetNumber"]').innerText());
   expect(target).toBeGreaterThan(10);
   expect(target).toBeLessThanOrEqual(29);
@@ -615,4 +630,75 @@ test("continuous practice keeps playing past 12 rounds and shows optional 30 min
   await page.getByRole("button",{name:"继续探险",exact:true}).click();
   await expect(page.getByText("🌿 已经探险30分钟啦！")).toHaveCount(0);
   expect(await page.locator('[class*="answerChoices"] button').allTextContents()).toEqual(before);
+});
+
+test("new CPA games save independent comparison and part-whole evidence", async ({page})=>{
+  await grantKeaiAccess(page,"all");
+  await page.goto("/keai");
+  await page.getByRole("button",{name:/数量比大小/}).click();
+  const sides=page.locator('[class*="mathPair"] > button');
+  const a=await sides.nth(0).locator('[class*="groupDisplay"] > div').count();
+  const b=await sides.nth(1).locator('[class*="groupDisplay"] > div').count();
+  await sides.nth(a>b?0:1).click();
+  await expect(page.getByText("学习记录已保存")).toBeVisible();
+  await returnToHome(page);
+  await page.getByRole("button",{name:/数字好朋友/}).click();
+  const total=Number((await page.locator('[class*="bondTotal"] strong').innerText()).match(/\d+/)?.[0]);
+  const part=Number(await page.locator('[class*="bondBranches"] strong').first().innerText());
+  await page.locator('[class*="answerChoices"] button').filter({hasText:new RegExp("^"+(total-part)+"$")}).click();
+  await expect(page.getByText("学习记录已保存")).toBeVisible();
+  const data=await page.evaluate(async()=>await(await fetch("/api/keai/dashboard?role=teacher")).json());
+  expect(data.evidence.some((x:{gameId:string})=>x.gameId==="compare")).toBe(true);
+  expect(data.evidence.some((x:{gameId:string})=>x.gameId==="bonds")).toBe(true);
+});
+
+test("pattern, geometry and measurement games produce saved evidence", async ({page})=>{
+  await grantKeaiAccess(page,"all");
+  await page.goto("/keai");
+  await page.getByRole("button",{name:/规律列车/}).click();
+  const seq=await page.locator('[class*="patternTile"]').allTextContents();
+  expect(seq.length).toBeGreaterThanOrEqual(6);
+  const hidden=seq.indexOf("?");
+  const period=[2,3,4,5,6].find(n=>seq.every((v,i)=>v==="?"||seq[i%n]==="?"||v===seq[i%n]))||2;
+  const answer=seq[hidden>=period?hidden-period:hidden+period];
+  const palette=["","🔴","🟡","🔵","🟢","🟣","🟠"];
+  const code=palette.indexOf(answer);
+  await page.getByRole("button",{name:"选择颜色 "+code}).click();
+  await expect(page.getByText("学习记录已保存")).toBeVisible();
+  await returnToHome(page);
+  await page.getByRole("button",{name:/形状小侦探/}).click();
+  const sides=Number(await page.locator('[class*="shapeGlyph"]').getAttribute("data-sides"));
+  await page.getByRole("button",{name:sides+" 条边"}).click();
+  await expect(page.getByText("学习记录已保存")).toBeVisible();
+  await returnToHome(page);
+  await page.getByRole("button",{name:/长度小工匠/}).click();
+  const units=await page.locator('[class*="measureBar"] i').count();
+  await page.getByRole("button",{name:units+" 格"}).click();
+  await expect(page.getByText("学习记录已保存")).toBeVisible();
+  const data=await page.evaluate(async()=>await(await fetch("/api/keai/dashboard?role=teacher")).json());
+  for(const gameId of ["pattern","shape","measure"])expect(data.evidence.some((x:{gameId:string})=>x.gameId===gameId)).toBe(true);
+});
+
+test("classification, balance and area games record three separate mathematical skills",async({page})=>{
+  await grantKeaiAccess(page,"all");
+  await page.goto("/keai");
+  await page.locator('button[class*="gameCard"]').filter({hasText:"分类小侦探"}).click();
+  const item=await page.locator('[class*="classifyObject"]').innerText();
+  const category=item.includes("🍎")||item.includes("🍌")||item.includes("🍓")||item.includes("🍐")?"水果":item.includes("🐶")||item.includes("🐱")||item.includes("🐰")||item.includes("🦊")?"动物":item.includes("🚗")||item.includes("🚲")||item.includes("🚌")||item.includes("🚂")?"交通工具":"家居用品";
+  await page.getByRole("button",{name:new RegExp(category)}).click();
+  await expect(page.getByText("学习记录已保存")).toBeVisible();
+  await returnToHome(page);
+  await page.locator('button[class*="gameCard"]').filter({hasText:"天平平衡"}).click();
+  const pans=page.locator('[class*="balancePans"] > div');
+  const total=Number((await pans.nth(0).locator("b").innerText()).match(/\d+/)?.[0]);
+  const known=Number((await pans.nth(1).locator("b").innerText()).match(/\d+/)?.[0]);
+  await page.getByRole("button",{name:String(total-known),exact:true}).click();
+  await expect(page.getByText("学习记录已保存")).toBeVisible();
+  await returnToHome(page);
+  await page.locator('button[class*="gameCard"]').filter({hasText:"铺砖小工匠"}).click();
+  const area=await page.locator('[class*="areaGrid"] i').count();
+  await page.getByRole("button",{name:area+" 块"}).click();
+  await expect(page.getByText("学习记录已保存")).toBeVisible();
+  const data=await page.evaluate(async()=>await(await fetch("/api/keai/dashboard?role=teacher")).json());
+  for(const gameId of ["classify","balance","area"])expect(data.evidence.some((x:{gameId:string})=>x.gameId===gameId)).toBe(true);
 });

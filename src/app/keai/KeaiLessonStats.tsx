@@ -14,7 +14,12 @@ export type GameStats = {
 };
 type Role = "caregiver"|"parent"|"teacher";
 const pct=(n?:number|null)=>n==null?"待观察":Math.round(n*100)+"%";
-const engines=[["count","点数"],["collect","按数取物"],["path","数字路径"],["detect","数字侦探"],["frames","数量结构"],["rhythm","听觉数感"]] as const;
+const engines=[
+  ["count","点点数数"],["collect","小小商店"],["path","数字小路"],["detect","数字侦探"],
+  ["frames","格阵侦探"],["rhythm","节奏乐队"],["compare","数量比大小"],["bonds","数字好朋友"],
+  ["pattern","规律列车"],["shape","形状小侦探"],["measure","长度小工匠"],["classify","分类小侦探"],
+  ["balance","天平平衡"],["area","铺砖小工匠"],
+] as const;
 function GameReport({title,goal,stats,role}:{title:string;goal?:string;stats?:GameStats;role:Role}){
   const n=stats?.validRounds||0;
   return <article className={styles.analyticsCard}>

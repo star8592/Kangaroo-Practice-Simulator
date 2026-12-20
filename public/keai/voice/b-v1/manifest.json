@@ -60,6 +60,54 @@
       "generation_seconds": 7.8
     },
     {
+      "key": "goal-area",
+      "text": "用整齐的方格认识面积",
+      "file": "goal-area.mp3",
+      "sha256": "b23b5b560b4140177f97fbf0754ebacdcfbe9545cc6f253ab08b9ddf2a2123f3",
+      "duration_seconds": 2.64,
+      "bytes": 21740,
+      "sample_rate": 24000,
+      "rms": 0.1515,
+      "peak": 0.50722,
+      "generation_seconds": 9.61
+    },
+    {
+      "key": "goal-balance",
+      "text": "找到让两边一样重的数量",
+      "file": "goal-balance.mp3",
+      "sha256": "11427ccb0ab4ebbbefd24bb7d439a571fd10e777e0549b02cc1877b172edf74a",
+      "duration_seconds": 2.72,
+      "bytes": 22508,
+      "sample_rate": 24000,
+      "rms": 0.1394,
+      "peak": 0.55449,
+      "generation_seconds": 9.27
+    },
+    {
+      "key": "goal-bonds",
+      "text": "把一个数分成两部分",
+      "file": "goal-bonds.mp3",
+      "sha256": "04cb976d6c8752b94a02323a73d9c30286252b2a9610f416587f780543501cca",
+      "duration_seconds": 2.16,
+      "bytes": 17900,
+      "sample_rate": 24000,
+      "rms": 0.1308,
+      "peak": 0.51008,
+      "generation_seconds": 9.8
+    },
+    {
+      "key": "goal-classify",
+      "text": "发现物品的共同属性",
+      "file": "goal-classify.mp3",
+      "sha256": "e457b6d158bdb2fd10b038e11cbe04ce68e9cc42b6b51ac4b5590fb4dc301906",
+      "duration_seconds": 2.48,
+      "bytes": 20588,
+      "sample_rate": 24000,
+      "rms": 0.12084,
+      "peak": 0.50808,
+      "generation_seconds": 8.46
+    },
+    {
       "key": "goal-collect",
       "text": "按数量完成小订单。",
       "file": "goal-collect.mp3",
@@ -72,6 +120,18 @@
       "generation_seconds": 7.24
     },
     {
+      "key": "goal-compare",
+      "text": "看看哪一边更多",
+      "file": "goal-compare.mp3",
+      "sha256": "31ee619fc1c7bf7e07a6350954f46e24854ef2da2bf883a525e6336b44a11f2a",
+      "duration_seconds": 1.68,
+      "bytes": 14060,
+      "sample_rate": 24000,
+      "rms": 0.145,
+      "peak": 0.42597,
+      "generation_seconds": 7.51
+    },
+    {
       "key": "goal-count",
       "text": "每个苹果，只数一次。",
       "file": "goal-count.mp3",
@@ -82,6 +142,18 @@
       "rms": 0.13171,
       "peak": 0.48844,
       "generation_seconds": 8.81
+    },
+    {
+      "key": "goal-count-generic",
+      "text": "每个物品，只数一次",
+      "file": "goal-count-generic.mp3",
+      "sha256": "f08b01f1fbcd51c9ee13b0bd6df8e9e5b589aed3e3c3e5b8b9b2d67b1369b467",
+      "duration_seconds": 2.8,
+      "bytes": 23084,
+      "sample_rate": 24000,
+      "rms": 0.11015,
+      "peak": 0.47538,
+      "generation_seconds": 9.98
     },
     {
       "key": "goal-daily-collect",
@@ -144,6 +216,18 @@
       "generation_seconds": 7.64
     },
     {
+      "key": "goal-measure",
+      "text": "用小积木量一量有多长",
+      "file": "goal-measure.mp3",
+      "sha256": "11b02f6fb4ec99002faf2afcc5982397175f961c199075225b8936020c5f129d",
+      "duration_seconds": 2.56,
+      "bytes": 21164,
+      "sample_rate": 24000,
+      "rms": 0.14445,
+      "peak": 0.51261,
+      "generation_seconds": 14.2
+    },
+    {
       "key": "goal-path",
       "text": "向前走，也向后退。",
       "file": "goal-path.mp3",
@@ -156,6 +240,30 @@
       "generation_seconds": 8.79
     },
     {
+      "key": "goal-path-forward",
+      "text": "从小兔子站着的数字开始，向前走一格",
+      "file": "goal-path-forward.mp3",
+      "sha256": "a0994ae3e382c9b0ba0ef89d2c52c8f60db5831ded2d7c7199c4167081e58058",
+      "duration_seconds": 4.0,
+      "bytes": 32684,
+      "sample_rate": 24000,
+      "rms": 0.1071,
+      "peak": 0.50116,
+      "generation_seconds": 13.53
+    },
+    {
+      "key": "goal-pattern",
+      "text": "发现颜色和形状的重复规律",
+      "file": "goal-pattern.mp3",
+      "sha256": "7ccec698356942a4eae665d4c310e9b3d701969c32b7d9937ad64703e07d4080",
+      "duration_seconds": 2.8,
+      "bytes": 23084,
+      "sample_rate": 24000,
+      "rms": 0.13981,
+      "peak": 0.60998,
+      "generation_seconds": 10.57
+    },
+    {
       "key": "goal-rhythm",
       "text": "听一听，有几下？",
       "file": "goal-rhythm.mp3",
@@ -166,6 +274,18 @@
       "rms": 0.10643,
       "peak": 0.44856,
       "generation_seconds": 8.45
+    },
+    {
+      "key": "goal-shape",
+      "text": "观察边和角，认识平面图形",
+      "file": "goal-shape.mp3",
+      "sha256": "e6ceb4c50ce28dc6d82f34a9ea32779bca543b5062f37f2ee6376959f79e9f7b",
+      "duration_seconds": 3.2,
+      "bytes": 26348,
+      "sample_rate": 24000,
+      "rms": 0.10261,
+      "peak": 0.44687,
+      "generation_seconds": 12.82
     },
     {
       "key": "hint-collect",

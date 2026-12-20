@@ -1475,6 +1475,14 @@ fn game_skill(game_id: &str) -> Option<(&'static str, &'static str, &'static str
         "path" => Some(("number_sequence", "数字小路", "任意起点接数")),
         "detect" => Some(("number_order", "数字侦探", "数字顺序与缺失数")),
         "frames" => Some(("cardinality", "数字积木", "数量结构与总数")),
+        "compare" => Some(("quantity_comparison", "数量比大小", "数量比较")),
+        "bonds" => Some(("number_bonds", "数字好朋友", "部分与整体")),
+        "pattern" => Some(("pattern_recognition", "规律列车", "模式识别与规律")),
+        "shape" => Some(("geometry_properties", "形状小侦探", "平面图形与属性")),
+        "measure" => Some(("measurement_units", "长度小工匠", "非标准单位测量")),
+        "classify" => Some(("classification_sets", "分类小侦探", "属性分类与集合")),
+        "balance" => Some(("equivalence_balance", "天平平衡", "等量关系与未知数")),
+        "area" => Some(("area_arrays", "铺砖小工匠", "面积与阵列结构")),
         "rhythm" => Some(("auditory_quantity", "节奏乐队", "听觉数量感")),
         _ => None,
     }
@@ -1500,6 +1508,14 @@ fn error_type_for(game_id: &str, expected: i32, answer: i32) -> Option<String> {
         "detect" => "missing_number_confusion",
         "frames" => "quantity_structure_confusion",
         "rhythm" => "auditory_quantity_confusion",
+        "compare" => "quantity_comparison_confusion",
+        "bonds" => "part_whole_confusion",
+        "pattern" => "pattern_sequence_confusion",
+        "shape" => "shape_attribute_confusion",
+        "measure" => "unit_measurement_confusion",
+        "classify" => "classification_confusion",
+        "balance" => "equivalence_confusion",
+        "area" => "area_array_confusion",
         _ => return None,
     };
     Some(value.into())
@@ -1617,7 +1633,10 @@ fn retention_summary(events: &[KeaiEvent], now: i64) -> Value {
 
 fn build_skill_stats(events: &[KeaiEvent]) -> Vec<SkillStat> {
     let mut result = Vec::new();
-    for game_id in ["count", "collect", "path", "detect", "frames", "rhythm"] {
+    for game_id in [
+        "count", "collect", "path", "detect", "frames", "rhythm", "compare", "bonds", "pattern",
+        "shape", "measure", "classify", "balance", "area",
+    ] {
         let Some((skill_id, game_title, skill_label)) = game_skill(game_id) else {
             continue;
         };
