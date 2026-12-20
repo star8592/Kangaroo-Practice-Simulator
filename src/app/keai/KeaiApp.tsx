@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import styles from "./keai.module.css";
 import classroomStyles from "./classroom.module.css";
 import KeaiClassroom from "./KeaiClassroom";
+import { cancelCourseSpeech, prepareCourseSpeech, speakCourseText } from "@/lib/course-speech";
 import { LESSONS, type LessonGame } from "./lesson-content";
 import { saveEvent, flushQueuedEvents, type RecordSync } from "./event-queue";
 import { EYE_BREAK_MS, advancePracticeClock, formatPracticeTime } from "./practice-clock";
@@ -71,35 +72,6 @@ const GAME_TIPS: Record<GameId, string> = {
   rhythm: "听完再选，不需要抢答；可以请孩子轻轻跟着拍手。",
 };
 
-
-const VOICE_CLIPS: Record<string, string> = {
-  "每个苹果，只数一次": "/keai/voice/b-v1/goal-count.mp3",
-  "按数量完成小订单": "/keai/voice/b-v1/goal-collect.mp3",
-  "向前走，也向后退": "/keai/voice/b-v1/goal-path.mp3",
-  "找出藏起来的数字": "/keai/voice/b-v1/goal-detect.mp3",
-  "把数量放进格子里": "/keai/voice/b-v1/goal-frames.mp3",
-  "听一听，有几下？": "/keai/voice/b-v1/goal-rhythm.mp3",
-  "每个苹果只数一次，最后说出一共有几个。": "/keai/voice/b-v1/goal-daily-count.mp3",
-  "听到数量后，拿出一样多的水果。": "/keai/voice/b-v1/goal-daily-collect.mp3",
-  "从熟悉的数字开始，向前走一步。": "/keai/voice/b-v1/goal-path.mp3",
-  "找到了，真不错！": "/keai/voice/b-v1/found.mp3",
-  "没关系，再观察一下。我们慢慢来。": "/keai/voice/b-v1/retry-generic.mp3",
-  "篮子里好像还少几个，再数一数。": "/keai/voice/b-v1/retry-collect-fewer.mp3",
-  "篮子里好像多了一些，拿回几个试试。": "/keai/voice/b-v1/retry-collect-more.mp3",
-  "还有几个格子需要放积木，再看一看。": "/keai/voice/b-v1/retry-frames-fewer.mp3",
-  "我们把多出来的积木拿下来吧。": "/keai/voice/b-v1/retry-frames-more.mp3",
-  "苹果都点过啦，一共有几个？": "/keai/voice/b-v1/apple-question.mp3",
-  "仔细听一听": "/keai/voice/b-v1/listen-carefully.mp3",
-  "有几下鼓声？": "/keai/voice/b-v1/beat-question.mp3",
-  "今天的探险完成啦！": "/keai/voice/b-v1/finish.mp3",
-  "从小兔子站着的数字开始，向前走一格。": "/keai/voice/b-v1/goal-path.mp3",
-  "从小兔子站着的数字开始，向后退一格。": "/keai/voice/b-v1/hint-path.mp3",
-  "从左往右读一遍，想想中间应该接哪个数字。": "/keai/voice/b-v1/hint-detect.mp3",
-  "每个苹果只点一次，可以从左边开始慢慢数。": "/keai/voice/b-v1/hint-count.mp3",
-  "把篮子里的水果排成一排，再一个一个点数。": "/keai/voice/b-v1/hint-collect.mp3",
-  "每个格子放一个积木，填好以后再数一遍。": "/keai/voice/b-v1/hint-frames.mp3",
-  "可以再听一次鼓声，不用着急。": "/keai/voice/b-v1/hint-rhythm.mp3",
-};
 
 const DEFAULT_PLAN: Plan = {
   stage: "数感重建 · 1～3",
@@ -261,6 +233,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
   const [sessionId, setSessionId] = useState("");
   const [startedAt, setStartedAt] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [speechNotice, setSpeechNotice] = useState("");
   const [rhythmPlaying, setRhythmPlaying] = useState(false);
   const [beat, setBeat] = useState(0);
   const [syncState, setSyncState] = useState<"ready" | RecordSync>("ready");
@@ -285,8 +258,6 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
   function resumePractice(){practiceClock.current=0;setPracticeMs(0);setEyeReminder(false);setResting(false);try{sessionStorage.setItem(practiceKey,"0")}catch{}}
   const audioRef = useRef<AudioContext | null>(null);
   const responseTimesRef = useRef<number[]>([]);
-  const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
-  const voiceCacheRef = useRef<Map<string, HTMLAudioElement>>(new Map());
   const timerRefs = useRef<number[]>([]);
 
   useEffect(() => {
@@ -296,11 +267,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
       .then((response) => response.ok ? response.json() as Promise<Plan> : null)
       .then((value) => { if (active && value?.tasks?.length) setPlan(value); })
       .catch(() => undefined);
-    for (const url of new Set(Object.values(VOICE_CLIPS))) {
-      const audio = new Audio(url);
-      audio.preload = "auto";
-      voiceCacheRef.current.set(url, audio);
-    }
+    prepareCourseSpeech();
     void flushQueuedEvents(learnerKey);
     const onOnline = () => { void flushQueuedEvents(learnerKey); };
     const queueTimer=window.setInterval(onOnline,30000);
@@ -313,9 +280,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
 
   useEffect(() => () => {
     timerRefs.current.forEach((timer) => window.clearTimeout(timer));
-    voiceCacheRef.current.forEach((audio) => { audio.pause(); audio.src = ""; });
-    voiceCacheRef.current.clear();
-    voiceAudioRef.current = null;
+    cancelCourseSpeech();
     audioRef.current?.close().catch(() => undefined);
   }, []);
 
@@ -343,23 +308,17 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
 
   function speak(text: string) {
     if (!soundEnabled || typeof window === "undefined") return;
-    const url = VOICE_CLIPS[text];
-    if (!url) {
-      if ("speechSynthesis" in window) { try { voiceAudioRef.current?.pause(); window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang="zh-CN"; utterance.rate=0.85; window.speechSynthesis.speak(utterance); } catch {} }
-      return;
-    }
-    try {
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      const current = voiceAudioRef.current;
-      if (current) {
-        current.pause();
-        current.currentTime = 0;
+    setSpeechNotice("");
+    void speakCourseText(text).then((result) => {
+      if (result.ok || result.reason === "cancelled") return;
+      if (result.reason === "no-chinese-voice") {
+        setSpeechNotice("这台设备没有可用的普通话语音。请在系统语音设置中安装中文（普通话）语音后再播放。");
+      } else if (result.reason === "invalid-text") {
+        setSpeechNotice("这段内容未通过朗读检查，已阻止播放。");
+      } else {
+        setSpeechNotice("语音暂时无法播放，请检查设备的语音服务。");
       }
-      const audio = voiceCacheRef.current.get(url) || new Audio(url);
-      audio.currentTime = 0;
-      voiceAudioRef.current = audio;
-      void audio.play().catch(() => undefined);
-    } catch {}
+    });
   }
 
   function beginRound(nextTask: PlanTask, nextIndex: number, seed = sessionId) {
@@ -579,9 +538,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
   function goHome() {
     timerRefs.current.forEach((timer) => window.clearTimeout(timer));
     timerRefs.current = [];
-    voiceAudioRef.current?.pause();
-    if (voiceAudioRef.current) voiceAudioRef.current.currentTime = 0;
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    cancelCourseSpeech();
     setScreen(lessonPhase && lessonId ? "classroom" : "home");
     if (lessonPhase && lessonId) window.setTimeout(()=>document.getElementById(lessonPhase==="h"?"homework":lessonPhase==="a"?"phase-2":"phase-4")?.scrollIntoView({block:"start"}),50);
     setRound(null);
@@ -589,6 +546,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
   }
 
   function selectLesson(id: string) {
+    cancelCourseSpeech();
     setLessonId(id); setLessonPhase(null); setCompletedGames([]); setScreen("classroom"); window.scrollTo(0,0);
     window.history.replaceState(null,"", "/keai?lesson="+id);
   }
@@ -597,7 +555,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
     window.scrollTo(0,0);
     beginTask({...g,id:"kl"+lessonId+"-"+phase,durationMinutes:phase==="h"?3:8,caregiverTip:GAME_TIPS[g.gameId]}, {id:lessonId,phase});
   }
-  function exitClassroom(){setLessonId(null);setLessonPhase(null);setScreen("home");window.history.replaceState(null,"","/keai");}
+  function exitClassroom(){cancelCourseSpeech();setLessonId(null);setLessonPhase(null);setScreen("home");window.history.replaceState(null,"","/keai");}
   const activeLesson = LESSONS.find(item=>item.id===lessonId);
   function fullscreen() {
     const element = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -636,9 +594,8 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
         <div className={styles.topActions}>
           <button className={styles.soundButton} onClick={() => {
             if (soundEnabled) {
-              if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-              voiceAudioRef.current?.pause();
-              if (voiceAudioRef.current) voiceAudioRef.current.currentTime = 0;
+              cancelCourseSpeech();
+              setSpeechNotice("");
             }
             setSoundEnabled((value) => !value);
           }} aria-pressed={soundEnabled}>
@@ -650,6 +607,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
           <button className={styles.fullscreenButton} onClick={fullscreen} aria-label="全屏">⛶</button>
         </div>
       </header>
+      {speechNotice && <p className={styles.speechNotice} role="status" aria-live="polite">{speechNotice}</p>}
 
       {screen === "home" && (
         <section className={styles.home}>
@@ -735,7 +693,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
         </section>
       )}
 
-      {activeLesson && <div hidden={screen !== "classroom"}>{selector}<KeaiClassroom key={activeLesson.id} lesson={activeLesson} onBack={exitClassroom} onGame={startLessonGame} completedGames={completedGames}/></div>}
+      {activeLesson && <div hidden={screen !== "classroom"}>{selector}<KeaiClassroom key={activeLesson.id} lesson={activeLesson} onBack={exitClassroom} onGame={startLessonGame} onSpeak={speak} completedGames={completedGames}/></div>}
 
       {screen === "play" && round && (
         <section className={styles.playArea}>
