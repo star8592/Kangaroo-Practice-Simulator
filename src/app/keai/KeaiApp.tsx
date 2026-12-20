@@ -9,7 +9,7 @@ import { saveEvent, flushQueuedEvents, type RecordSync } from "./event-queue";
 import { EYE_BREAK_MS, advancePracticeClock, formatPracticeTime } from "./practice-clock";
 import { gameRange, gameLimit, rhythmOffsets, initialProgress, advanceProgress, units, totalUnits, type Tier, type Progress } from "./difficulty";
 
-type GameId = "count" | "collect" | "path" | "detect" | "frames" | "rhythm" | "compare" | "bonds";
+type GameId = "count" | "collect" | "path" | "detect" | "frames" | "rhythm" | "compare" | "bonds" | "pattern" | "shape" | "measure" | "classify" | "balance" | "area";
 type MaterialId = "apple" | "duck" | "flower" | "star" | "strawberry" | "orange" | "banana" | "pear" | "grape" | "toy" | "block" | "shell";
 type Arrangement = "row" | "cluster" | "scattered" | "circle" | "vertical" | "five-frame-standard" | "five-frame-hidden";
 type FrameMode = "build" | "hidden";
@@ -41,6 +41,8 @@ type Round = {
   start?: number;
   direction?: "backward" | "forward";
   sequence?: number[];
+  patternLevel?: number;
+  items?: string[];
   hiddenIndex?: number;
   pathSteps?: number[];
   materialId?: MaterialId;
@@ -62,6 +64,12 @@ const GAME_META: Array<{ id: GameId; icon: string; title: string; sub: string; c
   { id: "frames", icon: "🧩", title: "五格阵侦探", sub: "摆一摆、藏一藏，发现数量关系", color: "yellow" },
   { id: "compare", icon: "⚖️", title: "数量比大小", sub: "看看哪一边更多", color: "mint" },
   { id: "bonds", icon: "🍓", title: "数字好朋友", sub: "把一个数分成两部分", color: "peach" },
+  { id: "pattern", icon: "🚂", title: "规律列车", sub: "发现颜色和形状的重复规律", color: "lilac" },
+  { id: "shape", icon: "🔷", title: "形状小侦探", sub: "观察边和角，认识平面图形", color: "blue" },
+  { id: "measure", icon: "📏", title: "长度小工匠", sub: "用小积木量一量有多长", color: "yellow" },
+  { id: "classify", icon: "🧺", title: "分类小侦探", sub: "发现物品的共同属性", color: "mint" },
+  { id: "balance", icon: "⚖️", title: "天平平衡", sub: "找到让两边一样重的数量", color: "peach" },
+  { id: "area", icon: "🧱", title: "铺砖小工匠", sub: "用整齐的方格认识面积", color: "blue" },
   { id: "rhythm", icon: "🥁", title: "节奏乐队", sub: "听一听，有几下？", color: "pink" },
 ];
 
@@ -73,6 +81,12 @@ const GAME_TIPS: Record<GameId, string> = {
   frames: "先看一共有几个，再遮住一部分，让孩子自己推理；需要时再揭开验证。",
   compare: "先观察两边的数量，必要时逐个配对，再判断哪边更多。",
   bonds: "先看总数，再看已知的一部分，找出另一部分。",
+  pattern: "先观察前面的颜色和形状，看看它们怎样重复。",
+  shape: "慢慢观察图形的边和角，不用着急。",
+  measure: "每一小格都是一个相同的单位，从头到尾量一量。",
+  classify: "观察这个物品的特点，再把它送到正确的分类篮里。",
+  balance: "天平两边一样重才会平衡，看看还需要添几个。",
+  area: "一格铺一块砖，先看有几行，再看每行有几块。",
   rhythm: "听完再选，不需要抢答；可以请孩子轻轻跟着拍手。",
 };
 
@@ -84,6 +98,17 @@ const VOICE_CLIPS: Record<string, string> = {
   "找出藏起来的数字": "/keai/voice/b-v1/goal-detect.mp3",
   "把数量放进格子里": "/keai/voice/b-v1/goal-frames.mp3",
   "听一听，有几下？": "/keai/voice/b-v1/goal-rhythm.mp3",
+  "每个物品，只数一次": "/keai/voice/b-v1/goal-count-generic.mp3",
+  "从小兔子站着的数字开始，向前走一格。": "/keai/voice/b-v1/goal-path-forward.mp3",
+  "从熟悉的数字开始，向前走一步。": "/keai/voice/b-v1/goal-path-forward.mp3",
+  "看看哪一边更多": "/keai/voice/b-v1/goal-compare.mp3",
+  "把一个数分成两部分": "/keai/voice/b-v1/goal-bonds.mp3",
+  "发现颜色和形状的重复规律": "/keai/voice/b-v1/goal-pattern.mp3",
+  "观察边和角，认识平面图形": "/keai/voice/b-v1/goal-shape.mp3",
+  "用小积木量一量有多长": "/keai/voice/b-v1/goal-measure.mp3",
+  "发现物品的共同属性": "/keai/voice/b-v1/goal-classify.mp3",
+  "找到让两边一样重的数量": "/keai/voice/b-v1/goal-balance.mp3",
+  "用整齐的方格认识面积": "/keai/voice/b-v1/goal-area.mp3",
   "每个苹果只数一次，最后说出一共有几个。": "/keai/voice/b-v1/goal-daily-count.mp3",
   "听到数量后，拿出一样多的水果。": "/keai/voice/b-v1/goal-daily-collect.mp3",
 
@@ -104,6 +129,23 @@ const VOICE_CLIPS: Record<string, string> = {
   "把篮子里的水果排成一排，再一个一个点数。": "/keai/voice/b-v1/hint-collect.mp3",
   "每个格子放一个积木，填好以后再数一遍。": "/keai/voice/b-v1/hint-frames.mp3",
   "可以再听一次鼓声，不用着急。": "/keai/voice/b-v1/hint-rhythm.mp3",
+};
+
+const GAME_INTRO_VOICE: Record<GameId,string> = {
+  count:"每个物品，只数一次",
+  collect:"按数量完成小订单",
+  path:"从小兔子站着的数字开始，向前走一格。",
+  detect:"找出藏起来的数字",
+  frames:"把数量放进格子里",
+  rhythm:"听一听，有几下？",
+  compare:"看看哪一边更多",
+  bonds:"把一个数分成两部分",
+  pattern:"发现颜色和形状的重复规律",
+  shape:"观察边和角，认识平面图形",
+  measure:"用小积木量一量有多长",
+  classify:"发现物品的共同属性",
+  balance:"找到让两边一样重的数量",
+  area:"用整齐的方格认识面积",
 };
 
 const DEFAULT_PLAN: Plan = {
@@ -164,6 +206,39 @@ function makeRound(task: PlanTask, roundIndex: number, seed: string): Round {
     reviewOfSessionId: task.reviewOfSessionId,
     reviewDayOffset: task.reviewDayOffset,
   };
+  if(gameId==="classify"){
+    const groups=[["🍎","🍌","🍓","🍐"],["🐶","🐱","🐰","🦊"],["🚗","🚲","🚌","🚂"],["🏠","🪑","🛏️","💡"]];
+    const category=randomInt(1,Math.max(2,rangeMax));
+    const items=groups[category-1];
+    return {expected:category,rangeMax:Math.max(2,rangeMax),objects:1,items:[pickVariant(items,seed,roundIndex)],...review};
+  }
+  if(gameId==="balance"){
+    const total=randomInt(Math.max(2,min),Math.max(2,rangeMax));
+    const known=randomInt(1,total-1);
+    return {expected:total-known,rangeMax,objects:0,pair:[total,known],...review};
+  }
+  if(gameId==="area"){
+    const maxCells=Math.max(4,rangeMax);
+    const rows=randomInt(2,Math.max(2,Math.min(10,Math.floor(Math.sqrt(maxCells)))));
+    const cols=randomInt(2,Math.max(2,Math.min(10,Math.floor(maxCells/rows))));
+    const expected=rows*cols;
+    return {expected,rangeMax:Math.max(rangeMax,expected),objects:expected,pair:[rows,cols],...review};
+  }
+  if(gameId==="pattern"){
+    const symbols=Math.max(2,Math.min(6,rangeMax));
+    const patterns:Record<number,number[]>={2:[1,2,1,2,1,2],3:[1,1,2,1,1,2],4:[1,2,3,1,2,3],5:[1,2,2,3,4,1,2,2,3,4],6:[1,2,3,4,5,6,1,2,3,4,5,6]};
+    const sequence=patterns[symbols]||patterns[2];
+    const hiddenIndex=symbols<=2?3:Math.min(sequence.length-2,Math.max(2,roundIndex%sequence.length));
+    return {expected:sequence[hiddenIndex],rangeMax:symbols,objects:0,sequence,hiddenIndex,...review};
+  }
+  if(gameId==="shape"){
+    const expected=randomInt(min,rangeMax);
+    return {expected,rangeMax,objects:0,start:expected,...review};
+  }
+  if(gameId==="measure"){
+    const expected=randomInt(min,rangeMax);
+    return {expected,rangeMax,objects:expected,...review};
+  }
   if(gameId==="compare"){
     const a=randomInt(Math.max(2,min),Math.max(2,rangeMax));
     const b=randomInt(1,a-1);
@@ -250,12 +325,23 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
   const [adaptive,setAdaptive]=useState(true);
   const progression=useRef<Record<string,Progress>>({});
   const roundDone=useRef(false);
-  const prefKey="keai.difficulty.v1."+learnerKey;
+  const prefKey="keai.difficulty.v2."+learnerKey;
   function persist(t:Tier,a:boolean){try{localStorage.setItem(prefKey,JSON.stringify({tier:t,adaptive:a,progress:progression.current}));}catch{}}
   function difficultyFor(g:GameId){return progression.current[tier+":"+g] || initialProgress(tier);}
   function updateDifficulty(independent:boolean){if(!adaptive||task.reviewOfSessionId)return false;const before=difficultyFor(gameId);const after=advanceProgress(before,tier,independent);progression.current[tier+":"+gameId]=after;persist(tier,adaptive);return after.level>before.level;}
   function chooseTier(t:Tier){setTier(t);persist(t,adaptive);}
-  useEffect(()=>{const timer=window.setTimeout(()=>{try{const p=JSON.parse(localStorage.getItem(prefKey)||"null");if(p){progression.current=p.progress||{};setTier(p.tier===100?100:10);setAdaptive(p.adaptive!==false);}}catch{}},0);return ()=>window.clearTimeout(timer)},[prefKey]);
+  useEffect(()=>{const timer=window.setTimeout(()=>{try{
+    const current=localStorage.getItem(prefKey);
+    const legacyKey=prefKey.replace("difficulty.v2.","difficulty.v1.");
+    const legacy=!current?localStorage.getItem(legacyKey):null;
+    const p=JSON.parse(current||legacy||"null");
+    if(p){
+      progression.current=p.progress||{};
+      if(legacy){for(const [key,value] of Object.entries(progression.current)){if(key.startsWith("10:")){const item=value as Progress;item.level=Math.max(0,item.level-1);}}}
+      setTier(p.tier===100?100:10);setAdaptive(p.adaptive!==false);
+      if(legacy)try{localStorage.setItem(prefKey,JSON.stringify({tier:p.tier,adaptive:p.adaptive,progress:progression.current}))}catch{}
+    }
+  }catch{}},0);return ()=>window.clearTimeout(timer)},[prefKey]);
   const selector=<div className={styles.difficultyBar}><div role="group" aria-label="数字难度"><button aria-pressed={tier===10} onClick={()=>chooseTier(10)}>🌱 10 以内</button><button aria-pressed={tier===100} onClick={()=>chooseTier(100)}>🚀 100 以内</button></div><label><input type="checkbox" checked={adaptive} onChange={e=>{setAdaptive(e.target.checked);persist(tier,e.target.checked)}}/> 自适应进阶</label></div>;
   const [plan, setPlan] = useState<Plan>(DEFAULT_PLAN);
   const [screen, setScreen] = useState<"home" | "classroom" | "play" | "finish">(initialLessonId ? "classroom" : "home");
@@ -359,10 +445,8 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
   function speak(text: string) {
     if (!soundEnabled || typeof window === "undefined") return;
     const url = VOICE_CLIPS[text];
-    if (!url) {
-      if ("speechSynthesis" in window) { try { voiceAudioRef.current?.pause(); window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang="zh-CN"; utterance.rate=0.85; window.speechSynthesis.speak(utterance); } catch {} }
-      return;
-    }
+    // Only the approved, manifest-verified Qwen3 B voice is allowed.
+    if (!url) return;
     try {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       const current = voiceAudioRef.current;
@@ -373,11 +457,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
       const audio = voiceCacheRef.current.get(url) || new Audio(url);
       audio.currentTime = 0;
       voiceAudioRef.current = audio;
-      void audio.play().catch(() => {
-        if(voiceAudioRef.current!==audio || !("speechSynthesis" in window))return;
-        const utterance=new SpeechSynthesisUtterance(text);utterance.lang="zh-CN";utterance.rate=0.85;
-        window.speechSynthesis.speak(utterance);
-      });
+      void audio.play().catch(() => undefined);
     } catch {}
   }
 
@@ -392,7 +472,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
     setSyncState("ready");latestEvent.current++;
     setRound(nextRound);
     setRoundIndex(nextIndex);
-    setStage(nextTask.gameId === "path" || nextTask.gameId === "detect" || nextTask.gameId === "compare" || nextTask.gameId === "bonds" || (nextTask.gameId === "frames" && nextRound.frameMode === "hidden") ? "answer" : "action");
+    setStage(nextTask.gameId === "path" || nextTask.gameId === "detect" || nextTask.gameId === "compare" || nextTask.gameId === "bonds" || nextTask.gameId === "pattern" || nextTask.gameId === "shape" || nextTask.gameId === "measure" || nextTask.gameId === "classify" || nextTask.gameId === "balance" || nextTask.gameId === "area" || (nextTask.gameId === "frames" && nextRound.frameMode === "hidden") ? "answer" : "action");
     setPicked([]);
     setTapped([]);
     setWrongAnswers([]);
@@ -415,7 +495,10 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
     setGameId(nextTask.gameId);
     beginRound(nextTask, 1, id);
     setScreen("play");
-    speak(nextTask.gameId==="path" ? (nextTask.direction==="backward"?"从小兔子站着的数字开始，向后退一格。":"从小兔子站着的数字开始，向前走一格。") : nextTask.goal);
+    const introVoice=nextTask.gameId==="path" && nextTask.direction==="backward"
+      ? "从小兔子站着的数字开始，向后退一格。"
+      : VOICE_CLIPS[nextTask.goal] ? nextTask.goal : GAME_INTRO_VOICE[nextTask.gameId];
+    speak(introVoice);
   }
 
   async function recordRound(
@@ -640,7 +723,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
       gameId === "collect" ? "把篮子里的小物件重新摆开，再一个一个点数。" :
       gameId === "frames" && round?.frameMode === "hidden" ? "先记住原来一共有几个，再看看露出来几个；不用着急。" :
       gameId === "frames" ? "每个格子放一个积木，填好以后再数一遍。" :
-      gameId==="compare"?"试着把两边的水果一一配对。":gameId==="bonds"?"从总数里拿走已经看见的部分。":
+      gameId==="compare"?"试着把两边的水果一一配对。":gameId==="bonds"?"从总数里拿走已经看见的部分。":gameId==="pattern"?"看看前面重复了几种颜色，按同样的顺序接下去。":gameId==="shape"?"沿着图形的边缘数一数。":gameId==="measure"?"数一数一共有几块相同的小积木。":gameId==="classify"?"先说说它有什么特点，再选分类。":gameId==="balance"?"两边要一样多，先看左边，再看右边。":gameId==="area"?"先数行数，再数每行的格子。":
       "可以再听一次鼓声，不用着急。"
     : "";
 
@@ -728,7 +811,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
           <section className={styles.gameSection}>
             <div className={styles.sectionHeading}>
               <div><span className={styles.eyebrow}>CHOOSE YOUR ADVENTURE</span><h2>还想玩点什么？</h2></div>
-              <span className={styles.sideNote}>八种数学小冒险</span>
+              <span className={styles.sideNote}>十四种数学小冒险</span>
             </div>
             <div className={styles.gameGrid}>
               {GAME_META.map((item) => (
@@ -780,6 +863,12 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
                 gameId === "detect" ? "哪个数字躲起来了？" :
                 gameId === "compare" ? "哪一边的水果更多？" :
                 gameId === "bonds" ? "另一部分有几个？" :
+                gameId === "pattern" ? "下一节车厢应该是什么颜色？" :
+                gameId === "shape" ? "这个图形有几条边？" :
+                gameId === "measure" ? "这段小火车有多长？" :
+                gameId === "classify" ? "这个物品应该放进哪个分类篮？" :
+                gameId === "balance" ? "还需要几个，天平才能平衡？" :
+                gameId === "area" ? "铺满地面一共需要几块砖？" :
                 gameId === "frames" ? round.frameMode === "hidden" ? "原来一共有" : "把积木放进格子里" :
                 stage === "action" ? "听一听，有几下鼓声？" : "你听到了几下？"}
               {gameId === "collect" && <strong className={styles.targetNumber}>{round.expected}</strong>}
@@ -931,8 +1020,41 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
                   </div>
                 )}
 
+                {gameId==="pattern" && round.sequence && <div className={styles.patternStage}>
+                  <div className={styles.patternRow}>{round.sequence.map((v,i)=><span key={i} className={styles.patternTile} data-symbol={v}>{i===round.hiddenIndex?"?":(["","🔴","🟡","🔵","🟢","🟣","🟠"][v])}</span>)}</div>
+                  <p>观察颜色的排列，接上正确的一节车厢。</p>
+                  <div className={styles.answerChoices}>{(round.options||[]).map(v=><button key={v} aria-label={"选择颜色 "+v} onClick={()=>chooseAnswer(v)}>{["","🔴","🟡","🔵","🟢","🟣","🟠"][v]}</button>)}</div>
+                </div>}
+                {gameId==="shape" && <div className={styles.shapeStage}>
+                  <div className={styles.shapeGlyph} data-sides={round.expected}>{({3:"▲",4:"■",5:"⬟",6:"⬢"} as Record<number,string>)[round.expected]}</div>
+                  <p>沿着边缘走一圈，数一数有几条边。</p>
+                  <div className={styles.answerChoices}>{(round.options||[]).map(v=><button key={v} onClick={()=>chooseAnswer(v)}>{v} 条边</button>)}</div>
+                </div>}
+                {gameId==="classify" && <div className={styles.classifyStage}>
+                  <div className={styles.classifyObject}>{round.items?.[0]}</div>
+                  <p>它属于哪一类？</p>
+                  <div className={styles.answerChoices}>{(round.options||[]).map(v=><button key={v} onClick={()=>chooseAnswer(v)}>{(["","🍎 水果","🐾 动物","🚗 交通工具","🏠 家居用品"][v])}</button>)}</div>
+                </div>}
+                {gameId==="balance" && round.pair && <div className={styles.balanceStage}>
+                  <div className={styles.balanceBeam}><span>⚖️</span></div>
+                  <div className={styles.balancePans}>
+                    <div><strong>左边</strong>{displayGroups(round.pair[0])}<b>{round.pair[0]}</b></div>
+                    <div><strong>右边</strong>{displayGroups(round.pair[1])}<b>{round.pair[1]} + ?</b></div>
+                  </div>
+                  <div className={styles.answerChoices}>{(round.options||[]).map(v=><button key={v} onClick={()=>chooseAnswer(v)}>{v}</button>)}</div>
+                </div>}
+                {gameId==="area" && round.pair && <div className={styles.areaStage}>
+                  <p>{round.pair[0]} 行，每行 {round.pair[1]} 块</p>
+                  <div className={styles.areaGrid} style={{gridTemplateColumns:"repeat("+round.pair[1]+", minmax(22px,42px))"}}>{Array.from({length:round.expected},(_,i)=><i key={i}/>)}</div>
+                  <div className={styles.answerChoices}>{(round.options||[]).map(v=><button key={v} onClick={()=>chooseAnswer(v)}>{v} 块</button>)}</div>
+                </div>}
+                {gameId==="measure" && <div className={styles.measureStage}>
+                  <div className={styles.measurePrompt}>每一块积木都是同样长的小单位</div>
+                  <div className={styles.measureBar} style={{"--measure-count":round.expected} as React.CSSProperties}>{Array.from({length:round.expected},(_,i)=><i key={i}/>)}</div>
+                  <div className={styles.answerChoices}>{(round.options||[]).map(v=><button key={v} onClick={()=>chooseAnswer(v)}>{v} 格</button>)}</div>
+                </div>}
                 {gameId==="compare" && round.pair && <div className={styles.mathPair}>
-                  {round.pair.map((n,i)=><button key={i} aria-label={i===0?"左边更多":"右边更多"} onClick={()=>chooseAnswer(n)}>{displayGroups(n)}<small>{i===0?"左边":"右边"}</small></button>)}
+                  {round.pair.map((n,i)=><button key={i} aria-label={n===Math.max(...round.pair!)?"更多":"更少"} onClick={()=>chooseAnswer(n)}>{displayGroups(n)}<small>{i===0?"左边":"右边"}</small></button>)}
                 </div>}
                 {gameId==="bonds" && round.pair && <div className={styles.bondStage}>
                   <div className={styles.bondTotal}><strong>一共 {round.pair[0]} 个</strong>{displayGroups(round.pair[0])}</div>
