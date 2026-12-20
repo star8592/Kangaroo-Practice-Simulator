@@ -82,10 +82,12 @@ export function chooseMandarinVoice<T extends VoiceLike>(voices: T[]): T | null 
   const candidates = voices.filter((voice) => {
     const lang = normalizeLanguage(voice.lang);
     const name = String(voice.name || "");
-    const unsupportedVoice = ["espeak", "speech dispatcher", "latin as english", "level"].some((term) => name.toLowerCase().includes(term));
+    const normalizedName = name.toLowerCase();
+    const unsupportedVoice = ["espeak", "speech dispatcher", "latin as english", "latin as pinyin", "pinyin", "level"]
+      .some((term) => normalizedName.includes(term));
     const simplifiedMandarin = lang === "zh-cn" || lang.startsWith("zh-cn-") ||
       lang === "zh-sg" || lang.startsWith("zh-hans") ||
-      lang === "cmn" || lang.startsWith("cmn-");
+      lang === "cmn" || (lang.startsWith("cmn-") && !lang.includes("-latn"));
     return simplifiedMandarin && !unsupportedVoice;
   });
   if (!candidates.length) return null;

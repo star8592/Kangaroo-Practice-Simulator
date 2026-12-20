@@ -29,6 +29,8 @@ assert.equal(chooseMandarinVoice([{ lang: "zh-TW", name: "Mei-Jia", default: tru
 assert.equal(chooseMandarinVoice([{ lang: "zh-HK", name: "Cantonese", default: true, localService: true }]), null);
 assert.equal(chooseMandarinVoice([{ lang: "zh-CN", name: "Chinese Level", default: true, localService: true }]), null);
 assert.equal(chooseMandarinVoice([{ lang: "cmn", name: "Chinese (Mandarin, latin as English)", default: true, localService: true }]), null);
+assert.equal(chooseMandarinVoice([{ lang: "cmn-Latn-pinyin", name: "Chinese Mandarin", default: true, localService: true }]), null);
+assert.equal(chooseMandarinVoice([{ lang: "cmn", name: "Chinese (Mandarin, latin as Pinyin)", default: true, localService: true }]), null);
 
 let phaseCount = 0;
 for (const lesson of LESSONS) {
