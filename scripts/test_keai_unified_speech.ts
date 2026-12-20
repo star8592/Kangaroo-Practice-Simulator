@@ -34,7 +34,12 @@ assert.equal(chooseMandarinVoice([{ lang: "cmn", name: "Chinese (Mandarin, latin
 
 let phaseCount = 0;
 for (const lesson of LESSONS) {
-  const phaseTexts = [lesson.objective, lesson.warmup, lesson.concrete, lesson.game1.goal, lesson.bridge, lesson.game2.goal, lesson.review, lesson.observe, ...lesson.homework];
+  const phaseTexts = [
+    lesson.objective, lesson.materials, lesson.readiness,
+    lesson.warmup, lesson.concrete, lesson.game1.goal, lesson.bridge,
+    lesson.game2.goal, lesson.review, lesson.observe, lesson.homeGame.goal,
+    ...lesson.homework,
+  ];
   for (const text of phaseTexts) {
     assert.equal(isCourseSpeechTextAllowed(text), true, "Lesson " + lesson.id + " text should be speakable: " + text);
     const chunks = splitCourseSpeechText(text);
@@ -43,4 +48,26 @@ for (const lesson of LESSONS) {
     phaseCount += 1;
   }
 }
-console.log("KEAI_UNIFIED_SPEECH_TEST_PASS lessons=" + LESSONS.length + " texts=" + phaseCount + " metadata_blocked=true mandarin_voice_required=true");
+const gamePrompts = [
+  "找到了，真不错！",
+  "没关系，再观察一下。我们慢慢来。",
+  "没关系，先看看小兔子站在哪个数字上，再向后退一格。",
+  "没关系，先看看小兔子站在哪个数字上，再向前走一格。",
+  "真棒！现在从2开始，再向前走一步。",
+  "从小兔子站着的数字开始，向前走一格。",
+  "苹果都点过啦，一共有几个？",
+  "仔细听一听",
+  "有几下鼓声？",
+  "今天的探险完成啦！",
+  "篮子里好像还少几个，再数一数。",
+  "篮子里好像多了一些，拿回几个试试。",
+  "还有几个格子需要放积木，再看一看。",
+  "我们把多出来的积木拿下来吧。",
+];
+for (const prompt of gamePrompts) {
+  assert.equal(isCourseSpeechTextAllowed(prompt), true, "Game prompt should be speakable: " + prompt);
+  const chunks = splitCourseSpeechText(prompt);
+  assert.equal(chunks.join(""), cleanCourseSpeechText(prompt));
+  assert.ok(chunks.every((chunk) => Array.from(chunk).length <= 28));
+}
+console.log("KEAI_UNIFIED_SPEECH_TEST_PASS lessons=" + LESSONS.length + " texts=" + phaseCount + " gamePrompts=" + gamePrompts.length + " metadata_blocked=true mandarin_voice_required=true");
