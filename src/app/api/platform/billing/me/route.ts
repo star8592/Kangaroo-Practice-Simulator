@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
-import {billingConfigured,billingPool,verifiedGrantsForParent} from "@/lib/billing-ledger";
+import {billingConfigured,billingPool,verifiedGrantsForParent,verifiedKeyQuestionMembershipForParent} from "@/lib/billing-ledger";
 import {effectivePlan} from "@/lib/access-policy";
 
 /** Verified per-account monetary entitlements, not teacher management roles.
@@ -19,8 +19,9 @@ export async function GET(req:NextRequest){
   if(!billingConfigured())
     return json({code:"PLATFORM_BILLING_UNAVAILABLE"},503);
   try{
-    const [plans,items]=await Promise.all([
+    const [plans,keyQuestionMembership,items]=await Promise.all([
       verifiedGrantsForParent(user.id),
+      verifiedKeyQuestionMembershipForParent(user.id),
       billingPool().query<{content_kind:"exam"|"resource"|"report";content_id:string}>(
         "SELECT DISTINCT e.content_kind,e.content_id" +
         " FROM billing_item_entitlements e" +
@@ -38,6 +39,7 @@ export async function GET(req:NextRequest){
         platform:{items:items.rows.map(r=>({kind:r.content_kind,id:r.content_id}))},
         math:{plan:effectivePlan({kind:"parent",accountId:user.id,grants:plans})},
         // Teacher grants never masquerade as paid module subscriptions.
+        keyQuestion:keyQuestionMembership,
         pronunciation:{state:"not-onboarded"},vocabulary:{state:"not-onboarded"},
         reading:{state:"retired-read-only"},aelos:{state:"not-onboarded"},
       },

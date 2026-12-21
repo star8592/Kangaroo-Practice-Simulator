@@ -15,7 +15,7 @@ import { billingPool,closeBillingPoolForTests,createBillingOrder,
   
   BillingQuotaExceededError,recordVerifiedNativeNotification,
   attestVerifiedOrganizationOwner,verifiedVocabularyOrganizationEntitlements,
-  type VerifiedPaymentReceipt } from "../src/lib/billing-ledger";
+  verifiedKeyQuestionMembershipForParent,type VerifiedPaymentReceipt } from "../src/lib/billing-ledger";
 
 const testUrl = new URL(process.env.SOCTHINK_BILLING_DATABASE_URL || "postgres://invalid/invalid");
 if (!process.env.SOCTHINK_BILLING_DATABASE_URL ||
@@ -26,8 +26,9 @@ if (!process.env.SOCTHINK_BILLING_DATABASE_URL ||
 }
 
 const db=billingPool();
-function receipt(orderId:string, eventId:string, transactionId:string, amountMinor=3900):VerifiedPaymentReceipt {
-  return {provider:"wechat_pay",orderId,eventId,transactionId,amountMinor,
+function receipt(orderId:string, eventId:string, transactionId:string, amountMinor=3900,
+  provider:"wechat_pay"|"wechat_native"="wechat_pay"):VerifiedPaymentReceipt {
+  return {provider,orderId,eventId,transactionId,amountMinor,
     currency:"CNY",payloadSha256:crypto.createHash("sha256").update(eventId).digest("hex"),
     verifiedAt:new Date(),signatureVerified:true,providerStatusConfirmed:true};
 }
@@ -79,6 +80,8 @@ async function run() {
   await db.query("CREATE ROLE socthink_billing NOLOGIN");
   await db.query(fs.readFileSync("ops/db/015_platform_organization_seats.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/015_platform_organization_seats.sql","utf8"));
+  await db.query(fs.readFileSync("ops/db/021_key_question_membership.sql","utf8"));
+  await db.query(fs.readFileSync("ops/db/021_key_question_membership.sql","utf8"));
   const orgRoleAccess=await db.query<{
     read:boolean;insert:boolean;update:boolean;erase:boolean}>(
     "SELECT has_table_privilege('socthink_billing','billing_organization_entitlements','SELECT') AS read,"+
@@ -89,12 +92,23 @@ async function run() {
   assert.equal(orgRoleAccess.rows[0].insert,true);
   assert.equal(orgRoleAccess.rows[0].update,true);
   assert.equal(orgRoleAccess.rows[0].erase,false);
+  const keyQuestionRoleAccess=await db.query<{read:boolean;insert:boolean;update:boolean;erase:boolean}>(
+    "SELECT has_table_privilege('socthink_billing','billing_key_question_entitlements','SELECT') AS read,"+
+    "has_table_privilege('socthink_billing','billing_key_question_entitlements','INSERT') AS insert,"+
+    "has_table_privilege('socthink_billing','billing_key_question_entitlements','UPDATE') AS update,"+
+    "has_table_privilege('socthink_billing','billing_key_question_entitlements','DELETE') AS erase");
+  assert.equal(keyQuestionRoleAccess.rows[0].read,true);
+  assert.equal(keyQuestionRoleAccess.rows[0].insert,true);
+  assert.equal(keyQuestionRoleAccess.rows[0].update,true);
+  assert.equal(keyQuestionRoleAccess.rows[0].erase,false);
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM billing_products WHERE product_kind='membership'")).rows[0].n,0,
+    "schema migration must not silently publish a payable membership SKU");
   const consent={policyVersion:DIGITAL_SALES_POLICY_VERSION,acceptedAt:new Date()};
   // Native real orders are rejected without customer-initiated confirmation.
   await assert.rejects(()=>createBillingOrder("par_noconsent","plus_month","wechat_native"),
     BillingConflictError);
   // The caller uses a throwaway database; no production fixture or customer data.
-  await db.query("TRUNCATE billing_usage_events,billing_usage_buckets,billing_family_links,billing_item_entitlements,billing_entitlements,billing_payment_events,billing_orders,billing_products,billing_resource_assets RESTART IDENTITY CASCADE");
+  await db.query("TRUNCATE billing_usage_events,billing_usage_buckets,billing_family_links,billing_key_question_entitlements,billing_item_entitlements,billing_entitlements,billing_payment_events,billing_orders,billing_products,billing_resource_assets RESTART IDENTITY CASCADE");
   assert.equal((await downloadResource(authed(owner.id),target)).status,403);
   assert.equal((await downloadResource(new NextRequest(downloadUrl,{headers:{
     ...Object.fromEntries(authed(owner.id).headers.entries()),
@@ -109,6 +123,41 @@ async function run() {
   assert.equal(paid.created,true);
   assert.equal((await settleVerifiedOrder(receipt(one.id,"paid-01","wx-01"))).created,false);
   assert.equal((await verifiedGrantsForParent("par_test01")).length,1);
+
+  // Key Question is a scoped monthly entitlement, never a global PLUS/PRO grant.
+  await db.query(`INSERT INTO billing_products
+    (id,tier,period,product_kind,content_kind,content_id,title_zh,amount_minor,currency,enabled,
+     rights_approved,delivery_verified,access_restricted)
+    VALUES('key_question_monthly',NULL,'month','membership','key_question','key-question',
+      '关键题月度会员',1900,'CNY',true,true,true,true)`);
+  delete process.env.SOCTHINK_KEY_QUESTION_MEMBERSHIP_ENABLED;
+  await assert.rejects(()=>createBillingOrder("par_keyquestion01","key_question_monthly","wechat_native",consent),
+    /Key Question membership not activated/);
+  process.env.SOCTHINK_KEY_QUESTION_MEMBERSHIP_ENABLED="1";
+  const keyOrder=await createBillingOrder("par_keyquestion01","key_question_monthly","wechat_native",consent);
+  assert.equal(keyOrder.priceMinor,1900);
+  await assert.rejects(()=>createBillingOrder("par_keyquestion01","key_question_monthly","wechat_native",consent),
+    /Key Question membership payment already pending/);
+  const keyPaid=await settleVerifiedOrder(receipt(keyOrder.id,"key-paid-01","wx-key-01",1900,"wechat_native"));
+  assert.equal(keyPaid.created,true);
+  assert.equal((await verifiedGrantsForParent("par_keyquestion01")).length,0,
+    "Key Question must not grant platform PLUS/PRO");
+  const keyActive=await verifiedKeyQuestionMembershipForParent("par_keyquestion01");
+  assert.equal(keyActive.available,true);
+  assert.equal(keyActive.active,true);
+  assert.ok(keyActive.validFrom && keyActive.validUntil);
+  assert.equal((await settleVerifiedOrder(receipt(keyOrder.id,"key-paid-01","wx-key-01",1900,"wechat_native"))).created,false);
+  const keyRenewal=await createBillingOrder("par_keyquestion01","key_question_monthly","wechat_native",consent);
+  await settleVerifiedOrder(receipt(keyRenewal.id,"key-paid-02","wx-key-02",1900,"wechat_native"));
+  const extended=await verifiedKeyQuestionMembershipForParent("par_keyquestion01");
+  assert.equal(extended.active,true);
+  assert.ok(Date.parse(extended.validUntil!)>Date.parse(keyActive.validUntil!));
+  await refundVerifiedOrder(receipt(keyRenewal.id,"key-refund-02","wx-key-02",1900,"wechat_native"));
+  const afterRenewalRefund=await verifiedKeyQuestionMembershipForParent("par_keyquestion01");
+  assert.equal(afterRenewalRefund.active,true,"refunding the renewal must preserve the earlier paid term");
+  await refundVerifiedOrder(receipt(keyOrder.id,"key-refund-01","wx-key-01",1900,"wechat_native"));
+  assert.equal((await verifiedKeyQuestionMembershipForParent("par_keyquestion01")).active,false);
+  delete process.env.SOCTHINK_KEY_QUESTION_MEMBERSHIP_ENABLED;
 
   process.env.SOCTHINK_ITEM_ACCESS_ENFORCED="1";
   assert.equal(await canOpenItemExam("uncharged-public-exam",null),true);

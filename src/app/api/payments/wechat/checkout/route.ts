@@ -63,12 +63,12 @@ export async function POST(req:NextRequest) {
     // Never trust a posted amount, name or entitlement.
     const product=await billingPool().query<{
       id:string;amount_minor:string;currency:string;
-      product_kind:"subscription"|"item"|"service"|"organization";
-      content_kind:"exam"|"resource"|"report"|"career_interview"|"vocab_seats"|null;
-      content_id:string|null;title_zh:string|null;
+      product_kind:"subscription"|"item"|"service"|"organization"|"membership";
+      content_kind:"exam"|"resource"|"report"|"career_interview"|"vocab_seats"|"key_question"|null;
+      content_id:string|null;title_zh:string|null;period:string|null;
       rights_approved:boolean;delivery_verified:boolean;access_restricted:boolean;
     }>(
-      "SELECT id,amount_minor,currency,product_kind,content_kind,content_id,title_zh,rights_approved,delivery_verified,access_restricted FROM billing_products WHERE id=$1 AND enabled=true",[productId]);
+      "SELECT id,amount_minor,currency,product_kind,content_kind,content_id,title_zh,period,rights_approved,delivery_verified,access_restricted FROM billing_products WHERE id=$1 AND enabled=true",[productId]);
     const p=product.rows[0];
     if (!p || p.currency!=="CNY" || !Number.isSafeInteger(Number(p.amount_minor)) ||
       Number(p.amount_minor)<=0) return reply({error:"商品尚未开放购买"},409);
@@ -95,6 +95,13 @@ export async function POST(req:NextRequest) {
       // private SHA256 file bytes before an order can reach WeChat Pay.
       if(await hasVerifiedItemEntitlement(parent.id,p.content_kind,p.content_id))
         return reply({error:"已购买该商品，请在我的账号中使用",code:"ALREADY_OWNED"},409);
+    }
+    if(p.product_kind==="membership"){
+      if(process.env.SOCTHINK_KEY_QUESTION_MEMBERSHIP_ENABLED!=="1" ||
+         p.id!=="key_question_monthly" || Number(p.amount_minor)!==1900 || p.period!=="month" ||
+         p.content_kind!=="key_question" || p.content_id!=="key-question" ||
+         !p.rights_approved || !p.delivery_verified || !p.access_restricted || !p.title_zh)
+        return reply({error:"关键题会员尚未完成正式开通验收",code:"KEY_QUESTION_MEMBERSHIP_NOT_READY"},409);
     }
     if(p.product_kind==="organization"){
       if(process.env.SOCTHINK_ORG_SEATS_CHECKOUT_ENABLED!=="1" ||

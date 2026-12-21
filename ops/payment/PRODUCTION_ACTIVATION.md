@@ -139,3 +139,14 @@ GitHub、`public/` 或临时容器层内。
 如果最后发生实际官方退款，保留账本验证官方最终结果的受控能力即可。
 见 `docs/legal/DIGITAL_SALES_POLICY_V2_20261031.md`，不能把不退款声明
 理解为免除依法应承担的责任。
+
+
+## 2026-12-21：关键题月度会员（尚未启用）
+
+关键题首发商品为人民币 **19 元 / 自然月**，采用用户主动购买、手动续期；不做默认自动扣款。该权益不是 PLUS/PRO，不得通过 `billing_entitlements` 或全局 `effectivePlan` 发放。代码新增 `product_kind='membership'`、固定范围 `key_question/key-question`，并使用 `billing_key_question_entitlements` 作为同一订单账本的业务权益投影。
+
+- 迁移：`ops/db/021_key_question_membership.sql`，要求现有账本已完成 001–015 的依赖结构。它是**增量迁移**，不得放进自动部署/启动流程；迁移本身不插入、不启用任何 SKU。
+- 商品：唯一首发 SKU ID `key_question_monthly`，`period='month'`、`content_kind='key_question'`、`content_id='key-question'`、价格 `1900` 分；商品行须经人工确认 rights/delivery/access 三项为真后才能启用。
+- 开关：`SOCTHINK_KEY_QUESTION_MEMBERSHIP_ENABLED` 默认缺省/关闭。只有代码、迁移、商品交付、支付商户授权、真实买家端到端收款/权益/对账均验收后，才由获授权运维人员在正式环境单独启用。关闭新购开关不得撤销已付款会员期限。
+- 测试：`npm run test:key-question-membership` 是无数据库静态合同测试；`scripts/test_billing_ledger.ts` 扩展了隔离数据库的迁移幂等、19 元SKU、开关关闭、待支付重复下单、官方验签结算、自然月续期、PLUS/PRO隔离和退款冲正覆盖。必须在专用 localhost `*_ci` 数据库运行完整账本集成测试；本机没有配置该测试连接时，不得把静态测试说成数据库集成通过。
+- 生产保护：本次研发不执行生产 SQL、不创建生产 SKU、不设置生产开关、不迁移商户密钥、不发起真实付款。必须按本文件的单一账本、官方回调验签/查单和对账流程单独验收。

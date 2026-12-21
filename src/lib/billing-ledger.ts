@@ -104,11 +104,11 @@ export async function createBillingOrder(
     throw new BillingConflictError("Digital sales policy confirmation required");
   return transaction(async c=>{
     const product=await c.query<{
-      amount_minor:string;currency:string;product_kind:"subscription"|"item"|"service"|"organization";
-      content_kind:"exam"|"resource"|"report"|"career_interview"|"vocab_seats"|null;content_id:string|null;
-      rights_approved:boolean;delivery_verified:boolean;access_restricted:boolean;title_zh:string|null;
+      amount_minor:string;currency:string;product_kind:"subscription"|"item"|"service"|"organization"|"membership";
+      content_kind:"exam"|"resource"|"report"|"career_interview"|"vocab_seats"|"key_question"|null;content_id:string|null;
+      rights_approved:boolean;delivery_verified:boolean;access_restricted:boolean;title_zh:string|null;period:string|null;
     }>(
-      "SELECT amount_minor,currency,product_kind,content_kind,content_id,rights_approved,delivery_verified,access_restricted,title_zh FROM billing_products WHERE id=$1 AND enabled=true",[productId]);
+      "SELECT amount_minor,currency,product_kind,content_kind,content_id,rights_approved,delivery_verified,access_restricted,title_zh,period FROM billing_products WHERE id=$1 AND enabled=true",[productId]);
     if(!product.rows[0])throw new BillingConflictError("Product unavailable");
     const id="ord_"+crypto.randomBytes(12).toString("hex");
     const p=product.rows[0];
@@ -118,9 +118,24 @@ export async function createBillingOrder(
         !p.title_zh?.trim()))
       throw new BillingConflictError("Item unavailable for sale");
     if(p.product_kind!=="subscription" && p.product_kind!=="item" &&
-       p.product_kind!=="service" && p.product_kind!=="organization")
+       p.product_kind!=="service" && p.product_kind!=="organization" &&
+       p.product_kind!=="membership")
       throw new BillingConflictError("Unsupported product");
     let orgSeats:number|null=null,orgDays:number|null=null;
+    if(p.product_kind==="membership"){
+      if(process.env.SOCTHINK_KEY_QUESTION_MEMBERSHIP_ENABLED!=="1" ||
+         productId!=="key_question_monthly" || Number(p.amount_minor)!==1900 ||
+         p.content_kind!=="key_question" || p.content_id!=="key-question" ||
+         p.period!=="month" || !p.rights_approved || !p.delivery_verified ||
+         !p.access_restricted || !p.title_zh?.trim())
+        throw new BillingConflictError("Key Question membership not activated");
+      await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
+        [parentId+":key-question-membership"]);
+      const pending=await c.query<{id:string}>(
+        "SELECT id FROM billing_orders WHERE payer_parent_id=$1 AND product_kind='membership' AND state='pending' LIMIT 1",
+        [parentId]);
+      if(pending.rows[0])throw new BillingConflictError("Key Question membership payment already pending");
+    }
     if(p.product_kind==="organization"){
       // The old item, plan and service SKUs must still check out normally
       // before migration 015 is installed. New columns are queried ONLY
@@ -249,6 +264,13 @@ export async function createBillingOrder(
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
         [id,parentId,productId,p.amount_minor,p.currency,provider,p.product_kind,p.content_kind,p.content_id,
          p.title_zh,consent?.policyVersion??null,consent?.acceptedAt??null,serviceSessions,serviceMode]);
+    }else if(p.product_kind==="membership"){
+      await c.query(`INSERT INTO billing_orders
+        (id,payer_parent_id,product_id,price_minor,currency,provider,product_kind,content_kind,content_id,title_snapshot,
+         sales_policy_version,sales_policy_accepted_at,membership_period_snapshot)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'month')`,
+        [id,parentId,productId,p.amount_minor,p.currency,provider,p.product_kind,p.content_kind,p.content_id,
+         p.title_zh,consent?.policyVersion??null,consent?.acceptedAt??null]);
     }else{
       await c.query("INSERT INTO billing_orders(id,payer_parent_id,product_id,price_minor,currency,provider,product_kind,content_kind,content_id,title_snapshot,sales_policy_version,sales_policy_accepted_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
         [id,parentId,productId,p.amount_minor,p.currency,provider,p.product_kind,p.content_kind,p.content_id,p.title_zh,
@@ -327,10 +349,11 @@ export async function settleVerifiedOrder(r:VerifiedPaymentReceipt){
       id:string;payer_parent_id:string;price_minor:string;currency:string;provider:string;
       provider_transaction_id:string|null;state:string;
       tier:"plus"|"pro"|null;period:"month"|"year"|null;
-      product_kind:"subscription"|"item"|"service"|"organization";
-      content_kind:"exam"|"resource"|"report"|"career_interview"|"vocab_seats"|null;content_id:string|null;
+      product_kind:"subscription"|"item"|"service"|"organization"|"membership";
+      content_kind:"exam"|"resource"|"report"|"career_interview"|"vocab_seats"|"key_question"|null;content_id:string|null;
       service_sessions_snapshot:number|null;service_billing_mode_snapshot:"per_use"|"monthly"|null;
       organization_id:string|null;organization_seats_snapshot:number|null;organization_days_snapshot:number|null;
+      membership_period_snapshot:string|null;
     }>("SELECT o.*,p.tier,p.period FROM billing_orders o JOIN billing_products p ON p.id=o.product_id WHERE o.id=$1 FOR UPDATE OF o",[r.orderId]);
     const o=result.rows[0];
     if(!o || o.provider!==r.provider || Number(o.price_minor)!==r.amountMinor || o.currency!==r.currency)
@@ -339,9 +362,10 @@ export async function settleVerifiedOrder(r:VerifiedPaymentReceipt){
       if(o.provider_transaction_id!==r.transactionId)throw new BillingConflictError("Transaction already settled differently");
       const grantTable=o.product_kind==="item"?"billing_item_entitlements":o.product_kind==="service"?
         "billing_career_session_grants":o.product_kind==="organization"?
-        "billing_organization_entitlements":"billing_entitlements";
+        "billing_organization_entitlements":o.product_kind==="membership"?
+        "billing_key_question_entitlements":"billing_entitlements";
       const e=await c.query<{id:string}>(
-        o.product_kind==="service"||o.product_kind==="organization"?
+        o.product_kind==="service"||o.product_kind==="organization"||o.product_kind==="membership"?
         "SELECT source_order_id AS id FROM "+grantTable+" WHERE source_order_id=$1":
         "SELECT id FROM "+grantTable+" WHERE source_order_id=$1",[o.id]);
       if(!e.rows[0])throw new BillingConflictError("Paid order without grant");
@@ -376,6 +400,23 @@ export async function settleVerifiedOrder(r:VerifiedPaymentReceipt){
         "VALUES($1,'vocabulary',$2,$3,$4,$5,$6)",
         [o.id,o.organization_id,o.payer_parent_id,o.organization_seats_snapshot,
           dates.rows[0].valid_from,dates.rows[0].valid_until]);
+      return {orderId:o.id,grantId:o.id,tier:null,created:true};
+    }
+    if(o.product_kind==="membership"){
+      if(o.content_kind!=="key_question" || o.content_id!=="key-question" ||
+         o.membership_period_snapshot!=="month")
+        throw new BillingConflictError("Invalid Key Question membership order snapshot");
+      await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
+        [o.payer_parent_id+":key-question-membership"]);
+      const dates=await c.query<{valid_from:Date;valid_until:Date}>(`
+        SELECT GREATEST($2::timestamptz,COALESCE(MAX(e.valid_until),$2::timestamptz)) AS valid_from,
+          GREATEST($2::timestamptz,COALESCE(MAX(e.valid_until),$2::timestamptz)) + interval '1 month' AS valid_until
+        FROM billing_key_question_entitlements e JOIN billing_orders prior ON prior.id=e.source_order_id
+        WHERE e.payer_parent_id=$1 AND prior.state='paid' AND e.revoked_at IS NULL`,
+        [o.payer_parent_id,r.verifiedAt]);
+      await c.query(`INSERT INTO billing_key_question_entitlements
+        (source_order_id,payer_parent_id,valid_from,valid_until) VALUES($1,$2,$3,$4)`,
+        [o.id,o.payer_parent_id,dates.rows[0].valid_from,dates.rows[0].valid_until]);
       return {orderId:o.id,grantId:o.id,tier:null,created:true};
     }
     if(o.product_kind==="item"){
@@ -440,7 +481,7 @@ export async function refundVerifiedOrder(r:VerifiedPaymentReceipt){
   return transaction(async c=>{
     const rows=await c.query<{
       id:string;provider:string;price_minor:string;currency:string;provider_transaction_id:string|null;state:string;
-      product_kind:"subscription"|"item"|"service"|"organization";
+      product_kind:"subscription"|"item"|"service"|"organization"|"membership";
     }>("SELECT * FROM billing_orders WHERE id=$1 FOR UPDATE",[r.orderId]);
     const o=rows.rows[0];
     if(!o || o.provider!==r.provider || Number(o.price_minor)!==r.amountMinor ||
@@ -453,6 +494,8 @@ export async function refundVerifiedOrder(r:VerifiedPaymentReceipt){
     await c.query("UPDATE billing_orders SET state='refunded',refunded_at=$2 WHERE id=$1",[o.id,r.verifiedAt]);
     await c.query("UPDATE billing_entitlements SET revoked_at=$2 WHERE source_order_id=$1 AND revoked_at IS NULL",[o.id,r.verifiedAt]);
     await c.query("UPDATE billing_item_entitlements SET revoked_at=$2 WHERE source_order_id=$1 AND revoked_at IS NULL",[o.id,r.verifiedAt]);
+    if(o.product_kind==="membership")
+      await c.query("UPDATE billing_key_question_entitlements SET revoked_at=$2 WHERE source_order_id=$1 AND revoked_at IS NULL",[o.id,r.verifiedAt]);
     if(o.product_kind==="service")
       await c.query("UPDATE billing_career_session_grants SET revoked_at=$2 WHERE source_order_id=$1 AND revoked_at IS NULL",[o.id,r.verifiedAt]);
     if(o.product_kind==="organization")
@@ -525,6 +568,27 @@ export async function hasVerifiedItemEntitlement(
         AND o.state='paid' AND e.revoked_at IS NULL
     ) AS owned`,[buyerId,contentKind,contentId]);
   return r.rows[0]?.owned===true;
+}
+export async function verifiedKeyQuestionMembershipForParent(parentId:string,now=new Date()):Promise<{
+  available:boolean;active:boolean;validFrom:string|null;validUntil:string|null;
+}>{
+  if(!/^par_[a-zA-Z0-9_]+$/.test(parentId) || !Number.isFinite(now.getTime()))
+    throw new BillingConflictError("Invalid Key Question membership lookup");
+  let r;
+  try { r=await billingPool().query<{valid_from:Date;valid_until:Date}>(`
+    SELECT e.valid_from,e.valid_until FROM billing_key_question_entitlements e
+    JOIN billing_orders o ON o.id=e.source_order_id
+    WHERE e.payer_parent_id=$1 AND o.state='paid' AND e.valid_from<=$2
+      AND e.valid_until>$2 AND (e.revoked_at IS NULL OR e.revoked_at>$2)
+    ORDER BY e.valid_until DESC LIMIT 1`,[parentId,now]);
+  } catch(error) {
+    if((error as {code?:string})?.code==="42P01")
+      return {available:false,active:false,validFrom:null,validUntil:null};
+    throw error;
+  }
+  const row=r.rows[0];
+  return {available:true,active:!!row,validFrom:row?.valid_from.toISOString()??null,
+    validUntil:row?.valid_until.toISOString()??null};
 }
 export async function verifiedParentsForStudent(studentId:string):Promise<string[]>{
   const x=await billingPool().query<{parent_id:string}>("SELECT parent_id FROM billing_family_links WHERE student_id=$1 AND status='active'",[studentId]);

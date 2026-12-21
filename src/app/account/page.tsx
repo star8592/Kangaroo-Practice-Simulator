@@ -137,6 +137,8 @@ export default async function AccountPage(){
             {" · "}<Link href={order.sales_policy_version===PREVIOUS_DIGITAL_SALES_POLICY_VERSION
               ?"/digital-purchase-policy/v1":"/digital-purchase-policy"}>查看当时确认的规则</Link>
           </p>}
+          {order.state==="paid"&&order.product_kind==="membership"&&order.content_kind==="key_question"&&
+            <Link className={styles.orderAction} href="/membership">查看关键题会员有效期与服务</Link>}
           {order.state==="paid"&&order.content_kind==="exam"&&order.content_id&&
             <Link className={styles.orderAction} href={"/exam/"+encodeURIComponent(order.content_id)}>
               进入已购试卷 →
