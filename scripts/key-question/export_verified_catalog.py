@@ -30,12 +30,14 @@ def export(db_path: Path, out_dir: Path) -> dict:
                 raise RuntimeError(f"invalid verified payload: {item['revision_id']}")
             item['payload']=payload
             records.append(item)
-        dbrev=db.execute('PRAGMA data_version').fetchone()[0]
+        schema_version=db.execute('PRAGMA schema_version').fetchone()[0]
+        user_version=db.execute('PRAGMA user_version').fetchone()[0]
         manifest={
           'schemaVersion':SCHEMA_VERSION,
           'generatedAt':datetime.now(timezone.utc).isoformat(),
           'sourceDatabase':db_path.name,
-          'sourceDatabaseDataVersion':dbrev,
+          'sourceDatabaseSchemaVersion':schema_version,
+          'sourceDatabaseUserVersion':user_version,
           'questionCount':len(records),
           'rightsGate':'active-explicit-commercial-display-and-redistribution',
           'records':records,
@@ -51,7 +53,8 @@ def export(db_path: Path, out_dir: Path) -> dict:
         finally:
             if os.path.exists(tmp): os.unlink(tmp)
         return {'path':str(target),'sha256':sha256_file(target),'questionCount':len(records),
-                'schemaVersion':SCHEMA_VERSION,'sourceDatabaseDataVersion':dbrev}
+                'schemaVersion':SCHEMA_VERSION,'sourceDatabaseSchemaVersion':schema_version,
+                'sourceDatabaseUserVersion':user_version}
     finally:
         db.close()
 def main():

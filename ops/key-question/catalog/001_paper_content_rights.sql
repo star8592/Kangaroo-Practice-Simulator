@@ -1,4 +1,4 @@
--- Apply manually to the central K12_Math_Corpus/catalog.sqlite only after backup.
+-- Apply manually AFTER 002_independent_review_checks.sql, to the central catalog only after backup.
 -- This migration adds an explicit commercial-rights gate. It grants NOTHING.
 PRAGMA foreign_keys=ON;
 BEGIN IMMEDIATE;
@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS idx_paper_content_rights_active
 CREATE VIEW IF NOT EXISTS key_question_publishable_revisions AS
 SELECT v.revision_id,v.question_id,v.source_sha,v.payload_json,v.payload_sha,v.author,v.created_at,
        q.paper_id,p.title AS paper_title,p.school,p.city,p.grade,p.school_year,p.exam_type,
-       p.exam_date,q.question_no,r.rights_id,r.rights_basis,r.rights_holder,r.evidence_uri,
+       p.exam_date,q.question_no,q.topic,q.question_type,r.rights_id,r.rights_basis,r.rights_holder,r.evidence_uri,
        r.evidence_sha256,r.territory,r.attribution_required,r.attribution_text
 FROM verified_question_revisions v
 JOIN questions q ON q.question_id=v.question_id
@@ -46,5 +46,11 @@ WHERE r.questions_included=1
   AND r.commercial_redistribution=1
   AND r.effective_at<=CURRENT_TIMESTAMP
   AND (r.expires_at IS NULL OR r.expires_at>CURRENT_TIMESTAMP)
-  AND r.revoked_at IS NULL;
+  AND r.revoked_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM verified_question_revisions newer
+    WHERE newer.question_id=v.question_id
+      AND (newer.created_at>v.created_at OR
+        (newer.created_at=v.created_at AND newer.revision_id>v.revision_id))
+  );
 COMMIT;

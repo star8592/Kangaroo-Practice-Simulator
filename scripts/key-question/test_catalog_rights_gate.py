@@ -17,6 +17,9 @@ with tempfile.TemporaryDirectory(prefix='keyq-rights-test-') as td:
 
     db=sqlite3.connect(dbpath)
     db.execute('PRAGMA foreign_keys=ON')
+    review_migration=(ROOT/'ops/key-question/catalog/002_independent_review_checks.sql').read_text()
+    db.executescript(review_migration)
+    db.executescript(review_migration)
     db.executescript(MIGRATION.read_text())
     db.executescript(MIGRATION.read_text())
     assert db.execute('select count(*) from key_question_publishable_revisions').fetchone()[0]==0
@@ -40,9 +43,15 @@ with tempfile.TemporaryDirectory(prefix='keyq-rights-test-') as td:
     db.execute("""insert into question_revisions(revision_id,question_id,source_sha,payload_json,payload_sha,author)
       values(?,?,?,?,?,?)""",(revision,question,source_sha,payload_json,payload_sha,'fixture'))
     names=['boundary','stem','formula','figures','options','render']
-    for i,name in enumerate(names):
-        db.execute("""insert into revision_checks(revision_id,check_name,payload_sha,reviewer,decision,evidence)
-          values(?,?,?,?,?,?)""",(revision,name,payload_sha,'reviewer-A' if i<3 else 'reviewer-B','pass','fixture evidence'))
+    for reviewer in ['reviewer-A','reviewer-B']:
+        for name in names:
+            db.execute("""insert into revision_check_reviews(revision_id,check_name,payload_sha,reviewer,decision,evidence)
+              values(?,?,?,?,?,?)""",(revision,name,payload_sha,reviewer,'pass','fixture evidence'))
+    assert db.execute('select count(*) from verified_question_revisions where revision_id=?',(revision,)).fetchone()[0]==1
+    db.execute("insert into revision_check_reviews(revision_id,check_name,payload_sha,reviewer,decision,evidence) values(?,?,?,?,?,?)",
+      (revision,'formula',payload_sha,'reviewer-C','fail','failed independent review'))
+    assert db.execute('select count(*) from verified_question_revisions where revision_id=?',(revision,)).fetchone()[0]==0
+    db.execute("delete from revision_check_reviews where revision_id=? and reviewer='reviewer-C'",(revision,))
     assert db.execute('select count(*) from verified_question_revisions where revision_id=?',(revision,)).fetchone()[0]==1
     assert db.execute('select count(*) from key_question_publishable_revisions where revision_id=?',(revision,)).fetchone()[0]==0
 
@@ -72,4 +81,4 @@ with tempfile.TemporaryDirectory(prefix='keyq-rights-test-') as td:
     db.execute("update paper_content_rights set revoked_at=NULL, expires_at='2026-01-02T00:00:00Z' where rights_id='fixture-rights'")
     assert db.execute('select count(*) from key_question_publishable_revisions where revision_id=?',(revision,)).fetchone()[0]==0
     db.close()
-print('KEY_QUESTION_RIGHTS_GATE_PASS verified_checks=6 reviewers=2 explicit_license=required revocation=blocked expiry=blocked source_readonly=true')
+print('KEY_QUESTION_RIGHTS_GATE_PASS verified_checks=6 reviewers_per_check=2 explicit_license=required revocation=blocked expiry=blocked source_readonly=true')
