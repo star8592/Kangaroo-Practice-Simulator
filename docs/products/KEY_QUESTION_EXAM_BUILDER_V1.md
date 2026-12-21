@@ -28,7 +28,9 @@ SOCTHINK 已有考试会话、计时/分段锁卷、自动阅卷、答题事件�
 - 原卷题目边界、题干、公式、图形、选项、渲染六类检查必须对同一 `payload_sha` 全部通过。
 - 至少两名不同复核人提交真实独立通过记录；任何 fail 阻止发布。
 - 题目必须存在于 `verified_question_revisions` 视图；仅有 `questions.verification_status='pending'`、OCR置信度或P0优先级均不得发布。
-- 题目、答案、解析和图片的商业使用权、公开展示权、署名要求和有效期限必须有独立授权记录；“公开可下载”不自动等于可印刷/可商业展示。
+- 同时必须存在有效的 `paper_content_rights` 权利记录，明确覆盖题干、答案/解析和图形，且明确授予商业展示与再分发权；署名、地域、有效期和撤销状态均由数据库检查。
+- `key_question_publishable_revisions` 是数学质量与商业权利双重门禁后的唯一导出视图；不能直接从 `verified_question_revisions` 向产品发布。
+- “公开可下载”不自动等于可印刷/可商业展示；无明确授权证据的来源一律不导出。
 
 ## 4. 建议只读 API 合同
 
@@ -93,6 +95,7 @@ SOCTHINK 已有考试会话、计时/分段锁卷、自动阅卷、答题事件�
 截至2026-12-21只读核验：中央库 `papers=101`、`questions=902`、`question_revisions=208`、`revision_checks=0`；902条学校题目均为 `pending`，`verified_question_revisions=0`。因此：
 
 - 目前不能启用19元会员SKU或宣传“全部真题可考”。
+- 中央库当前未安装商业权利迁移 `ops/key-question/catalog/001_paper_content_rights.sql`，也未授权任何试卷；迁移脚本只新增权利登记结构和双重门禁视图，不自动授予任何权利。
 - 第一优先是完成武汉九上34份试卷、204个T9/T10/T15/T16/T23/T24题位的人工核验，尤其处理P0/P1证据与答案匹配；但正式verified仍必须满足六类检查、双复核人和授权记录。
 - 通过审核的题目先形成只读发布快照，再接入考试引擎；不得绕过中央题库审核流程。
 

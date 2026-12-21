@@ -54,6 +54,7 @@ V1 不承诺未经验证的提分幅度，不生成虚假的百分位或常模�
 - 生产 Next.js 应用部署在独立的 `socthink.cn` 主机，中央题库在 Z890；两者通过稳定的只读数据/API合同连接，不假设生产机可直接访问 Z890 本地路径，也不把中央 SQLite 复制进公开仓库。
 - 不使用通用 PLUS/PRO 作为关键题会员凭证，避免意外开放其他业务权益。
 - 关键题会员使用独立业务范围权益表 `billing_key_question_entitlements`，但订单仍落在唯一支付账本。
+- 中央题库的商业权利单独登记在 `paper_content_rights`，发布只读视图为 `key_question_publishable_revisions`；未授权、过期或已撤销内容绝不进入商品题库。
 - 新商品类型 `membership` 使用固定范围 `key_question/key-question` 和订单快照 `month`；会员权益按月历延长，退款/法定冲正按官方最终支付事实撤销对应来源权益。
 - 会员SKU默认不创建、不启用。正式开通必须同时满足商品授权、交付就绪、微信商户准入、账本与查单验签配置、单独开关和真实端到端付款验收。
 - 关键题会员功能开关：`SOCTHINK_KEY_QUESTION_MEMBERSHIP_ENABLED=1`。关闭该开关不会撤销已付款权益，也不应停止已购期限内履约。
