@@ -35,3 +35,8 @@
 ## 网站读取端点
 
 SOCTHINK 提供 GET /api/key-question/catalog 和 POST /api/key-question/blueprints/preview。两者都要求有效关键题会员；发布清单由 SOCTHINK_KEY_QUESTION_CATALOG_PATH 指定，且必须配置匹配的 SOCTHINK_KEY_QUESTION_CATALOG_SHA256。浏览器不接触中央 SQLite。
+
+
+## 现有竞赛题源注册表修正
+
+SOCTHINK 原有 question-bank 的来源检查此前对缺失 sourceRegistryId 返回允许，形成 fail-open。现已改为缺少来源ID、注册表不存在或来源未登记一律拒绝学生端展示。对当前工作区 private/exams 的419份文件进行只读盘点，只有一个缺少 sourceRegistryId 的 before-bilingual 旧版本文件，且现有加载器本就跳过该文件；其余418份均有来源ID。明确获准公开展示的 MAA sample 仍通过；历史档案、未知来源和缺少来源ID均被阻断。

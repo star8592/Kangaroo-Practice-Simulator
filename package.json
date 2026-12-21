@@ -163,7 +163,8 @@
     "test:keai-access": "tsx scripts/test_keai_access.ts",
     "test:key-question-membership": "tsx scripts/test_key_question_membership_contract.ts",
     "test:key-question-rights": "python3 scripts/key-question/test_catalog_rights_gate.py",
-    "test:key-question-catalog": "tsx scripts/test_key_question_catalog.ts"
+    "test:key-question-catalog": "tsx scripts/test_key_question_catalog.ts",
+    "test:question-bank-rights": "tsx scripts/test_question_bank_rights_fail_closed.ts"
   },
   "dependencies": {
     "next": "16.4.5",

@@ -18,7 +18,9 @@ type RightsRegistry = {
 let publicRightsBySource: Map<string, boolean> | null = null;
 
 function sourceAllowsPublicQuestionDisplay(sourceRegistryId: unknown) {
-  if (typeof sourceRegistryId !== "string" || !sourceRegistryId.trim()) return true;
+  // Missing provenance is not an exemption: every student-visible source must
+  // have an explicit registry entry and publicQuestionDisplay approval.
+  if (typeof sourceRegistryId !== "string" || !sourceRegistryId.trim()) return false;
   if (!publicRightsBySource) {
     publicRightsBySource = new Map<string, boolean>();
     try {
