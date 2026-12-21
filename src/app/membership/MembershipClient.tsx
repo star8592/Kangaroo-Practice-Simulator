@@ -7,9 +7,10 @@ import styles from "./MembershipPage.module.css";
 import {DIGITAL_SALES_POLICY_SHORT_ZH,DIGITAL_SALES_POLICY_SHORT_EN} from "@/lib/digital-sales-policy";
 
 export default function MembershipClient({
-  plan,ledgerAvailable,offers,accountLoggedIn,
+  plan,keyQuestionMembership,keyQuestionMembershipVisible,ledgerAvailable,offers,accountLoggedIn,
 }:{
-  plan:Plan;ledgerAvailable:boolean;
+  plan:Plan;keyQuestionMembership:{available:boolean;active:boolean;validFrom:string|null;validUntil:string|null};
+  keyQuestionMembershipVisible:boolean;ledgerAvailable:boolean;
   offers:readonly PublishedMembershipOffer[];accountLoggedIn:boolean;
 }){
   const en=useSiteLanguage()==="en";
@@ -67,6 +68,12 @@ export default function MembershipClient({
         <h1>{copy.title}</h1>
         <div className={styles.status} role="status">
           <b>{copy.current}：{accountLoggedIn?plan.toUpperCase():copy.notLogged}</b>
+          {accountLoggedIn&&keyQuestionMembershipVisible&&<span>{!keyQuestionMembership.available
+            ?(en?"Key Question membership status unavailable":"关键题会员权益暂时无法查询")
+            :keyQuestionMembership.active&&keyQuestionMembership.validUntil
+              ?(en?"Key Question membership valid until: ":"关键题会员有效至：")+
+                new Date(keyQuestionMembership.validUntil).toLocaleDateString(en?"en-US":"zh-CN")
+              :(en?"Key Question membership: inactive":"关键题会员：未开通")}</span>}
           <span>{offers.length&&ledgerAvailable?copy.enabled:copy.offline}</span>
         </div>
       </div>

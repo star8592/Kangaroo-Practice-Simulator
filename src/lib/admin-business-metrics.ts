@@ -92,7 +92,10 @@ export async function readAdminRevenue(periodDays: AdminPeriod, now = new Date()
           COUNT(*) FILTER (WHERE enabled=true)::text AS enabled,
           COUNT(*) FILTER (WHERE enabled=true AND (product_kind='subscription'
              OR (product_kind='item' AND rights_approved=true AND delivery_verified=true
-               AND access_restricted=true)))::text AS configured_for_delivery
+               AND access_restricted=true)
+             OR (product_kind='membership' AND rights_approved=true AND delivery_verified=true
+               AND access_restricted=true AND period='month'
+               AND content_kind='key_question' AND content_id='key-question')))::text AS configured_for_delivery
         FROM billing_products GROUP BY product_kind ORDER BY product_kind`),
       billingPool().query<TopRow>(
         `SELECT product_id, MAX(title_snapshot) AS title, currency,

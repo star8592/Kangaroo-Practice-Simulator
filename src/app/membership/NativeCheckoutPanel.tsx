@@ -11,6 +11,7 @@ import {remainingQrSeconds,validServerQrTtl} from "@/lib/native-qr-expiry";
 
 export type PublishedMembershipOffer=Readonly<
   {kind:"subscription";id:string;tier:"plus"|"pro";period:"month"|"year";priceMinor:number;currency:"CNY"}
+  | {kind:"membership";id:string;titleZh:string;priceMinor:number;currency:"CNY"}
   | {kind:"item";id:string;contentKind:"exam";contentId:string;titleZh:string;priceMinor:number;currency:"CNY"}
   | {kind:"item";id:string;contentKind:"resource";contentId:string;titleZh:string;fileName:string;sizeBytes:number;priceMinor:number;currency:"CNY"}
   | {kind:"service";id:string;contentKind:"career_interview";contentId:string;titleZh:string;
@@ -137,6 +138,8 @@ export default function NativeCheckoutPanel({offers,accountLoggedIn,compact=fals
           :offer.kind==="service"
           ?(offer.billingMode==="monthly"?(en?"Monthly plan":"包月 · 30天"):(en?"Pay per session":"按次购买"))+
            " · "+offer.titleZh+" · "+offer.sessions+(en?" sessions":"场")
+          :offer.kind==="membership"
+          ?(en?"Key Question monthly membership":"关键题月度会员")+" · "+offer.titleZh
           : offer.tier.toUpperCase()+" · "+(offer.period==="month"?(en?"Monthly":"月度"):(en?"Yearly":"年度"))}</b>
         {offer.kind==="item"&&offer.contentKind==="resource"&&
           <small>{offer.fileName} · {(offer.sizeBytes/1048576).toFixed(2)} MB · {en?"Download immediately after verified payment":"付款核实后在我的账号下载"}</small>}

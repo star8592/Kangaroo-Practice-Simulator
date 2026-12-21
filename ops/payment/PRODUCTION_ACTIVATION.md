@@ -139,3 +139,26 @@ GitHub、`public/` 或临时容器层内。
 如果最后发生实际官方退款，保留账本验证官方最终结果的受控能力即可。
 见 `docs/legal/DIGITAL_SALES_POLICY_V2_20261031.md`，不能把不退款声明
 理解为免除依法应承担的责任。
+
+
+## 2026-12-21：关键题月度会员（尚未启用）
+
+关键题首发商品为人民币 **19 元 / 自然月**，采用用户主动购买、手动续期；不做默认自动扣款。该权益不是 PLUS/PRO，不得通过 `billing_entitlements` 或全局 `effectivePlan` 发放。代码新增 `product_kind='membership'`、固定范围 `key_question/key-question`，并使用 `billing_key_question_entitlements` 作为同一订单账本的业务权益投影。
+
+- 迁移：`ops/db/021_key_question_membership.sql`，要求现有账本已完成 001–015 的依赖结构。它是**增量迁移**，不得放进自动部署/启动流程；迁移本身不插入、不启用任何 SKU。
+- 商品：唯一首发 SKU ID `key_question_monthly`，`period='month'`、`content_kind='key_question'`、`content_id='key-question'`、价格 `1900` 分；商品行须经人工确认 rights/delivery/access 三项为真后才能启用。
+- 开关：`SOCTHINK_KEY_QUESTION_MEMBERSHIP_ENABLED` 默认缺省/关闭。只有代码、迁移、商品交付、支付商户授权、真实买家端到端收款/权益/对账均验收后，才由获授权运维人员在正式环境单独启用。关闭新购开关不得撤销已付款会员期限。
+- 测试：`npm run test:key-question-membership` 是无数据库静态合同测试；`scripts/test_billing_ledger.ts` 扩展了隔离数据库的迁移幂等、19 元SKU、开关关闭、待支付重复下单、官方验签结算、自然月续期、PLUS/PRO隔离和退款冲正覆盖。必须在专用 localhost `*_ci` 数据库运行完整账本集成测试；本机没有配置该测试连接时，不得把静态测试说成数据库集成通过。
+- 生产保护：本次研发不执行生产 SQL、不创建生产 SKU、不设置生产开关、不迁移商户密钥、不发起真实付款。必须按本文件的单一账本、官方回调验签/查单和对账流程单独验收。
+
+
+## 2026-12-21：关键题中央题库与考试预览 API（尚未启用）
+
+中央库目前仍为只读状态：101份学校试卷、902条候选题，verified题目为0。中央库尚未应用下述迁移，也没有任何商业授权记录。
+
+- 中央 SQLite 迁移必须按顺序执行：ops/key-question/catalog/002_independent_review_checks.sql，再执行 ops/key-question/catalog/001_paper_content_rights.sql。必须先做一致性备份，在副本完整验收后，由数据管理员安排正式迁移；不得放进 Next.js build/postbuild 或网站部署自动执行。
+- 六类内容检查现在要求每一类分别由两名不同复核人通过，且全部针对同一 payload SHA；任何 fail 阻止发布。旧 revision_checks 仅作历史迁移来源，正式视图改查 revision_check_reviews。
+- 唯一可导出视图为 key_question_publishable_revisions。导出器只读，且必须同时满足质量与有效商业展示/再分发授权。当前真实库未安装迁移，直接导出必须失败关闭。
+- 网站只读取签名外部流程生成的清单：SOCTHINK_KEY_QUESTION_CATALOG_PATH 与 SOCTHINK_KEY_QUESTION_CATALOG_SHA256 必须同时配置。哈希不匹配、结构无效、重复题目修订或缺失配置时，不提供题目。
+- API：GET /api/key-question/catalog、POST /api/key-question/blueprints/preview。只返回题目展示内容，不在考试开始前返回答案/解析。预览不创建考试、不扣权益；正式考试快照、评分器和报告集成尚未完成。
+- 当前不得设置生产题库路径或SHA环境变量，不得启用19元会员SKU，不得把候选题宣传为可售真题。
