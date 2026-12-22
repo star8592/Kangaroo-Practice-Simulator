@@ -163,7 +163,6 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
      setFamilyStudents(rows);
      if(rows.length===1){
       await activateFamilyStudent(rows[0].id);
-      await checkInvite(undefined,true,true);
       return;
      }
      setFamilySetupState(rows.length>1?"choose":"create");
@@ -373,7 +372,6 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
     setFamilyStudents(rows);
     if(rows.length===1){
      await activateFamilyStudent(rows[0].id);
-     await checkInvite(undefined,true,true);
      return;
     }
     setFamilySetupState(rows.length>1?"choose":"create");
