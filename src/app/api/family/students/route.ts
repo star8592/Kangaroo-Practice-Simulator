@@ -69,9 +69,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if(!sameOrigin(req))return NextResponse.json({error:"请从本站家庭中心操作"},{status:403});
   const p = parent(req);
   if (!p) return NextResponse.json({ error: "未登录家长账号" }, { status: 401 });
+  if(!sameOrigin(req))return NextResponse.json({error:"请从本站家庭中心操作"},{status:403});
 
   try {
     const body = await req.json();
@@ -116,9 +116,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if(!sameOrigin(req))return NextResponse.json({error:"请从本站家庭中心操作"},{status:403});
   const p = parent(req);
   if (!p) return NextResponse.json({ error: "未登录家长账号" }, { status: 401 });
+  if(!sameOrigin(req))return NextResponse.json({error:"请从本站家庭中心操作"},{status:403});
 
   try {
     const body = await req.json();
@@ -183,9 +183,9 @@ export async function PATCH(req: NextRequest) {
  * Both parent authentication and the exact student's PIN are required.
  */
 export async function PUT(req:NextRequest){
-  if(!sameOrigin(req))return NextResponse.json({error:"请从本站家庭中心操作"},{status:403});
  const p=parent(req);
  if(!p)return NextResponse.json({error:"请先登录家庭微信账号"},{status:401});
+ if(!sameOrigin(req))return NextResponse.json({error:"请从本站家庭中心操作"},{status:403});
  const input=await req.json().catch(()=>null);
  const username=typeof input?.username==="string"?input.username.trim():"";
  const pin=typeof input?.pin==="string"?input.pin:"";
