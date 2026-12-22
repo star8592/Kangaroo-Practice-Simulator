@@ -271,3 +271,33 @@ test("foreign invitation is rejected before classroom API read",async({page})=>{
  await expect(page.getByText("请输入老师发来的 socthink.cn 原始作业链接")).toBeVisible();
  expect(protectedReads).toBe(0);
 });
+
+
+test("returning approved parent scans a new homework QR and resumes without re-entering student details",async({page})=>{
+ const calls:string[]=[];
+ const returningToken="b".repeat(64);
+ const returningUrl="https://socthink.cn/english/pronunciation/app/a/"+tenant+"/"+returningToken;
+ const returningTask="/english/pronunciation/classroom-api/tenants/"+tenant+"/a/"+returningToken;
+ await page.route("**/english/pronunciation/classroom-api/**",route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  calls.push(req.method()+" "+path);
+  if(path===api+"/me")return respond(route,{account_id:student,is_admin:false});
+  if(path===api+"/teacher/access")return respond(route,{approved:false});
+  if(path===returningTask+"/join-status"&&req.method()==="GET")
+   return respond(route,{status:"approved"});
+  if(path===returningTask&&req.method()==="GET")
+   return respond(route,{assignment_id:assignment,title:"周一英语跟读",items:[
+    {sentence_id:sentence,sentence:sentenceText,ordinal:1}
+   ]});
+  if(path===api+"/tenants/"+tenant+"/assignments/"+assignment+"/my-attempts")
+   return respond(route,{submitted:false,receipt_status:"in_progress",attempt_count:0,attempts:[]});
+  throw Error("Unexpected returning-parent route "+req.method()+" "+path);
+ });
+ await page.goto("/english/pronunciation/next-lab/assignments/"+tenant+"/"+returningToken);
+ await expect(page.getByRole("region",{name:"学生领取和提交作业"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:/周一英语跟读/})).toBeVisible();
+ await expect(page.getByRole("textbox",{name:/学生姓名/})).toHaveCount(0);
+ await expect(page.getByRole("heading",{name:"等待老师批准"})).toHaveCount(0);
+ expect(calls.some(x=>x==="GET "+returningTask+"/join-status")).toBe(true);
+ expect(calls.some(x=>x==="GET "+returningTask)).toBe(true);
+});
