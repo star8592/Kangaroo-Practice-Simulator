@@ -583,8 +583,8 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
     <Link href="/english/pronunciation/next-lab/classroom">查看旧版保留的课堂历史报告</Link>
    </section>:null}
    {mode==="student"&&familySetupState!=="ready"?<section className={styles.panel} aria-label="绑定学生账号">
-    <h2>先建立学生账号</h2>
-    <p>微信账号用于家长登录，学生账号用于保存作业、录音和成绩。首次设置一次，以后自动识别。</p>
+    <h2>{familySetupState==="choose"?"选择本次作业的学生":"先建立学生账号"}</h2>
+    <p>{familySetupState==="choose"?"这个微信已绑定多个孩子。请确认这份作业属于哪位学生，避免成绩记错账号。":"微信账号用于家长登录，学生账号用于保存作业、录音和成绩。首次设置一次，以后自动识别。"}</p>
     {familySetupState==="loading"?<p role="status">正在读取家庭学生账号…</p>:null}
     {familySetupState==="create"?<form className={styles.stack} onSubmit={e=>void createFamilyStudent(e)}>
      <label htmlFor="family-student-name">学生姓名</label>
