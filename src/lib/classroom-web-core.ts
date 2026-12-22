@@ -61,7 +61,16 @@ export function actor(req:NextRequest):Actor{
   // Classroom learner identity must be the real student account, never the
   // guardian's WeChat identity. The signed child session is accepted only
   // when the same authenticated parent still owns that active student.
-  const learner=familyChildUserFromSessionToken(req.cookies.get(SESSION_COOKIE)?.value);
+  const route=req.nextUrl.pathname.split("/").filter(Boolean);
+  const apiIndex=route.lastIndexOf("classroom-api");
+  const resource=apiIndex>=0?route.slice(apiIndex+1):[];
+  // One WeChat identity can be both a teacher and a parent. Teacher/admin
+  // routes must retain the guardian's teacher account, while student routes
+  // use the selected child session. The URL is server-parsed, never client-
+  // supplied identity metadata.
+  const teacherContext=resource[0]==="teacher"||resource[0]==="admin"||
+    (resource[0]==="tenants"&&(resource[2]==="classes"||resource[2]==="assignments"));
+  const learner=teacherContext?null:familyChildUserFromSessionToken(req.cookies.get(SESSION_COOKIE)?.value);
   if(learner&&learner.role==="student"&&familyOwnsStudent(p.id,learner.id)){
     const gradeLabel=learner.grade>=1&&learner.grade<=12?"G"+learner.grade:"";
     return {
