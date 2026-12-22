@@ -277,7 +277,6 @@ test("foreign invitation is rejected before classroom API read",async({page})=>{
 test("returning approved parent scans a new homework QR and resumes without re-entering student details",async({page})=>{
  const calls:string[]=[];
  const returningToken="b".repeat(64);
- const returningUrl="https://socthink.cn/english/pronunciation/app/a/"+tenant+"/"+returningToken;
  const returningTask="/english/pronunciation/classroom-api/tenants/"+tenant+"/a/"+returningToken;
  await page.route("**/api/family/students",route=>respond(route,{students:[
   {id:"stu_fixture_001",name:"学生甲",grade:6}
