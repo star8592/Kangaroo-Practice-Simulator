@@ -3,6 +3,7 @@ import {Pool,type PoolClient} from "pg";
 import {NextRequest} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken,listWechatParentCandidates} from "@/lib/parent-auth";
 import {SESSION_COOKIE,familySessionBelongsToParent} from "@/lib/auth";
+import {classroomAccountIdForStudent} from "@/lib/family-store";
 import {isSiteOwner} from "@/lib/site-owner";
 import {activePlatformGrants} from "@/lib/platform-grants";
 
@@ -66,7 +67,7 @@ export function actor(req:NextRequest):Actor{
   if(learner&&learner.role==="student"){
     const gradeLabel=learner.grade>=1&&learner.grade<=12?"G"+learner.grade:"";
     return {
-      masterId:p.id,accountId:learnerId(learner.id),name:learner.name,
+      masterId:p.id,accountId:classroomAccountIdForStudent(p.id,learner.id,learnerId(p.id),learnerId(learner.id)),name:learner.name,
       admin:false,studentId:learner.id,gradeLabel,
       authSubject:"socthink:student:"+learner.id
     };
@@ -166,10 +167,21 @@ export async function tx<T>(ctx:{tenant?:string;account?:string;isAdmin?:boolean
 }
 export async function ensureAccount(db:PoolClient,a:Actor):Promise<void>{
   const subject=a.authSubject||"socthink:parent:"+a.masterId;
+  const legacySubject="socthink:parent:"+a.masterId;
   await db.query("INSERT INTO accent.accounts(id,auth_subject,display_name) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING",
     [a.accountId,subject,a.name||"微信学习账号"]);
-  const r=await db.query("SELECT auth_subject FROM accent.accounts WHERE id=$1",[a.accountId]);
-  if(r.rows[0]?.auth_subject!==subject)throw new ClassroomFailure(403,"微信学习身份无法核验");
+  const r=await db.query("SELECT auth_subject FROM accent.accounts WHERE id=$1 FOR UPDATE",[a.accountId]);
+  if(r.rows[0]?.auth_subject===subject)return;
+  // The first child in a one-child family may inherit the exact legacy
+  // guardian-derived classroom ID. Promote its auth subject in place so old
+  // class memberships, attempts and recordings are preserved without copying
+  // or rewriting evidence. Never reassign an account owned by another subject.
+  if(a.studentId&&r.rows[0]?.auth_subject===legacySubject){
+    const moved=await db.query("UPDATE accent.accounts SET auth_subject=$2,display_name=$3 WHERE id=$1 AND auth_subject=$4",
+      [a.accountId,subject,a.name||"学生",legacySubject]);
+    if(moved.rowCount===1)return;
+  }
+  throw new ClassroomFailure(403,"微信学习身份无法核验");
 }
 /** The main-site role registry is the authority for new pronunciation teachers.
  * Legacy AccentLab approvals remain valid for pre-migration classroom users.
