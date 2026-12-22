@@ -27,14 +27,15 @@ async function main(){
   const first=await PUT(request(a.id,s.username,"334455"));
   assert.equal(first.status,200,await first.text().catch(()=>"?"));
   assert.equal(family.familyOwnsStudent(a.id,s.id),true);
-  const legacyClassroomId="legacy-classroom-account-a";
-  const firstStudentClassroomId="student-classroom-account-a";
+  const {learnerId}=await import("../src/lib/classroom-web-core");
+  const legacyClassroomId=learnerId(a.id);
+  const firstStudentClassroomId=learnerId(s.id);
   assert.equal(family.classroomAccountIdForStudent(a.id,s.id,legacyClassroomId,firstStudentClassroomId),legacyClassroomId,
     "a single-child family inherits its legacy classroom account to preserve attempts");
   assert.equal(family.classroomAccountIdForStudent(a.id,s.id,legacyClassroomId,firstStudentClassroomId),legacyClassroomId,
     "student classroom identity is stable across requests");
   const {POST:activateStudent}=await import("../src/app/api/family/active-student/route");
-  const {actor,learnerId}=await import("../src/lib/classroom-web-core");
+  const {actor}=await import("../src/lib/classroom-web-core");
   const parentCookie=parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(a.id);
   const activated=await activateStudent(new NextRequest("https://socthink.cn/api/family/active-student",{
    method:"POST",headers:{"content-type":"application/json",origin:"https://socthink.cn",host:"socthink.cn",cookie:parentCookie},
