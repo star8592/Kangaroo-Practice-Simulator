@@ -189,6 +189,8 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
   })();
   return ()=>{live=false;};
  // Identity is resolved server-side; QR links resume only after a verified student is selected.
+ // The bootstrap intentionally runs once per route; these callbacks use stable setters and the initial QR value.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
  },[initialShare,initialClassId]);
 
  // Class selection is resolved exclusively against the authorized response.
