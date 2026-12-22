@@ -37,6 +37,11 @@ async function main(){
   const {POST:activateStudent}=await import("../src/app/api/family/active-student/route");
   const {actor}=await import("../src/lib/classroom-web-core");
   const parentCookie=parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(a.id);
+  const guardianActor=actor(new NextRequest("https://socthink.cn/english/pronunciation/classroom-api/me",{
+   headers:{host:"socthink.cn",cookie:parentCookie+"; "+auth.SESSION_COOKIE+"="+auth.createFamilyPracticeSessionToken(a.id)}
+  }));
+  assert.equal(guardianActor.studentId,undefined,"legacy family-practice session is not mistaken for a registered child");
+  assert.equal(guardianActor.accountId,learnerId(a.id),"first-time guardian can reach student setup before binding");
   const activated=await activateStudent(new NextRequest("https://socthink.cn/api/family/active-student",{
    method:"POST",headers:{"content-type":"application/json",origin:"https://socthink.cn",host:"socthink.cn",cookie:parentCookie},
    body:JSON.stringify({studentId:s.id})
