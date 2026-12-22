@@ -148,6 +148,9 @@ test("teacher can publish existing Rust-classroom sentences, approve student and
 test("student joins, waits for approval, claims, records WebM and receives real saved grade",async({page})=>{
  let joined:"new"|"pending"|"approved"="new",claimed=false,saved=false;
  const uploads:{id:string;contentType:string;bytes:number}[]=[];
+ await page.route("**/api/family/students",route=>respond(route,{students:[
+  {id:"stu_fixture_001",name:"学生甲",grade:6}
+ ]}));
  await page.route("**/english/pronunciation/classroom-api/**",route=>{
   const req=route.request(),path=new URL(req.url()).pathname;
   if(path===api+"/me")return respond(route,{account_id:student,is_admin:false,student_id:"stu_fixture_001",student_name:"学生甲",grade_label:"G6"});
@@ -276,6 +279,9 @@ test("returning approved parent scans a new homework QR and resumes without re-e
  const returningToken="b".repeat(64);
  const returningUrl="https://socthink.cn/english/pronunciation/app/a/"+tenant+"/"+returningToken;
  const returningTask="/english/pronunciation/classroom-api/tenants/"+tenant+"/a/"+returningToken;
+ await page.route("**/api/family/students",route=>respond(route,{students:[
+  {id:"stu_fixture_001",name:"学生甲",grade:6}
+ ]}));
  await page.route("**/english/pronunciation/classroom-api/**",route=>{
   const req=route.request(),path=new URL(req.url()).pathname;
   calls.push(req.method()+" "+path);
