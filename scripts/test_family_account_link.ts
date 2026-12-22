@@ -33,6 +33,24 @@ async function main(){
     "a single-child family inherits its legacy classroom account to preserve attempts");
   assert.equal(family.classroomAccountIdForStudent(a.id,s.id,legacyClassroomId,firstStudentClassroomId),legacyClassroomId,
     "student classroom identity is stable across requests");
+  const {POST:activateStudent}=await import("../src/app/api/family/active-student/route");
+  const {actor,learnerId}=await import("../src/lib/classroom-web-core");
+  const parentCookie=parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(a.id);
+  const activated=await activateStudent(new NextRequest("https://socthink.cn/api/family/active-student",{
+   method:"POST",headers:{"content-type":"application/json",origin:"https://socthink.cn",host:"socthink.cn",cookie:parentCookie},
+   body:JSON.stringify({studentId:s.id})
+  }));
+  assert.equal(activated.status,200,"parent can activate only a family-owned student");
+  const studentCookie=activated.cookies.get(auth.SESSION_COOKIE)?.value;
+  assert.ok(studentCookie,"activation issues a signed student session");
+  const classroomActor=actor(new NextRequest("https://socthink.cn/english/pronunciation/classroom-api/me",{
+   headers:{host:"socthink.cn",cookie:parentCookie+"; "+auth.SESSION_COOKIE+"="+studentCookie}
+  }));
+  assert.equal(classroomActor.studentId,s.id,"classroom identity resolves to real student ID");
+  assert.equal(classroomActor.name,s.name,"student display name comes from server account");
+  assert.equal(classroomActor.gradeLabel,"G3","student grade comes from server account");
+  assert.equal(classroomActor.accountId,legacyClassroomId,"single-child binding preserves legacy classroom ID");
+  assert.equal(classroomActor.accountId,learnerId(a.id),"legacy classroom identity continuity is deterministic");
   assert.equal((await PUT(request(a.id,"EXIST100","334455"))).status,200,"idempotent link");
   assert.equal((await PUT(request(b.id,s.username,"334455"))).status,409,"other family cannot claim");
   assert.equal(family.familyOwnsStudent(b.id,s.id),false);
