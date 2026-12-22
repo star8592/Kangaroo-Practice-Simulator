@@ -626,7 +626,8 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
      <button type="button" disabled={studentBusy} onClick={()=>void joinClass(invitation)}>重新申请加入班级</button>
     </div>:null}
     {invitation&&joinState==="pending"?<div className={styles.info}>
-     <h2>等待老师批准</h2><p>你已经申请入班。老师确认后即可在此练习。</p>
+     <h2>等待老师批准</h2>
+     <p>已使用已绑定的学生账号提交申请。老师确认后即可在此练习。</p>
      <button type="button" disabled={studentBusy} onClick={()=>void refreshJoin()}>刷新入班状态</button>
     </div>:null}
     {invitation&&joinState==="approved"&&task?<div className={styles.group}>
