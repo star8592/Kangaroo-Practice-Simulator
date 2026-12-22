@@ -138,3 +138,36 @@
 6. 手机微信实测：家长扫码 → 选孩子 → 加入老师班级 → 领作业 → 录音提交 → 老师批改 → 家长重进仍能看到同一孩子记录。
 
 **完成定义：** 家长登录与学生学籍真正分离；同一家庭可管理多个独立学生；学生记录按独立 account UUID 隔离；既有数据保持原 UUID 和原归属；所有授权在服务端和 RLS 双重验证。
+
+
+---
+
+## 2026-12-22 追加审计结论：复用现有家庭账户，不新增家庭表
+
+在进一步审查完整仓库后，发现此前未纳入基线的现有模块，故本合同第二节以后的“新增 PostgreSQL 家庭表”方案不再作为实施方案，现由本节覆盖：
+
+### 已存在的家庭身份能力
+
+- `src/lib/family-store.ts`：以家长 `par_...` 为主体维护家庭与学生关系，支持一个家长关联多个学生、拒绝学生被多个家庭重复认领、查询家庭孩子、已存在学生经 PIN 验证后绑定。
+- `src/app/api/family/students/route.ts`：GET/POST/PATCH/PUT 已提供孩子列表、创建、资料维护和已有学生绑定；绑定已有学生要求家长会话及学生 PIN 双重验证。
+- `src/app/api/family/active-student/route.ts`：验证家长会话和家庭关系后签发独立孩子会话；使用 SameSite=Strict、HttpOnly Cookie，并检查家长与孩子的撤销版本。
+- `src/lib/auth.ts`：`createFamilyChildSessionToken`、`familyChildUserFromSessionToken`、`familyPracticeUserFromSessionToken` 已实现委托会话及家长/孩子撤销检查。
+- `src/lib/parent-auth.ts`：微信家长会话为 30 天 HttpOnly 会话；`GET /api/auth/parent/me` 会在验证成功后重新签发 30 天会话。
+- `package.json` 的 `test:wechat-auth` 已包含家庭初始会话、已有学生绑定和孩子切换测试。
+
+### 新的实施决策
+
+1. 不新增 `accent.family_children` 或 `accent.family_child_guardians` 表；不建立第二套家庭关系权威。
+2. 复用 `family-store.ts` 与现有家长/孩子会话，保持 `users.json` 学生 ID、历史成绩和学习档案不变。
+3. 现有英语课堂 `Actor` 仍通过已登录微信身份派生课堂账号；首次申请入班时由老师核验学生姓名与年级，批准后形成 class-level enrollment。
+4. 同一微信身份再次打开同班的新作业链接时，通过现有 `join-status` 查询已批准 enrollment；不再要求填写学生资料。
+5. 如果一个家长管理多个孩子，不能把家长本人账号错误地当作所有孩子的学习身份。需要在英语课堂启用家庭孩子上下文时，必须通过 `family-store` 校验关系，并让课堂 `accountId` 对应被选中的真实学生账号；在此能力完成前，不允许自动猜测孩子或将家庭孩子记录合并。
+6. 本轮最小可交付改进是：登录成功后，分享链接自动触发 `join-status`；已批准直接载入作业、pending 展示审核状态、new/rejected 才显示一次性申请表。
+
+### 本次实际代码 PR
+
+- PR #477：`NativeClassroomWorkflow` 在验证现有 `/me` 家长会话后，自动恢复 `initialShare`，调用已有 `join-status` 并在已批准时直接载入作业。
+- 新增 Playwright 回归：返回的已批准家长打开新作业 QR，不显示学生姓名表单，直接进入任务。
+- PR #477 为 Draft；CI 尚未返回运行记录，未合并、未发布。
+
+本追加审计结论优先于本文件早期拟议的新表结构。后续 R1/R2 必须以既有 `family-store` 为唯一家庭关系来源，先完成现有家庭系统与英语课堂之间的真实身份映射审计，再决定是否需要任何增量数据结构。
