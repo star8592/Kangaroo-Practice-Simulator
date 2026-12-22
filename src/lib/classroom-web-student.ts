@@ -126,7 +126,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     if(req.method==="POST"&&(!a.studentId||!a.gradeLabel))
       throw new ClassroomFailure(409,"请先完成学生姓名和年级设置");
     if(req.method==="POST")await jsonBody(req);
-    const studentName=req.method==="POST"?txt(a.name,30,2):"";
+    const studentName=req.method==="POST"?txt(a.name,30,1):"";
     const gradeLabel=req.method==="POST"?grade(a.gradeLabel):"";
     return tx({tenant,account:a.accountId},async db=>{
       const invite=await db.query("SELECT rotation,enabled FROM accent.class_invitations WHERE tenant_id=$1 AND class_id=$2",[tenant,cl]);
