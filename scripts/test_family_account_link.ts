@@ -27,6 +27,12 @@ async function main(){
   const first=await PUT(request(a.id,s.username,"334455"));
   assert.equal(first.status,200,await first.text().catch(()=>"?"));
   assert.equal(family.familyOwnsStudent(a.id,s.id),true);
+  const legacyClassroomId="legacy-classroom-account-a";
+  const firstStudentClassroomId="student-classroom-account-a";
+  assert.equal(family.classroomAccountIdForStudent(a.id,s.id,legacyClassroomId,firstStudentClassroomId),legacyClassroomId,
+    "a single-child family inherits its legacy classroom account to preserve attempts");
+  assert.equal(family.classroomAccountIdForStudent(a.id,s.id,legacyClassroomId,firstStudentClassroomId),legacyClassroomId,
+    "student classroom identity is stable across requests");
   assert.equal((await PUT(request(a.id,"EXIST100","334455"))).status,200,"idempotent link");
   assert.equal((await PUT(request(b.id,s.username,"334455"))).status,409,"other family cannot claim");
   assert.equal(family.familyOwnsStudent(b.id,s.id),false);
@@ -43,6 +49,20 @@ async function main(){
   assert.equal(created.status,201,JSON.stringify(createdBody));
   assert.equal(family.familyOwnsStudent(a.id,createdBody.student.id),true,"one-click child belongs to family");
   assert.equal(createdBody.student.pinHash,undefined,"auto-generated PIN hash is never sent to the client");
+  const secondStudentId=createdBody.student.id;
+  const secondClassroomId="student-classroom-account-second";
+  assert.equal(family.classroomAccountIdForStudent(a.id,secondStudentId,legacyClassroomId,secondClassroomId),secondClassroomId,
+    "a second child receives an isolated classroom identity");
+  assert.equal(family.classroomAccountIdForStudent(a.id,s.id,legacyClassroomId,firstStudentClassroomId),legacyClassroomId,
+    "adding a sibling never changes the first child's stable identity");
+  const cParent=parentAuth.authenticateOrCreateWechatParent({wechatId:"wx_c",openId:"op_c",name:"Family C"});
+  const c1=auth.createStudent({username:"c_child_1",candidateNo:"CCHILD01",name:"孩子甲",grade:1,pin:"112233"});
+  const c2=auth.createStudent({username:"c_child_2",candidateNo:"CCHILD02",name:"孩子乙",grade:2,pin:"223344"});
+  family.addStudentToFamily(cParent.id,c1.id);family.addStudentToFamily(cParent.id,c2.id);
+  assert.equal(family.classroomAccountIdForStudent(cParent.id,c1.id,"legacy-c", "child-c1"),"child-c1",
+    "multi-child families never inherit the ambiguous legacy guardian identity");
+  assert.equal(family.classroomAccountIdForStudent(cParent.id,c2.id,"legacy-c", "child-c2"),"child-c2",
+    "siblings receive distinct classroom identities");
   assert.equal(auth.authenticate(createdBody.student.username,"1234"),null,"new family child cannot use trivial PIN");
   console.log("FAMILY_LINK_SECURITY=PASS requires_both_credentials=true preserves_student_id=true exclusive_family=true idempotent=true");
  }finally{
