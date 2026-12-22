@@ -257,7 +257,7 @@ test("foreign invitation is rejected before classroom API read",async({page})=>{
  let protectedReads=0;
  await page.route("**/english/pronunciation/classroom-api/**",route=>{
   const path=new URL(route.request().url()).pathname;
-  if(path===api+"/me")return respond(route,{account_id:student});
+  if(path===api+"/me")return respond(route,{account_id:student,is_admin:false,student_id:"stu_fixture_001",student_name:"学生甲",grade_label:"G6"});
   if(path===api+"/teacher/access")return respond(route,{approved:false});
   protectedReads++;
   throw Error("Foreign link must never trigger classroom API: "+path);
