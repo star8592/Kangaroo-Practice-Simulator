@@ -351,3 +351,39 @@ test("first WeChat homework visit creates one student account, binds it, and sub
  await expect(page.getByText("当前学生：学生甲 · G6。作业、录音和成绩均归入此学生账号。")).toBeVisible();
  expect(created).toBe(true);
 });
+
+
+test("multi-child family must confirm the child for each new QR before reading homework",async({page})=>{
+ let activeChild="stu_child_1";
+ await page.route("**/api/family/students",route=>respond(route,{students:[
+  {id:"stu_child_1",name:"学生甲",grade:4},
+  {id:"stu_child_2",name:"学生乙",grade:2}
+ ]}));
+ await page.route("**/api/family/active-student",route=>{
+  const body=route.request().postDataJSON();
+  expect(body).toEqual({studentId:"stu_child_2"});
+  activeChild="stu_child_2";
+  return respond(route,{ok:true,student:{id:activeChild,name:"学生乙",grade:2}});
+ });
+ await page.route("**/english/pronunciation/classroom-api/**",route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  if(path===api+"/me")return respond(route,{account_id:student,is_admin:false,
+   student_id:"stu_child_1",student_name:"学生甲",grade_label:"G4"});
+  if(path===api+"/teacher/access")return respond(route,{approved:false});
+  if(path===taskBase+"/join-status")return respond(route,{status:activeChild==="stu_child_2"?"approved":"new"});
+  if(path===taskBase&&req.method()==="GET")return respond(route,{
+   assignment_id:assignment,title:"学生乙的英语作业",
+   items:[{sentence_id:sentence,sentence:sentenceText,ordinal:1}]
+  });
+  if(path===api+"/tenants/"+tenant+"/assignments/"+assignment+"/my-attempts")
+   return respond(route,{submitted:false,receipt_status:"in_progress",attempt_count:0,attempts:[]});
+  throw Error("Unexpected multi-child QR route "+req.method()+" "+path);
+ });
+ await page.goto("/english/pronunciation/next-lab/assignments/"+tenant+"/"+token);
+ await expect(page.getByRole("heading",{name:"先建立学生账号"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:/多个孩子/})).toBeVisible();
+ await page.getByRole("button",{name:"学生乙 · G2"}).click();
+ await expect(page.getByRole("heading",{name:"学生乙的英语作业"})).toBeVisible();
+ await expect(page.getByText("当前学生：学生乙 · G2。作业、录音和成绩均归入此学生账号。")).toBeVisible();
+ expect(activeChild).toBe("stu_child_2");
+});
