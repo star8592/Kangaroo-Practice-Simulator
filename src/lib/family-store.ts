@@ -11,7 +11,7 @@ export function addStudentToFamily(parentId:string,studentId:string){const rows=
  if(rows.some(x=>x.parentId!==parentId&&x.studentIds.includes(studentId)))throw new Error("该学生账号已属于其他家庭，请先联系原家庭解绑");
 let f=rows.find(x=>x.parentId===parentId);if(!f){f={id:"fam_"+crypto.randomBytes(8).toString("hex"),parentId,studentIds:[],createdAt:Date.now()};rows.push(f)}if(!f.studentIds.includes(studentId))f.studentIds.push(studentId);save(rows);return f}
 export function familyOwnsStudent(parentId:string,studentId:string){return !!familyForParent(parentId)?.studentIds.includes(studentId)}
-export function publicFamilyStudents(parentId:string){const ids=new Set(familyForParent(parentId)?.studentIds||[]);return loadUsers().filter(x=>ids.has(x.id)&&x.role==="student").map(({pinHash,...u})=>{void pinHash;return u})}
+export function publicFamilyStudents(parentId:string){const ids=new Set(familyForParent(parentId)?.studentIds||[]);return loadUsers().filter(x=>ids.has(x.id)&&x.role==="student"&&x.active).map(({pinHash,...u})=>{void pinHash;return u})}
 
 
 /** Reuse an existing learner without changing its original grades or session ID.
