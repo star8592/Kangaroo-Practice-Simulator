@@ -73,10 +73,14 @@ export function actor(req:NextRequest):Actor{
   const learner=teacherContext?null:familyChildUserFromSessionToken(req.cookies.get(SESSION_COOKIE)?.value);
   if(learner&&learner.role==="student"&&familyOwnsStudent(p.id,learner.id)){
     const gradeLabel=learner.grade>=1&&learner.grade<=12?"G"+learner.grade:"";
+    const accountId=classroomAccountIdForStudent(p.id,learner.id,learnerId(p.id),learnerId(learner.id));
     return {
-      masterId:p.id,accountId:classroomAccountIdForStudent(p.id,learner.id,learnerId(p.id),learnerId(learner.id)),name:learner.name,
+      masterId:p.id,accountId,name:learner.name,
       admin:false,studentId:learner.id,gradeLabel,
-      authSubject:"socthink:student:"+learner.id
+      // The one-child legacy mapping is shared with the guardian's teacher
+      // account, so retain its parent subject regardless of which role first
+      // creates the row. Truly child-specific accounts use student subjects.
+      authSubject:accountId===learnerId(p.id)?"socthink:parent:"+p.id:"socthink:student:"+learner.id
     };
   }
   return {
