@@ -180,14 +180,11 @@ export async function ensureAccount(db:PoolClient,a:Actor):Promise<void>{
   const r=await db.query("SELECT auth_subject FROM accent.accounts WHERE id=$1 FOR UPDATE",[a.accountId]);
   if(r.rows[0]?.auth_subject===subject)return;
   // The first child in a one-child family may inherit the exact legacy
-  // guardian-derived classroom ID. Promote its auth subject in place so old
-  // class memberships, attempts and recordings are preserved without copying
-  // or rewriting evidence. Never reassign an account owned by another subject.
-  if(a.studentId&&r.rows[0]?.auth_subject===legacySubject){
-    const moved=await db.query("UPDATE accent.accounts SET auth_subject=$2,display_name=$3 WHERE id=$1 AND auth_subject=$4",
-      [a.accountId,subject,a.name||"学生",legacySubject]);
-    if(moved.rowCount===1)return;
-  }
+  // guardian-derived classroom ID. Keep its legacy account subject intact:
+  // the signed child-session + family-ownership check above is the student
+  // authorization boundary, while the same WeChat identity may also own a
+  // teacher membership. Never rewrite a shared legacy subject in place.
+  if(a.studentId&&r.rows[0]?.auth_subject===legacySubject)return;
   throw new ClassroomFailure(403,"微信学习身份无法核验");
 }
 /** The main-site role registry is the authority for new pronunciation teachers.
