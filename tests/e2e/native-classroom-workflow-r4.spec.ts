@@ -150,12 +150,11 @@ test("student joins, waits for approval, claims, records WebM and receives real 
  const uploads:{id:string;contentType:string;bytes:number}[]=[];
  await page.route("**/english/pronunciation/classroom-api/**",route=>{
   const req=route.request(),path=new URL(req.url()).pathname;
-  if(path===api+"/me")return respond(route,{account_id:student,is_admin:false});
+  if(path===api+"/me")return respond(route,{account_id:student,is_admin:false,student_id:"stu_fixture_001",student_name:"学生甲",grade_label:"G6"});
   if(path===api+"/teacher/access")return respond(route,{approved:false});
   if(path===taskBase+"/join-status")return respond(route,{status:joined});
   if(path===taskBase+"/join"&&req.method()==="POST"){
-   const body=req.postDataJSON();expect(body.student_name).toBe("学生甲");
-   expect(body.grade_label).toBe("G6");
+   const body=req.postDataJSON();expect(body).toEqual({});
    joined="pending";return respond(route,{status:joined});
   }
   if(path===taskBase&&req.method()==="GET")return respond(route,{
@@ -186,8 +185,7 @@ test("student joins, waits for approval, claims, records WebM and receives real 
  await expect(page.getByRole("region",{name:"学生领取和提交作业"})).toBeVisible();
  await expect(page.getByRole("textbox",{name:"老师分享到微信群的完整作业链接"})).toHaveValue(url);
  await page.getByRole("button",{name:"验证作业链接"}).click();
- await page.getByRole("textbox",{name:/学生姓名/}).fill("学生甲");
- await page.getByRole("button",{name:"提交入班申请"}).click();
+ await expect(page.getByText(/已使用已绑定的学生账号提交申请/)).toBeVisible();
  await expect(page.getByText(/等待老师批准/)).toBeVisible();
  joined="approved";
  await page.getByRole("button",{name:"刷新入班状态"}).click();
@@ -209,7 +207,7 @@ test("Rust upload failure retains audio and same idempotent request ID for retry
  const ids:string[]=[];let count=0;
  await page.route("**/english/pronunciation/classroom-api/**",route=>{
   const req=route.request(),path=new URL(req.url()).pathname;
-  if(path===api+"/me")return respond(route,{account_id:student});
+  if(path===api+"/me")return respond(route,{account_id:student,is_admin:false,student_id:"stu_fixture_001",student_name:"学生甲",grade_label:"G6"});
   if(path===api+"/teacher/access")return respond(route,{approved:false});
   if(path===taskBase+"/join-status")return respond(route,{status:"approved"});
   if(path===taskBase)return respond(route,{assignment_id:assignment,title:"作业A",
@@ -281,7 +279,7 @@ test("returning approved parent scans a new homework QR and resumes without re-e
  await page.route("**/english/pronunciation/classroom-api/**",route=>{
   const req=route.request(),path=new URL(req.url()).pathname;
   calls.push(req.method()+" "+path);
-  if(path===api+"/me")return respond(route,{account_id:student,is_admin:false});
+  if(path===api+"/me")return respond(route,{account_id:student,is_admin:false,student_id:"stu_fixture_001",student_name:"学生甲",grade_label:"G6"});
   if(path===api+"/teacher/access")return respond(route,{approved:false});
   if(path===returningTask+"/join-status"&&req.method()==="GET")
    return respond(route,{status:"approved"});
@@ -313,4 +311,43 @@ test("unauthenticated parent login returns to the exact homework QR destination"
  const destination="/english/pronunciation/next-lab/assignments/"+tenant+"/"+token;
  await expect(page.getByRole("link",{name:"微信登录并返回这份作业"}))
   .toHaveAttribute("href","/login?next="+encodeURIComponent(destination));
+});
+
+
+test("first WeChat homework visit creates one student account, binds it, and submits enrollment using server profile",async({page})=>{
+ let created=false,joined="new";
+ const destination="/english/pronunciation/next-lab/assignments/"+tenant+"/"+token;
+ await page.route("**/api/family/students",route=>{
+  if(route.request().method()==="GET")return respond(route,{students:[]});
+  const body=route.request().postDataJSON();
+  expect(body).toEqual({name:"学生甲",grade:6});
+  created=true;
+  return respond(route,{student:{id:"stu_fixture_001",name:"学生甲",grade:6}},201);
+ });
+ await page.route("**/api/family/active-student",route=>{
+  expect(route.request().postDataJSON()).toEqual({studentId:"stu_fixture_001"});
+  created=true;
+  return respond(route,{ok:true,student:{id:"stu_fixture_001",name:"学生甲",grade:6}});
+ });
+ await page.route("**/english/pronunciation/classroom-api/**",route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  if(path===api+"/me")return respond(route,created?
+   {account_id:student,is_admin:false,student_id:"stu_fixture_001",student_name:"学生甲",grade_label:"G6"}:
+   {account_id:student,is_admin:false,student_id:null,student_name:null,grade_label:null});
+  if(path===api+"/teacher/access")return respond(route,{approved:false});
+  if(path===taskBase+"/join-status")return respond(route,{status:joined});
+  if(path===taskBase+"/join"&&req.method()==="POST"){
+   expect(req.postDataJSON()).toEqual({});
+   joined="pending";return respond(route,{status:"pending"});
+  }
+  throw Error("Unexpected first-time binding route "+req.method()+" "+path);
+ });
+ await page.goto(destination);
+ await expect(page.getByRole("heading",{name:"先建立学生账号"})).toBeVisible();
+ await page.getByLabel("学生姓名").fill("学生甲");
+ await page.getByLabel("当前年级").selectOption("6");
+ await page.getByRole("button",{name:"创建并绑定学生账号"}).click();
+ await expect(page.getByRole("heading",{name:"等待老师批准"})).toBeVisible();
+ await expect(page.getByText("当前学生：学生甲 · G6。作业、录音和成绩均归入此学生账号。")).toBeVisible();
+ expect(created).toBe(true);
 });
