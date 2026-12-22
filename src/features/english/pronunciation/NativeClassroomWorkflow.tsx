@@ -182,7 +182,6 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
  },[initialShare,initialClassId]);
 
  // Class selection is resolved exclusively against the authorized response.
- },[initialShare,initialClassId]);
  const loginDestination=nativeShareUrl(initialShare);
  const visibleSets=useMemo(()=>Array.from(new Map(catalog.map(x=>[x.sentence_set_id,x.set_title])).entries()),[catalog]);
  const visibleSentences=useMemo(()=>catalog.filter(x=>x.sentence_set_id===setId),[catalog,setId]);
