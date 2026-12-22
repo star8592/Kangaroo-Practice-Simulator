@@ -52,6 +52,11 @@ async function main(){
   assert.equal(classroomActor.gradeLabel,"G3","student grade comes from server account");
   assert.equal(classroomActor.accountId,legacyClassroomId,"single-child binding preserves legacy classroom ID");
   assert.equal(classroomActor.accountId,learnerId(a.id),"legacy classroom identity continuity is deterministic");
+  const siteLearner=auth.userFromRequest(new NextRequest("https://socthink.cn/api/student/me",{
+   headers:{host:"socthink.cn",cookie:parentCookie+"; "+auth.SESSION_COOKIE+"="+studentCookie}
+  }));
+  assert.equal(siteLearner?.id,s.id,"all student APIs resolve the selected real child account");
+  assert.equal(siteLearner?.grade,3,"the selected child's grade is available to student APIs");
   assert.equal((await PUT(request(a.id,"EXIST100","334455"))).status,200,"idempotent link");
   assert.equal((await PUT(request(b.id,s.username,"334455"))).status,409,"other family cannot claim");
   assert.equal(family.familyOwnsStudent(b.id,s.id),false);
