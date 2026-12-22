@@ -301,3 +301,16 @@ test("returning approved parent scans a new homework QR and resumes without re-e
  expect(calls.some(x=>x==="GET "+returningTask+"/join-status")).toBe(true);
  expect(calls.some(x=>x==="GET "+returningTask)).toBe(true);
 });
+
+
+test("unauthenticated parent login returns to the exact homework QR destination",async({page})=>{
+ await page.route("**/english/pronunciation/classroom-api/**",route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(path===api+"/me")return respond(route,{error:"请先使用 SOC THINK 微信登录"},401);
+  throw Error("Unauthenticated QR visitor must not call "+path);
+ });
+ await page.goto("/english/pronunciation/next-lab/assignments/"+tenant+"/"+token);
+ const destination="/english/pronunciation/next-lab/assignments/"+tenant+"/"+token;
+ await expect(page.getByRole("link",{name:"微信登录并返回这份作业"}))
+  .toHaveAttribute("href","/login?next="+encodeURIComponent(destination));
+});
