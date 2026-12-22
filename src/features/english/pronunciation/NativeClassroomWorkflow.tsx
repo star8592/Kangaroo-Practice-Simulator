@@ -138,7 +138,7 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
      const gradeNumber=Number(me.grade_label.replace(/^G/,""));
      setStudentIdentity({id:me.student_id,name:me.student_name,grade:gradeNumber,grade_label:me.grade_label});
      setFamilySetupState("ready");
-     if(initialShare)await checkInvite();
+     if(initialShare)await checkInvite(undefined,true);
      if(initialShare)return;
     }else if(initialShare){
      const response=await fetch("/api/family/students",{credentials:"same-origin",cache:"no-store"});
@@ -337,11 +337,11 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
   }catch(error){if(request===studentRequest.current)setStudentError(error instanceof Error?error.message:"无法读取本人作业");}
   finally{if(request===studentRequest.current)setStudentBusy(false);}
  }
- async function checkInvite(event?:FormEvent<HTMLFormElement>){
+ async function checkInvite(event?:FormEvent<HTMLFormElement>,identityVerified=false){
   event?.preventDefault();if(studentBusy||recording||uploading)return;
   const value=validateShare(shareInput);
   if(!value){setStudentError("请输入老师发来的 socthink.cn 原始作业链接");setInvitation(null);setTask(null);return;}
-  if(!studentIdentity){
+  if(!studentIdentity&&!identityVerified){
    try{
     const response=await fetch("/api/family/students",{credentials:"same-origin",cache:"no-store"});
     const body=await response.json().catch(()=>null);
