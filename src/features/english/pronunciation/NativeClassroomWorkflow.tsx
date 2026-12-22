@@ -33,7 +33,7 @@ function validateShare(text:string):Invite|null{
 }
 function nativeShareUrl(value:string):string|null{
  const parsed=validateShare(value);
- return parsed?"https://socthink.cn/english/pronunciation/next-lab/assignments/"+parsed.tenant+"/"+parsed.token:null;
+ return parsed?"/english/pronunciation/next-lab/assignments/"+parsed.tenant+"/"+parsed.token:null;
 }
 function validScore(value:unknown):value is number{
  return typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100;
@@ -379,12 +379,12 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
     response.status==="rejected"?"rejected":"new";
    setJoinState(status);
    if(status==="approved"){setStudentBusy(false);await loadStudentTask(value);}
-   else if(status==="new"){setStudentBusy(false);await joinClass(value);}
+   else if(status==="new"){setStudentBusy(false);await joinClass(value,true);}
   }catch(error){setStudentError(error instanceof Error?error.message:"作业链接暂时不可用");}
   finally{setStudentBusy(false);}
  }
- async function joinClass(target:Invite){
-  if(studentBusy)return;
+ async function joinClass(target:Invite,force=false){
+  if(studentBusy&&!force)return;
   setStudentBusy(true);setStudentError("");setStudentNotice("");
   try{
    const path="/tenants/"+target.tenant+"/a/"+target.token+"/join";
