@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import {loadUsers} from "./auth";
 import {atomicWriteJson,readJsonArrayStrict,userDataPath} from "./user-data-store";
 
-type FamilyRecord={id:string;parentId:string;studentIds:string[];createdAt:number};
+type FamilyRecord={id:string;parentId:string;studentIds:string[];createdAt:number;classroomAccountIds?:Record<string,string>};
 const FILE=userDataPath("families.json");
 function load():FamilyRecord[]{return readJsonArrayStrict<FamilyRecord>(FILE)}
 function save(rows:FamilyRecord[]){atomicWriteJson(FILE,rows)}
@@ -23,4 +23,26 @@ export function linkVerifiedStudentToFamily(parentId:string,studentId:string){
  if(familyOwnsStudent(parentId,studentId))return {studentId,alreadyLinked:true};
  addStudentToFamily(parentId,studentId);
  return {studentId,alreadyLinked:false};
+}
+
+/** Stable per-student classroom identity. For a family with exactly one child,
+ * retain the legacy guardian-derived classroom ID so existing classroom
+ * enrollments, attempts and recordings remain attached to that learner.
+ * Once a family has multiple children, each new learner gets an isolated ID.
+ */
+export function classroomAccountIdForStudent(
+ parentId:string,studentId:string,legacyAccountId:string,studentAccountId:string
+){
+ const rows=load(),family=rows.find(x=>x.parentId===parentId);
+ if(!family||!family.studentIds.includes(studentId))throw new Error("该学生不属于当前家庭");
+ const map=family.classroomAccountIds||{};
+ const existing=map[studentId];
+ if(existing)return existing;
+ const assigned=Object.values(map);
+ const accountId=family.studentIds.length===1&&assigned.length===0
+  ?legacyAccountId:studentAccountId;
+ if(assigned.includes(accountId))throw new Error("学生课堂身份已被其他孩子占用");
+ family.classroomAccountIds={...map,[studentId]:accountId};
+ save(rows);
+ return accountId;
 }
