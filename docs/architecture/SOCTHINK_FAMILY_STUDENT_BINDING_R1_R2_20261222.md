@@ -43,6 +43,7 @@
 ### `accent.family_children`
 
 - `id uuid primary key`
+- `created_by_parent_subject text not null`：创建者的内部 `par_...` subject，用于新档案首次插入时的 RLS 校验；不作为微信身份主键。
 - `student_account_id uuid not null unique`
 - `display_name text not null`
 - `grade_label text null`
@@ -62,7 +63,7 @@
 ### RLS 与数据库权限
 
 - 两张表均 ENABLE + FORCE ROW LEVEL SECURITY。
-- 家庭读写必须由统一服务在事务内设置经服务端验证的 `app.parent_subject`；仅允许读取/更新与当前 parent subject 有 active 关系的孩子。
+- 家庭读写必须由统一服务在事务内设置经服务端验证的 `app.parent_subject`。读取允许当前 parent subject 为创建者或存在 active guardian 关系；新建档案的 INSERT 必须满足 `created_by_parent_subject=app.parent_subject`，随后在同一事务写入首条 active guardian 关系。更新/归档仅允许 active guardian。这样首个监护人建档不依赖先存在一条无法插入的关系记录。
 - 不允许通过客户端传入的 parent id 选择监护人身份。
 - `accentclass` 仅获得所需的 SELECT/INSERT/UPDATE 权限，不授予 BYPASSRLS、表所有者或超级用户权限。
 - 学生作业请求仍只以被选中的 `app.account_id` 为范围；家长关系表不能使学生查询其他孩子的作业。
