@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import {Pool,type PoolClient} from "pg";
 import {NextRequest} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken,listWechatParentCandidates} from "@/lib/parent-auth";
+import {SESSION_COOKIE,familySessionBelongsToParent} from "@/lib/auth";
 import {isSiteOwner} from "@/lib/site-owner";
 import {activePlatformGrants} from "@/lib/platform-grants";
 
@@ -9,7 +10,7 @@ import {activePlatformGrants} from "@/lib/platform-grants";
 export class ClassroomFailure extends Error {
   constructor(public readonly status:number,message:string){super(message)}
 }
-export type Actor={masterId:string;accountId:string;name:string;admin:boolean};
+export type Actor={masterId:string;accountId:string;name:string;admin:boolean;studentId?:string;gradeLabel?:string;authSubject?:string};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN=/^[0-9a-f]{64}$/i;
 export function id(v:string|undefined):string{
@@ -56,7 +57,24 @@ export function actor(req:NextRequest):Actor{
   const p=parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
   if(!p||!p.active||p.role!=="parent"||!/^par_[a-f0-9]{16,48}$/i.test(p.id)||
     !(p.wechatId||p.wechatOpenId))throw new ClassroomFailure(401,"请先使用 SOC THINK 微信登录");
-  return {masterId:p.id,accountId:learnerId(p.id),name:p.name,admin:isSiteOwner(p)};
+  // Classroom learner identity must be the real student account, never the
+  // guardian's WeChat identity. The signed child session is accepted only
+  // when the same authenticated parent still owns that active student.
+  const learner=familySessionBelongsToParent(
+    req.cookies.get(SESSION_COOKIE)?.value,p.id
+  );
+  if(learner&&learner.role==="student"){
+    const gradeLabel=learner.grade>=1&&learner.grade<=12?"G"+learner.grade:"";
+    return {
+      masterId:p.id,accountId:learnerId(learner.id),name:learner.name,
+      admin:false,studentId:learner.id,gradeLabel,
+      authSubject:"socthink:student:"+learner.id
+    };
+  }
+  return {
+    masterId:p.id,accountId:learnerId(p.id),name:p.name,admin:isSiteOwner(p),
+    authSubject:"socthink:parent:"+p.id
+  };
 }
 export function admin(a:Actor):void{
   if(!a.admin)throw new ClassroomFailure(403,"请使用已绑定的主站管理员微信身份");
@@ -147,9 +165,9 @@ export async function tx<T>(ctx:{tenant?:string;account?:string;isAdmin?:boolean
   finally{db.release()}
 }
 export async function ensureAccount(db:PoolClient,a:Actor):Promise<void>{
-  const subject="socthink:parent:"+a.masterId;
-  await db.query("INSERT INTO accent.accounts(id,auth_subject,display_name) VALUES($1,$2,'微信学习账号') ON CONFLICT(id) DO NOTHING",
-    [a.accountId,subject]);
+  const subject=a.authSubject||"socthink:parent:"+a.masterId;
+  await db.query("INSERT INTO accent.accounts(id,auth_subject,display_name) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING",
+    [a.accountId,subject,a.name||"微信学习账号"]);
   const r=await db.query("SELECT auth_subject FROM accent.accounts WHERE id=$1",[a.accountId]);
   if(r.rows[0]?.auth_subject!==subject)throw new ClassroomFailure(403,"微信学习身份无法核验");
 }
