@@ -57,6 +57,8 @@ async function main(){
   assert.equal(classroomActor.gradeLabel,"G3","student grade comes from server account");
   assert.equal(classroomActor.accountId,legacyClassroomId,"single-child binding preserves legacy classroom ID");
   assert.equal(classroomActor.accountId,learnerId(a.id),"legacy classroom identity continuity is deterministic");
+  assert.equal(classroomActor.authSubject,"socthink:parent:"+a.id,
+    "shared legacy classroom account keeps the guardian subject for teacher compatibility");
   const teacherActor=actor(new NextRequest("https://socthink.cn/english/pronunciation/classroom-api/teacher/access",{
    headers:{host:"socthink.cn",cookie:parentCookie+"; "+auth.SESSION_COOKIE+"="+studentCookie}
   }));
