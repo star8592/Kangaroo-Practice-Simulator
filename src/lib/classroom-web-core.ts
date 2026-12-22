@@ -2,8 +2,8 @@ import crypto from "node:crypto";
 import {Pool,type PoolClient} from "pg";
 import {NextRequest} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken,listWechatParentCandidates} from "@/lib/parent-auth";
-import {SESSION_COOKIE,familySessionBelongsToParent} from "@/lib/auth";
-import {classroomAccountIdForStudent} from "@/lib/family-store";
+import {SESSION_COOKIE,familyChildUserFromSessionToken} from "@/lib/auth";
+import {classroomAccountIdForStudent,familyOwnsStudent} from "@/lib/family-store";
 import {isSiteOwner} from "@/lib/site-owner";
 import {activePlatformGrants} from "@/lib/platform-grants";
 
@@ -61,10 +61,8 @@ export function actor(req:NextRequest):Actor{
   // Classroom learner identity must be the real student account, never the
   // guardian's WeChat identity. The signed child session is accepted only
   // when the same authenticated parent still owns that active student.
-  const learner=familySessionBelongsToParent(
-    req.cookies.get(SESSION_COOKIE)?.value,p.id
-  );
-  if(learner&&learner.role==="student"){
+  const learner=familyChildUserFromSessionToken(req.cookies.get(SESSION_COOKIE)?.value);
+  if(learner&&learner.role==="student"&&familyOwnsStudent(p.id,learner.id)){
     const gradeLabel=learner.grade>=1&&learner.grade<=12?"G"+learner.grade:"";
     return {
       masterId:p.id,accountId:classroomAccountIdForStudent(p.id,learner.id,learnerId(p.id),learnerId(learner.id)),name:learner.name,
