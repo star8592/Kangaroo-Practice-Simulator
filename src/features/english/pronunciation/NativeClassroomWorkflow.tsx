@@ -137,9 +137,19 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
     if(me.student_id&&me.student_name&&me.grade_label){
      const gradeNumber=Number(me.grade_label.replace(/^G/,""));
      setStudentIdentity({id:me.student_id,name:me.student_name,grade:gradeNumber,grade_label:me.grade_label});
+     if(initialShare){
+      const familyResponse=await fetch("/api/family/students",{credentials:"same-origin",cache:"no-store"});
+      const familyBody=await familyResponse.json().catch(()=>null);
+      if(!familyResponse.ok)throw new Error(familyBody?.error||"无法读取家庭学生账号");
+      const rows=Array.isArray(familyBody?.students)?familyBody.students as FamilyStudent[]:[];
+      if(!live)return;
+      setFamilyStudents(rows);
+      if(rows.length>1){setFamilySetupState("choose");return;}
+      setFamilySetupState("ready");
+      await checkInvite(undefined,true,true);
+      return;
+     }
      setFamilySetupState("ready");
-     if(initialShare)await checkInvite(undefined,true);
-     if(initialShare)return;
     }else if(initialShare){
      const response=await fetch("/api/family/students",{credentials:"same-origin",cache:"no-store"});
      const body=await response.json().catch(()=>null);
@@ -193,8 +203,14 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
    const response=await fetch("/api/family/active-student",{method:"POST",credentials:"same-origin",cache:"no-store",
     headers:{"content-type":"application/json"},body:JSON.stringify({studentId})});
    const body=await response.json().catch(()=>null);
-   if(!response.ok)throw new Error(body?.error||"学生账号切换失败");
-   window.location.reload();
+   if(!response.ok||!body?.student?.id)throw new Error(body?.error||"学生账号切换失败");
+   const student=body.student as FamilyStudent;
+   const identity={id:student.id,name:student.name,grade:student.grade,grade_label:"G"+student.grade};
+   setStudentIdentity(identity);setFamilySetupState("ready");
+   // The active-student response has already set the HttpOnly child cookie.
+   // Continue this exact QR in-place; do not reload and lose the assignment URL.
+   setStudentBusy(false);
+   if(initialShare||validateShare(shareInput))await checkInvite(undefined,true,true);
   }catch(error){setFamilyError(error instanceof Error?error.message:"无法绑定学生账号");}
   finally{setStudentBusy(false);}
  }
@@ -337,8 +353,8 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
   }catch(error){if(request===studentRequest.current)setStudentError(error instanceof Error?error.message:"无法读取本人作业");}
   finally{if(request===studentRequest.current)setStudentBusy(false);}
  }
- async function checkInvite(event?:FormEvent<HTMLFormElement>,identityVerified=false){
-  event?.preventDefault();if(studentBusy||recording||uploading)return;
+ async function checkInvite(event?:FormEvent<HTMLFormElement>,identityVerified=false,force=false){
+  event?.preventDefault();if((studentBusy&&!force)||recording||uploading)return;
   const value=validateShare(shareInput);
   if(!value){setStudentError("请输入老师发来的 socthink.cn 原始作业链接");setInvitation(null);setTask(null);return;}
   if(!studentIdentity&&!identityVerified){
