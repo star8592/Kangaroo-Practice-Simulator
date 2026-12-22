@@ -155,6 +155,7 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
   return ()=>{live=false;};
  // Class selection is resolved exclusively against the authorized response.
  },[initialShare,initialClassId]);
+ const loginDestination=nativeShareUrl(initialShare);
  const visibleSets=useMemo(()=>Array.from(new Map(catalog.map(x=>[x.sentence_set_id,x.set_title])).entries()),[catalog]);
  const visibleSentences=useMemo(()=>catalog.filter(x=>x.sentence_set_id===setId),[catalog,setId]);
  const currentItem=task?.items[itemIndex];
@@ -411,7 +412,7 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
   <p className={styles.intro}>一个 SOC THINK 微信账号、一个课堂数据库。老师布置、学生领取与录音、自动评分、老师反馈，均复用已有受保护接口。</p>
   {authentication==="loading"?<p role="status">正在读取统一微信身份…</p>:null}
   {authentication==="denied"?<div className={styles.alert} role="alert">
-   <strong>需要登录 SOC THINK</strong><p>{identityError}</p><Link href="/account">进入统一账户中心</Link>
+   <strong>需要登录 SOC THINK</strong><p>{identityError}</p><Link href={loginDestination?"/login?next="+encodeURIComponent(loginDestination):"/login"}>微信登录并返回这份作业</Link>
   </div>:null}
   {authentication==="ready"?<>
    <div className={styles.tabs} role="group" aria-label="选择课堂身份">
