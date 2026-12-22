@@ -151,7 +151,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
       const old=await db.query(["SELECT status FROM accent.class_join_requests",
         "WHERE tenant_id=$1 AND requested_class_id=$2 AND student_id=$3"].join(" "),
         [tenant,cl,a.accountId]);
-      if(!body)return {...publicInfo,status:old.rows[0]?.status||"new",joined:false};
+      if(req.method==="GET")return {...publicInfo,status:old.rows[0]?.status||"new",joined:false};
       await ensureAccount(db,a);
       await db.query(["INSERT INTO accent.memberships(tenant_id,account_id,role,state,display_name)",
         "VALUES($1,$2,'student','invited',$3) ON CONFLICT(tenant_id,account_id) DO NOTHING"].join(" "),
@@ -205,7 +205,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     if(p[4]==="join"&&p.length===5&&method==="POST"){
       if(!a.studentId||!a.gradeLabel)throw new ClassroomFailure(409,"请先完成学生姓名和年级设置");
       await jsonBody(req);
-      const studentName=txt(a.name,30,2),label=grade(a.gradeLabel);
+      const studentName=txt(a.name,30,1),label=grade(a.gradeLabel);
       return tx({tenant,account:a.accountId},async db=>{
         const i=await invite(db,tenant,raw);
         await ensureAccount(db,a);
