@@ -123,7 +123,14 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
  useEffect(()=>{
   let live=true;
   void (async()=>{
-   try{await read("/me");if(!live)return;setAuthentication("ready");}
+   try{
+    await read("/me");if(!live)return;setAuthentication("ready");
+    // A shared QR URL already identifies the assignment. Once the existing
+    // WeChat session is verified, resume it automatically: approved families
+    // go straight to the task, pending families see their approval state, and
+    // only first-time/rejected applicants see the one-time identity form.
+    if(initialShare)await checkInvite();
+   }
    catch(error){
     if(live){setAuthentication("denied");setIdentityError(error instanceof Error?error.message:"统一微信身份暂不可用");}
     return;
