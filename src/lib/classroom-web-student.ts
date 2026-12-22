@@ -232,6 +232,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     }
     if(p[4]==="join-status"&&p.length===5&&method==="GET")
       return tx({tenant,account:a.accountId},async db=>{
+        await ensureAccount(db,a);
         const i=await invite(db,tenant,raw);
         const m=await db.query(["SELECT 1 FROM accent.class_enrollments e JOIN accent.memberships m",
           "ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id",
