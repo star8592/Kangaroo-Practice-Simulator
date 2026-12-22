@@ -31,9 +31,13 @@ function validateShare(text:string):Invite|null{
   return match?{tenant:match[1].toLowerCase(),token:match[2].toLowerCase()}:null;
  }catch{return null;}
 }
-function nativeShareUrl(value:string):string|null{
+function nativeSharePath(value:string):string|null{
  const parsed=validateShare(value);
  return parsed?"/english/pronunciation/next-lab/assignments/"+parsed.tenant+"/"+parsed.token:null;
+}
+function nativeShareUrl(value:string):string|null{
+ const path=nativeSharePath(value);
+ return path?"https://socthink.cn"+path:null;
 }
 function validScore(value:unknown):value is number{
  return typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100;
@@ -159,6 +163,7 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
      setFamilyStudents(rows);
      if(rows.length===1){
       await activateFamilyStudent(rows[0].id);
+      await checkInvite(undefined,true,true);
       return;
      }
      setFamilySetupState(rows.length>1?"choose":"create");
@@ -194,7 +199,7 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
  },[initialShare,initialClassId]);
 
  // Class selection is resolved exclusively against the authorized response.
- const loginDestination=nativeShareUrl(initialShare);
+ const loginDestination=nativeSharePath(initialShare);
  const visibleSets=useMemo(()=>Array.from(new Map(catalog.map(x=>[x.sentence_set_id,x.set_title])).entries()),[catalog]);
  const visibleSentences=useMemo(()=>catalog.filter(x=>x.sentence_set_id===setId),[catalog,setId]);
  const currentItem=task?.items[itemIndex];
@@ -366,8 +371,12 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
     if(!response.ok)throw new Error(body?.error||"无法读取家庭学生账号");
     const rows=Array.isArray(body?.students)?body.students as FamilyStudent[]:[];
     setFamilyStudents(rows);
-    if(rows.length===1)await activateFamilyStudent(rows[0].id);
-    else setFamilySetupState(rows.length>1?"choose":"create");
+    if(rows.length===1){
+     await activateFamilyStudent(rows[0].id);
+     await checkInvite(undefined,true,true);
+     return;
+    }
+    setFamilySetupState(rows.length>1?"choose":"create");
    }catch(error){setStudentError(error instanceof Error?error.message:"请先建立学生账号");}
    return;
   }
