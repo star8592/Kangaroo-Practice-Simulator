@@ -380,7 +380,7 @@ test("multi-child family must confirm the child for each new QR before reading h
   throw Error("Unexpected multi-child QR route "+req.method()+" "+path);
  });
  await page.goto("/english/pronunciation/next-lab/assignments/"+tenant+"/"+token);
- await expect(page.getByRole("heading",{name:"先建立学生账号"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"选择本次作业的学生"})).toBeVisible();
  await expect(page.getByRole("heading",{name:/多个孩子/})).toBeVisible();
  await page.getByRole("button",{name:"学生乙 · G2"}).click();
  await expect(page.getByRole("heading",{name:"学生乙的英语作业"})).toBeVisible();
