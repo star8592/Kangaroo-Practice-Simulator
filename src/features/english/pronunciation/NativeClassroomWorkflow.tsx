@@ -134,28 +134,28 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
     const me=await read<{student_id?:string|null;student_name?:string|null;grade_label?:string|null}>("/me");
     if(!live)return;
     setAuthentication("ready");
-    if(initialShare){
-     if(me.student_id&&me.student_name&&me.grade_label){
-      const gradeNumber=Number(me.grade_label.replace(/^G/,""));
-      setStudentIdentity({id:me.student_id,name:me.student_name,grade:gradeNumber,grade_label:me.grade_label});
-      setFamilySetupState("ready");
-      await checkInvite();
-     }else{
-      const response=await fetch("/api/family/students",{credentials:"same-origin",cache:"no-store"});
-      const body=await response.json().catch(()=>null);
-      if(!response.ok)throw new Error(body?.error||"无法读取家庭学生账号");
-      const rows=Array.isArray(body?.students)?body.students as FamilyStudent[]:[];
-      if(!live)return;
-      setFamilyStudents(rows);
-      if(rows.length===1){
-       await activateFamilyStudent(rows[0].id);
-       return;
-      }
-      setFamilySetupState(rows.length>1?"choose":"create");
+    if(me.student_id&&me.student_name&&me.grade_label){
+     const gradeNumber=Number(me.grade_label.replace(/^G/,""));
+     setStudentIdentity({id:me.student_id,name:me.student_name,grade:gradeNumber,grade_label:me.grade_label});
+     setFamilySetupState("ready");
+     if(initialShare)await checkInvite();
+     if(initialShare)return;
+    }else if(initialShare){
+     const response=await fetch("/api/family/students",{credentials:"same-origin",cache:"no-store"});
+     const body=await response.json().catch(()=>null);
+     if(!response.ok)throw new Error(body?.error||"无法读取家庭学生账号");
+     const rows=Array.isArray(body?.students)?body.students as FamilyStudent[]:[];
+     if(!live)return;
+     setFamilyStudents(rows);
+     if(rows.length===1){
+      await activateFamilyStudent(rows[0].id);
+      return;
      }
+     setFamilySetupState(rows.length>1?"choose":"create");
      return;
+    }else{
+     setFamilySetupState("ready");
     }
-    setFamilySetupState("ready");
    }catch(error){
     if(live){setAuthentication("denied");setIdentityError(error instanceof Error?error.message:"统一微信身份暂不可用");}
     return;
@@ -341,6 +341,18 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
   event?.preventDefault();if(studentBusy||recording||uploading)return;
   const value=validateShare(shareInput);
   if(!value){setStudentError("请输入老师发来的 socthink.cn 原始作业链接");setInvitation(null);setTask(null);return;}
+  if(!studentIdentity){
+   try{
+    const response=await fetch("/api/family/students",{credentials:"same-origin",cache:"no-store"});
+    const body=await response.json().catch(()=>null);
+    if(!response.ok)throw new Error(body?.error||"无法读取家庭学生账号");
+    const rows=Array.isArray(body?.students)?body.students as FamilyStudent[]:[];
+    setFamilyStudents(rows);
+    if(rows.length===1)await activateFamilyStudent(rows[0].id);
+    else setFamilySetupState(rows.length>1?"choose":"create");
+   }catch(error){setStudentError(error instanceof Error?error.message:"请先建立学生账号");}
+   return;
+  }
   stopMedia();clearRecordedAudio();setTask(null);setHistory(null);setClaimed(false);setLatest(null);
   setStudentError("");setStudentNotice("");setInvitation(value);setJoinState("idle");setStudentBusy(true);
   try{
@@ -554,7 +566,7 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
     {teacherNotice?<p className={styles.success} role="status">{teacherNotice}</p>:null}
     <Link href="/english/pronunciation/next-lab/classroom">查看旧版保留的课堂历史报告</Link>
    </section>:null}
-   {mode==="student"&&initialShare&&familySetupState!=="ready"?<section className={styles.panel} aria-label="绑定学生账号">
+   {mode==="student"&&familySetupState!=="ready"?<section className={styles.panel} aria-label="绑定学生账号">
     <h2>先建立学生账号</h2>
     <p>微信账号用于家长登录，学生账号用于保存作业、录音和成绩。首次设置一次，以后自动识别。</p>
     {familySetupState==="loading"?<p role="status">正在读取家庭学生账号…</p>:null}
