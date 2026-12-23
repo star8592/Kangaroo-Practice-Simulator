@@ -19,9 +19,12 @@ async function main(){
   const url="https://socthink.cn/api/family/students";
   function request(parentId:string|null,username:string,pin:string){
    const cookie=parentId?{cookie:parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(parentId)}:undefined;
-   return new NextRequest(url,{method:"PUT",headers:{"content-type":"application/json",...cookie},body:JSON.stringify({username,pin})});
+   return new NextRequest(url,{method:"PUT",headers:{"content-type":"application/json",origin:"https://socthink.cn",host:"socthink.cn",...cookie},body:JSON.stringify({username,pin})});
   }
   assert.equal((await PUT(request(null,s.username,"334455"))).status,401,"parent authentication mandatory");
+  const crossSite=request(a.id,s.username,"334455");
+  crossSite.headers.set("origin","https://evil.example");
+  assert.equal((await PUT(crossSite)).status,403,"cross-origin family mutation rejected");
   assert.equal((await PUT(request(a.id,s.username,"000000"))).status,401,"wrong pin rejected");
   assert.equal(family.familyOwnsStudent(a.id,s.id),false);
   const first=await PUT(request(a.id,s.username,"334455"));
@@ -79,7 +82,7 @@ async function main(){
   assert.equal(data.students[0].pinHash,undefined);
   assert.equal(auth.loadUsers().filter(x=>x.role==="student").length,1,"must not duplicate the learner");
   const created=await POST(new NextRequest(url,{method:"POST",headers:{
-    "content-type":"application/json",cookie:parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(a.id),
+    "content-type":"application/json",origin:"https://socthink.cn",host:"socthink.cn",cookie:parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(a.id),
   },body:JSON.stringify({name:"新孩子",grade:2})}));
   const createdBody=await created.json();
   assert.equal(created.status,201,JSON.stringify(createdBody));
