@@ -81,13 +81,23 @@ async function main(){
   assert.equal(data.students[0].id,s.id);
   assert.equal(data.students[0].pinHash,undefined);
   assert.equal(auth.loadUsers().filter(x=>x.role==="student").length,1,"must not duplicate the learner");
+  const familyCookie=parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(a.id);
+  const crossSiteCreate=await POST(new NextRequest(url,{method:"POST",headers:{
+    "content-type":"application/json",origin:"https://evil.example",host:"socthink.cn",cookie:familyCookie,
+  },body:JSON.stringify({name:"不应创建",grade:2})}));
+  assert.equal(crossSiteCreate.status,403,"cross-origin family child creation rejected");
   const created=await POST(new NextRequest(url,{method:"POST",headers:{
-    "content-type":"application/json",origin:"https://socthink.cn",host:"socthink.cn",cookie:parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(a.id),
+    "content-type":"application/json",origin:"https://socthink.cn",host:"socthink.cn",cookie:familyCookie,
   },body:JSON.stringify({name:"新孩子",grade:2})}));
   const createdBody=await created.json();
   assert.equal(created.status,201,JSON.stringify(createdBody));
   assert.equal(family.familyOwnsStudent(a.id,createdBody.student.id),true,"one-click child belongs to family");
   assert.equal(createdBody.student.pinHash,undefined,"auto-generated PIN hash is never sent to the client");
+  const crossSitePatch=await (await import("../src/app/api/family/students/route")).PATCH(new NextRequest(url,{
+    method:"PATCH",headers:{"content-type":"application/json",origin:"https://evil.example",host:"socthink.cn",cookie:familyCookie},
+    body:JSON.stringify({id:createdBody.student.id,name:"不应修改"}),
+  }));
+  assert.equal(crossSitePatch.status,403,"cross-origin family student update rejected");
   const secondStudentId=createdBody.student.id;
   const secondClassroomId="student-classroom-account-second";
   assert.equal(family.classroomAccountIdForStudent(a.id,secondStudentId,legacyClassroomId,secondClassroomId),secondClassroomId,
