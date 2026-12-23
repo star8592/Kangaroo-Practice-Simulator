@@ -14,6 +14,10 @@ function grade(v:unknown):string{
   return s;
 }
 export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise<unknown|undefined>{
+  // Every student-facing route is scoped to a verified family child session.
+  // Guardian WeChat identity alone must never become the learner or own scores.
+  if((p[0]==="student"||p[0]==="class-join"||(p[0]==="tenants"&&p[2]==="a"))&&!a.studentId)
+    throw new ClassroomFailure(409,"请先完成学生账号绑定：填写学生姓名和年级后再进入作业");
   // Student self-directory works across teachers without enumerating any
   // other student's enrollment, protected by the explicit student RLS policy.
   if(p[0]==="student"&&p[1]==="classes"&&p.length===2&&req.method==="GET"){
@@ -119,11 +123,11 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
   if(p[0]==="class-join"&&p.length===4){
     const tenant=id(p[1]),cl=id(p[2]),token=p[3];
     if(req.method!=="GET"&&req.method!=="POST")return undefined;
-    if(req.method==="POST"&&(!a.name||["微信用户","微信家长"].includes(a.name)))
-      throw new ClassroomFailure(409,"请先完善姓名或昵称后申请入班");
-    const body=req.method==="POST"?await jsonBody(req):null;
-    const studentName=body?txt(body.student_name,30,2):"";
-    const gradeLabel=body?grade(body.grade_label):"";
+    if(req.method==="POST"&&(!a.studentId||!a.gradeLabel))
+      throw new ClassroomFailure(409,"请先完成学生姓名和年级设置");
+    if(req.method==="POST")await jsonBody(req);
+    const studentName=req.method==="POST"?txt(a.name,30,1):"";
+    const gradeLabel=req.method==="POST"?grade(a.gradeLabel):"";
     return tx({tenant,account:a.accountId},async db=>{
       const invite=await db.query("SELECT rotation,enabled FROM accent.class_invitations WHERE tenant_id=$1 AND class_id=$2",[tenant,cl]);
       const entry=invite.rows[0];
@@ -147,7 +151,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
       const old=await db.query(["SELECT status FROM accent.class_join_requests",
         "WHERE tenant_id=$1 AND requested_class_id=$2 AND student_id=$3"].join(" "),
         [tenant,cl,a.accountId]);
-      if(!body)return {...publicInfo,status:old.rows[0]?.status||"new",joined:false};
+      if(req.method==="GET")return {...publicInfo,status:old.rows[0]?.status||"new",joined:false};
       await ensureAccount(db,a);
       await db.query(["INSERT INTO accent.memberships(tenant_id,account_id,role,state,display_name)",
         "VALUES($1,$2,'student','invited',$3) ON CONFLICT(tenant_id,account_id) DO NOTHING"].join(" "),
@@ -199,8 +203,9 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
       return new Response(new Uint8Array(audio),{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Reference-Voice":"kokoro-af-heart","X-Reference-Kind":kind}});
     }
     if(p[4]==="join"&&p.length===5&&method==="POST"){
-      const body=await jsonBody(req);
-      const studentName=txt(body.student_name,30),label=grade(body.grade_label);
+      if(!a.studentId||!a.gradeLabel)throw new ClassroomFailure(409,"请先完成学生姓名和年级设置");
+      await jsonBody(req);
+      const studentName=txt(a.name,30,1),label=grade(a.gradeLabel);
       return tx({tenant,account:a.accountId},async db=>{
         const i=await invite(db,tenant,raw);
         await ensureAccount(db,a);
@@ -227,6 +232,7 @@ export async function studentHandler(req:NextRequest,p:string[],a:Actor):Promise
     }
     if(p[4]==="join-status"&&p.length===5&&method==="GET")
       return tx({tenant,account:a.accountId},async db=>{
+        await ensureAccount(db,a);
         const i=await invite(db,tenant,raw);
         const m=await db.query(["SELECT 1 FROM accent.class_enrollments e JOIN accent.memberships m",
           "ON m.tenant_id=e.tenant_id AND m.account_id=e.account_id",

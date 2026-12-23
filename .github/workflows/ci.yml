@@ -53,6 +53,8 @@ jobs:
 
       - name: Native classroom Web contracts
         run: npm run test:classroom-embedded
+      - name: WeChat parent and family student identity regressions
+        run: npm run test:wechat-auth
 
       - name: Platform authorization bootstrap installer regression
         run: python3 scripts/test_platform_runtime_installer.py

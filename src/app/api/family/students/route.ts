@@ -20,6 +20,14 @@ function parent(req: NextRequest) {
   return parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
 }
 
+/** Reject cross-site mutations to family/student records. */
+function sameOrigin(req:NextRequest){
+  const origin=req.headers.get("origin");
+  const host=(req.headers.get("x-forwarded-host")||req.headers.get("host")||req.nextUrl.host).split(",")[0].trim();
+  const protocol=(req.headers.get("x-forwarded-proto")||req.nextUrl.protocol.replace(":","")).split(",")[0].trim();
+  return Boolean(origin&&origin===protocol+"://"+host&&req.headers.get("sec-fetch-site")!=="cross-site");
+}
+
 export async function GET(req: NextRequest) {
   const p = parent(req);
   if (!p) return NextResponse.json({ error: "未登录家长账号" }, { status: 401 });
@@ -63,6 +71,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const p = parent(req);
   if (!p) return NextResponse.json({ error: "未登录家长账号" }, { status: 401 });
+  if(!sameOrigin(req))return NextResponse.json({error:"请从本站家庭中心操作"},{status:403});
 
   try {
     const body = await req.json();
@@ -109,6 +118,7 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const p = parent(req);
   if (!p) return NextResponse.json({ error: "未登录家长账号" }, { status: 401 });
+  if(!sameOrigin(req))return NextResponse.json({error:"请从本站家庭中心操作"},{status:403});
 
   try {
     const body = await req.json();
@@ -175,6 +185,7 @@ export async function PATCH(req: NextRequest) {
 export async function PUT(req:NextRequest){
  const p=parent(req);
  if(!p)return NextResponse.json({error:"请先登录家庭微信账号"},{status:401});
+ if(!sameOrigin(req))return NextResponse.json({error:"请从本站家庭中心操作"},{status:403});
  const input=await req.json().catch(()=>null);
  const username=typeof input?.username==="string"?input.username.trim():"";
  const pin=typeof input?.pin==="string"?input.pin:"";

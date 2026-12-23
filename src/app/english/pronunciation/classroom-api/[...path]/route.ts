@@ -48,7 +48,14 @@ async function handle(req:NextRequest,context:Context):Promise<Response>{
     }
     const requestActor=await actorForClassroomRequest(req,user);
     if(path.length===1&&path[0]==="me"&&req.method==="GET"){
-      return NextResponse.json({account_id:requestActor.accountId,is_admin:requestActor.admin,admin_preview:requestActor.accountId!==user.accountId},{headers});
+      return NextResponse.json({
+        account_id:requestActor.accountId,is_admin:requestActor.admin,
+        admin_preview:requestActor.accountId!==user.accountId,
+        student_id:requestActor.studentId||null,
+        student_name:requestActor.studentId?requestActor.name:null,
+        grade_label:requestActor.gradeLabel||null,
+        identity_kind:requestActor.studentId?"family_student":"guardian"
+      },{headers});
     }
     const result=await teacherHandler(req,path,requestActor) ??
       await assignmentTeacherHandler(req,path,requestActor) ??

@@ -159,7 +159,15 @@ export function userFromRequest(req:SessionRequestLike){
  // Bearer identities (miniapp) and admin sessions remain strictly isolated.
  if(/^Bearer\s+/i.test(req.headers.get("authorization")||"") || existing?.role==="admin")return existing;
  const buyer=parentFromSessionToken(req.cookies?.get(PARENT_SESSION_COOKIE)?.value);
- if(buyer?.active && (buyer.wechatId||buyer.wechatOpenId))return wechatBuyerStudyUser(buyer.id);
+ if(buyer?.active && (buyer.wechatId||buyer.wechatOpenId)){
+  // When a parent has explicitly activated a family child, the child account
+  // is the learner identity across the whole site—not only inside the
+  // pronunciation API. Keep the guardian-scoped study identity only when no
+  // verified child session is present.
+  const child=familySessionBelongsToParent(token,buyer.id);
+  if(child)return child;
+  return wechatBuyerStudyUser(buyer.id);
+ }
  return existing;
 }
 export const isAdmin=(u:PublicStudent|null|undefined)=>u?.role==="admin";

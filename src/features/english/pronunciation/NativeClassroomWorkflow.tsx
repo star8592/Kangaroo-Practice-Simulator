@@ -18,6 +18,8 @@ type StudentTask={assignment_id:string;title:string;items:StudentItem[]};
 type Attempt={attempt_id:string;score:number|null;sentence_id:string;time:string};
 type History={submitted:boolean;receipt_status:string;attempt_count:number;attempts:Attempt[];teacher_feedback?:{comment:string;at:string}[]};
 type Invite={tenant:string;token:string};
+type FamilyStudent={id:string;name:string;grade:number};
+type StudentIdentity={id:string;name:string;grade:number;grade_label:string};
 type Scored={sentenceId:string;score:number;submitted:boolean};
 const UUID="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const SHARED=new RegExp("^/english/pronunciation/app/a/("+UUID+")/([a-f0-9]{64})/?$","i");
@@ -29,9 +31,13 @@ function validateShare(text:string):Invite|null{
   return match?{tenant:match[1].toLowerCase(),token:match[2].toLowerCase()}:null;
  }catch{return null;}
 }
-function nativeShareUrl(value:string):string|null{
+function nativeSharePath(value:string):string|null{
  const parsed=validateShare(value);
- return parsed?"https://socthink.cn/english/pronunciation/next-lab/assignments/"+parsed.tenant+"/"+parsed.token:null;
+ return parsed?"/english/pronunciation/next-lab/assignments/"+parsed.tenant+"/"+parsed.token:null;
+}
+function nativeShareUrl(value:string):string|null{
+ const path=nativeSharePath(value);
+ return path?"https://socthink.cn"+path:null;
 }
 function validScore(value:unknown):value is number{
  return typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100;
@@ -58,6 +64,12 @@ async function write<T>(path:string,data:unknown):Promise<T>{
 export default function NativeClassroomWorkflow({initialShare="",initialClassId=""}:{initialShare?:string;initialClassId?:string}){
  const [authentication,setAuthentication]=useState<"loading"|"ready"|"denied">("loading");
  const [identityError,setIdentityError]=useState("");
+ const [familySetupState,setFamilySetupState]=useState<"loading"|"create"|"choose"|"ready">("loading");
+ const [familyStudents,setFamilyStudents]=useState<FamilyStudent[]>([]);
+ const [studentIdentity,setStudentIdentity]=useState<StudentIdentity|null>(null);
+ const [familyName,setFamilyName]=useState("");
+ const [familyGrade,setFamilyGrade]=useState("");
+ const [familyError,setFamilyError]=useState("");
  const [mode,setMode]=useState<"teacher"|"student">("student");
  const [teacherAccess,setTeacherAccess]=useState<"loading"|"approved"|"not-approved"|"unavailable">("loading");
  const [classes,setClasses]=useState<ClassRoom[]>([]);
@@ -82,8 +94,7 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
  const [shareInput,setShareInput]=useState(initialShare);
  const [invitation,setInvitation]=useState<Invite|null>(null);
  const [joinState,setJoinState]=useState<"idle"|"new"|"pending"|"approved"|"rejected">("idle");
- const [studentName,setStudentName]=useState("");
- const [grade,setGrade]=useState("G6");
+
  const [task,setTask]=useState<StudentTask|null>(null);
  const [claimed,setClaimed]=useState(false);
  const [history,setHistory]=useState<History|null>(null);
@@ -123,11 +134,47 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
  useEffect(()=>{
   let live=true;
   void (async()=>{
-   try{await read("/me");if(!live)return;setAuthentication("ready");}
-   catch(error){
+   try{
+    const me=await read<{student_id?:string|null;student_name?:string|null;grade_label?:string|null}>("/me");
+    if(!live)return;
+    setAuthentication("ready");
+    if(me.student_id&&me.student_name&&me.grade_label){
+     const gradeNumber=Number(me.grade_label.replace(/^G/,""));
+     setStudentIdentity({id:me.student_id,name:me.student_name,grade:gradeNumber,grade_label:me.grade_label});
+     if(initialShare){
+      const familyResponse=await fetch("/api/family/students",{credentials:"same-origin",cache:"no-store"});
+      const familyBody=await familyResponse.json().catch(()=>null);
+      if(!familyResponse.ok)throw new Error(familyBody?.error||"无法读取家庭学生账号");
+      const rows=Array.isArray(familyBody?.students)?familyBody.students as FamilyStudent[]:[];
+      if(!live)return;
+      setFamilyStudents(rows);
+      if(rows.length>1){setFamilySetupState("choose");return;}
+      setFamilySetupState("ready");
+      await checkInvite(undefined,true,true);
+      return;
+     }
+     setFamilySetupState("ready");
+    }else if(initialShare){
+     const response=await fetch("/api/family/students",{credentials:"same-origin",cache:"no-store"});
+     const body=await response.json().catch(()=>null);
+     if(!response.ok)throw new Error(body?.error||"无法读取家庭学生账号");
+     const rows=Array.isArray(body?.students)?body.students as FamilyStudent[]:[];
+     if(!live)return;
+     setFamilyStudents(rows);
+     if(rows.length===1){
+      await activateFamilyStudent(rows[0].id);
+      return;
+     }
+     setFamilySetupState(rows.length>1?"choose":"create");
+     return;
+    }else{
+     setFamilySetupState("ready");
+    }
+   }catch(error){
     if(live){setAuthentication("denied");setIdentityError(error instanceof Error?error.message:"统一微信身份暂不可用");}
     return;
    }
+   if(initialShare)return;
    try{
     const a=await read<{approved:boolean}>("/teacher/access");
     if(!live)return;
@@ -137,21 +184,58 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
     if(!live)return;
     const authorized=Array.isArray(response.classes)?response.classes:[];
     setClasses(authorized);
-    if(!initialShare){setMode("teacher");
-     const target=authorized.find(c=>c.id===initialClassId);
-     if(target)void loadClass(target);
-    }
+    setMode("teacher");
+    const target=authorized.find(x=>x.id===initialClassId);
+    if(target)void loadClass(target);
    }catch(error){
     if(live){setTeacherAccess("unavailable");setTeacherError(error instanceof Error?error.message:"教师授权服务不可用");}
    }
   })();
   return ()=>{live=false;};
- // Class selection is resolved exclusively against the authorized response.
+ // Identity is resolved server-side; QR links resume only after a verified student is selected.
+ // The bootstrap intentionally runs once per route; these callbacks use stable setters and the initial QR value.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
  },[initialShare,initialClassId]);
+
+ // Class selection is resolved exclusively against the authorized response.
+ const loginDestination=nativeSharePath(initialShare);
  const visibleSets=useMemo(()=>Array.from(new Map(catalog.map(x=>[x.sentence_set_id,x.set_title])).entries()),[catalog]);
  const visibleSentences=useMemo(()=>catalog.filter(x=>x.sentence_set_id===setId),[catalog,setId]);
  const currentItem=task?.items[itemIndex];
 
+ async function activateFamilyStudent(studentId:string){
+  setFamilyError("");setStudentBusy(true);
+  try{
+   const response=await fetch("/api/family/active-student",{method:"POST",credentials:"same-origin",cache:"no-store",
+    headers:{"content-type":"application/json"},body:JSON.stringify({studentId})});
+   const body=await response.json().catch(()=>null);
+   if(!response.ok||!body?.student?.id)throw new Error(body?.error||"学生账号切换失败");
+   const student=body.student as FamilyStudent;
+   const identity={id:student.id,name:student.name,grade:student.grade,grade_label:"G"+student.grade};
+   setStudentIdentity(identity);setFamilySetupState("ready");
+   // The active-student response has already set the HttpOnly child cookie.
+   // Continue this exact QR in-place; do not reload and lose the assignment URL.
+   setStudentBusy(false);
+   if(initialShare||validateShare(shareInput))await checkInvite(undefined,true,true);
+  }catch(error){setFamilyError(error instanceof Error?error.message:"无法绑定学生账号");}
+  finally{setStudentBusy(false);}
+ }
+ async function createFamilyStudent(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();if(studentBusy)return;
+  const name=familyName.trim(),gradeValue=Number(familyGrade);
+  if(!name||!Number.isInteger(gradeValue)||gradeValue<1||gradeValue>12){
+   setFamilyError("请填写学生姓名并选择正确年级");return;
+  }
+  setStudentBusy(true);setFamilyError("");
+  try{
+   const response=await fetch("/api/family/students",{method:"POST",credentials:"same-origin",cache:"no-store",
+    headers:{"content-type":"application/json"},body:JSON.stringify({name,grade:gradeValue})});
+   const body=await response.json().catch(()=>null);
+   if(!response.ok||!body?.student?.id)throw new Error(body?.error||"创建学生账号失败");
+   await activateFamilyStudent(body.student.id);
+  }catch(error){setFamilyError(error instanceof Error?error.message:"学生账号创建失败");}
+  finally{setStudentBusy(false);}
+ }
  async function loadClass(c:ClassRoom){
   const request=++classRequest.current;
   setTeacherBusy(true);setTeacherError("");setTeacherNotice("");setActiveClass(c);
@@ -275,10 +359,25 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
   }catch(error){if(request===studentRequest.current)setStudentError(error instanceof Error?error.message:"无法读取本人作业");}
   finally{if(request===studentRequest.current)setStudentBusy(false);}
  }
- async function checkInvite(event?:FormEvent<HTMLFormElement>){
-  event?.preventDefault();if(studentBusy||recording||uploading)return;
+ async function checkInvite(event?:FormEvent<HTMLFormElement>,identityVerified=false,force=false){
+  event?.preventDefault();if((studentBusy&&!force)||recording||uploading)return;
   const value=validateShare(shareInput);
   if(!value){setStudentError("请输入老师发来的 socthink.cn 原始作业链接");setInvitation(null);setTask(null);return;}
+  if(!studentIdentity&&!identityVerified){
+   try{
+    const response=await fetch("/api/family/students",{credentials:"same-origin",cache:"no-store"});
+    const body=await response.json().catch(()=>null);
+    if(!response.ok)throw new Error(body?.error||"无法读取家庭学生账号");
+    const rows=Array.isArray(body?.students)?body.students as FamilyStudent[]:[];
+    setFamilyStudents(rows);
+    if(rows.length===1){
+     await activateFamilyStudent(rows[0].id);
+     return;
+    }
+    setFamilySetupState(rows.length>1?"choose":"create");
+   }catch(error){setStudentError(error instanceof Error?error.message:"请先建立学生账号");}
+   return;
+  }
   stopMedia();clearRecordedAudio();setTask(null);setHistory(null);setClaimed(false);setLatest(null);
   setStudentError("");setStudentNotice("");setInvitation(value);setJoinState("idle");setStudentBusy(true);
   try{
@@ -287,19 +386,20 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
     response.status==="rejected"?"rejected":"new";
    setJoinState(status);
    if(status==="approved"){setStudentBusy(false);await loadStudentTask(value);}
+   else if(status==="new"){setStudentBusy(false);await joinClass(value,true);}
   }catch(error){setStudentError(error instanceof Error?error.message:"作业链接暂时不可用");}
   finally{setStudentBusy(false);}
  }
- async function joinClass(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();if(!invitation||studentBusy)return;
+ async function joinClass(target:Invite,force=false){
+  if(studentBusy&&!force)return;
   setStudentBusy(true);setStudentError("");setStudentNotice("");
   try{
-   const path="/tenants/"+invitation.tenant+"/a/"+invitation.token+"/join";
-   const data=await write<{status:string}>(path,{student_name:studentName.trim(),grade_label:grade});
+   const path="/tenants/"+target.tenant+"/a/"+target.token+"/join";
+   const data=await write<{status:string}>(path,{});
    if(!["approved","pending"].includes(data.status))throw Error("未收到有效的入班状态");
    setJoinState(data.status as "approved"|"pending");
-   if(data.status==="approved"){setStudentBusy(false);await loadStudentTask(invitation);}
-   else setStudentNotice("已提交入班申请。老师批准后，点击“刷新入班状态”。");
+   if(data.status==="approved"){setStudentBusy(false);await loadStudentTask(target);}
+   else setStudentNotice("已使用已绑定的学生账号提交申请。老师批准后将自动进入作业。");
   }catch(error){setStudentError(error instanceof Error?error.message:"入班申请失败");}
   finally{setStudentBusy(false);}
  }
@@ -404,7 +504,7 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
   <p className={styles.intro}>一个 SOC THINK 微信账号、一个课堂数据库。老师布置、学生领取与录音、自动评分、老师反馈，均复用已有受保护接口。</p>
   {authentication==="loading"?<p role="status">正在读取统一微信身份…</p>:null}
   {authentication==="denied"?<div className={styles.alert} role="alert">
-   <strong>需要登录 SOC THINK</strong><p>{identityError}</p><Link href="/account">进入统一账户中心</Link>
+   <strong>需要登录 SOC THINK</strong><p>{identityError}</p><Link href={loginDestination?"/login?next="+encodeURIComponent(loginDestination):"/login"}>微信登录并返回这份作业</Link>
   </div>:null}
   {authentication==="ready"?<>
    <div className={styles.tabs} role="group" aria-label="选择课堂身份">
@@ -491,7 +591,28 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
     {teacherNotice?<p className={styles.success} role="status">{teacherNotice}</p>:null}
     <Link href="/english/pronunciation/next-lab/classroom">查看旧版保留的课堂历史报告</Link>
    </section>:null}
-   {mode==="student"?<section className={styles.panel} aria-label="学生领取和提交作业">
+   {mode==="student"&&familySetupState!=="ready"?<section className={styles.panel} aria-label="绑定学生账号">
+    <h2>{familySetupState==="choose"?"选择本次作业的学生":"先建立学生账号"}</h2>
+    <p>{familySetupState==="choose"?"这个微信已绑定多个孩子。请确认这份作业属于哪位学生，避免成绩记错账号。":"微信账号用于家长登录，学生账号用于保存作业、录音和成绩。首次设置一次，以后自动识别。"}</p>
+    {familySetupState==="loading"?<p role="status">正在读取家庭学生账号…</p>:null}
+    {familySetupState==="create"?<form className={styles.stack} onSubmit={e=>void createFamilyStudent(e)}>
+     <label htmlFor="family-student-name">学生姓名</label>
+     <input id="family-student-name" required minLength={1} maxLength={50} value={familyName} onChange={e=>setFamilyName(e.target.value)} placeholder="填写孩子姓名"/>
+     <label htmlFor="family-student-grade">当前年级</label>
+     <select id="family-student-grade" required value={familyGrade} onChange={e=>setFamilyGrade(e.target.value)}>
+      <option value="">请选择年级</option>
+      {Array.from({length:12},(_,i)=><option key={i+1} value={String(i+1)}>G{i+1} 年级</option>)}
+     </select>
+     <button type="submit" disabled={studentBusy}>创建并绑定学生账号</button>
+    </form>:null}
+    {familySetupState==="choose"?<div className={styles.stack}>
+     <h3>这个微信已绑定多个孩子，请选择本次交作业的学生</h3>
+     {familyStudents.map(child=><button type="button" key={child.id} disabled={studentBusy} onClick={()=>void activateFamilyStudent(child.id)}>
+      {child.name} · G{child.grade}
+     </button>)}
+    </div>:null}
+    {familyError?<p className={styles.alert} role="alert">{familyError}</p>:null}
+   </section>:mode==="student"?<section className={styles.panel} aria-label="学生领取和提交作业">
     <h2>1. 找到老师的作业</h2>
     <form className={styles.stack} onSubmit={e=>void checkInvite(e)}>
      <label htmlFor="native-homework-invite">老师分享到微信群的完整作业链接</label>
@@ -499,19 +620,14 @@ export default function NativeClassroomWorkflow({initialShare="",initialClassId=
       placeholder="https://socthink.cn/english/pronunciation/app/a/…"/>
      <button type="submit" disabled={studentBusy||recording||uploading}>验证作业链接</button>
     </form>
-    {invitation&&(joinState==="new"||joinState==="rejected")?<form className={styles.stack} onSubmit={e=>void joinClass(e)}>
-     <h2>2. 申请加入老师的班级</h2>
-     <label htmlFor="native-student-name">学生姓名（供老师核实）</label>
-     <input id="native-student-name" required minLength={1} maxLength={30} value={studentName}
-      onChange={e=>setStudentName(e.target.value)}/>
-     <label htmlFor="native-student-grade">年级</label>
-     <select id="native-student-grade" value={grade} onChange={e=>setGrade(e.target.value)}>
-      {Array.from({length:12},(_,i)=><option key={i} value={"G"+(i+1)}>G{i+1}</option>)}
-     </select>
-     <button type="submit" disabled={studentBusy}>提交入班申请</button>
-    </form>:null}
+    {studentIdentity?<p className={styles.info}>当前学生：{studentIdentity.name} · {studentIdentity.grade_label}。作业、录音和成绩均归入此学生账号。</p>:null}
+    {invitation&&joinState==="rejected"?<div className={styles.info}>
+     <p>老师暂未批准这名学生加入班级。请核对学生信息后重新申请。</p>
+     <button type="button" disabled={studentBusy} onClick={()=>void joinClass(invitation)}>重新申请加入班级</button>
+    </div>:null}
     {invitation&&joinState==="pending"?<div className={styles.info}>
-     <h2>等待老师批准</h2><p>你已经申请入班。老师确认后即可在此练习。</p>
+     <h2>等待老师批准</h2>
+     <p>已使用已绑定的学生账号提交申请。老师确认后即可在此练习。</p>
      <button type="button" disabled={studentBusy} onClick={()=>void refreshJoin()}>刷新入班状态</button>
     </div>:null}
     {invitation&&joinState==="approved"&&task?<div className={styles.group}>

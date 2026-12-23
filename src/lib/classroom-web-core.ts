@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import {Pool,type PoolClient} from "pg";
 import {NextRequest} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken,listWechatParentCandidates} from "@/lib/parent-auth";
+import {SESSION_COOKIE,familyChildUserFromSessionToken} from "@/lib/auth";
+import {classroomAccountIdForStudent,familyOwnsStudent} from "@/lib/family-store";
 import {isSiteOwner} from "@/lib/site-owner";
 import {activePlatformGrants} from "@/lib/platform-grants";
 
@@ -9,7 +11,7 @@ import {activePlatformGrants} from "@/lib/platform-grants";
 export class ClassroomFailure extends Error {
   constructor(public readonly status:number,message:string){super(message)}
 }
-export type Actor={masterId:string;accountId:string;name:string;admin:boolean};
+export type Actor={masterId:string;accountId:string;name:string;admin:boolean;studentId?:string;gradeLabel?:string;authSubject?:string};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN=/^[0-9a-f]{64}$/i;
 export function id(v:string|undefined):string{
@@ -56,7 +58,35 @@ export function actor(req:NextRequest):Actor{
   const p=parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
   if(!p||!p.active||p.role!=="parent"||!/^par_[a-f0-9]{16,48}$/i.test(p.id)||
     !(p.wechatId||p.wechatOpenId))throw new ClassroomFailure(401,"请先使用 SOC THINK 微信登录");
-  return {masterId:p.id,accountId:learnerId(p.id),name:p.name,admin:isSiteOwner(p)};
+  // Classroom learner identity must be the real student account, never the
+  // guardian's WeChat identity. The signed child session is accepted only
+  // when the same authenticated parent still owns that active student.
+  const route=req.nextUrl.pathname.split("/").filter(Boolean);
+  const apiIndex=route.lastIndexOf("classroom-api");
+  const resource=apiIndex>=0?route.slice(apiIndex+1):[];
+  // One WeChat identity can be both a teacher and a parent. Teacher/admin
+  // routes must retain the guardian's teacher account, while student routes
+  // use the selected child session. The URL is server-parsed, never client-
+  // supplied identity metadata.
+  const teacherContext=resource[0]==="teacher"||resource[0]==="admin"||
+    (resource[0]==="tenants"&&(resource[2]==="classes"||resource[2]==="assignments"));
+  const learner=teacherContext?null:familyChildUserFromSessionToken(req.cookies.get(SESSION_COOKIE)?.value);
+  if(learner&&learner.role==="student"&&familyOwnsStudent(p.id,learner.id)){
+    const gradeLabel=learner.grade>=1&&learner.grade<=12?"G"+learner.grade:"";
+    const accountId=classroomAccountIdForStudent(p.id,learner.id,learnerId(p.id),learnerId(learner.id));
+    return {
+      masterId:p.id,accountId,name:learner.name,
+      admin:false,studentId:learner.id,gradeLabel,
+      // The one-child legacy mapping is shared with the guardian's teacher
+      // account, so retain its parent subject regardless of which role first
+      // creates the row. Truly child-specific accounts use student subjects.
+      authSubject:accountId===learnerId(p.id)?"socthink:parent:"+p.id:"socthink:student:"+learner.id
+    };
+  }
+  return {
+    masterId:p.id,accountId:learnerId(p.id),name:p.name,admin:isSiteOwner(p),
+    authSubject:"socthink:parent:"+p.id
+  };
 }
 export function admin(a:Actor):void{
   if(!a.admin)throw new ClassroomFailure(403,"请使用已绑定的主站管理员微信身份");
@@ -147,11 +177,19 @@ export async function tx<T>(ctx:{tenant?:string;account?:string;isAdmin?:boolean
   finally{db.release()}
 }
 export async function ensureAccount(db:PoolClient,a:Actor):Promise<void>{
-  const subject="socthink:parent:"+a.masterId;
-  await db.query("INSERT INTO accent.accounts(id,auth_subject,display_name) VALUES($1,$2,'微信学习账号') ON CONFLICT(id) DO NOTHING",
-    [a.accountId,subject]);
-  const r=await db.query("SELECT auth_subject FROM accent.accounts WHERE id=$1",[a.accountId]);
-  if(r.rows[0]?.auth_subject!==subject)throw new ClassroomFailure(403,"微信学习身份无法核验");
+  const subject=a.authSubject||"socthink:parent:"+a.masterId;
+  const legacySubject="socthink:parent:"+a.masterId;
+  await db.query("INSERT INTO accent.accounts(id,auth_subject,display_name) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING",
+    [a.accountId,subject,a.name||"微信学习账号"]);
+  const r=await db.query("SELECT auth_subject FROM accent.accounts WHERE id=$1 FOR UPDATE",[a.accountId]);
+  if(r.rows[0]?.auth_subject===subject)return;
+  // The first child in a one-child family may inherit the exact legacy
+  // guardian-derived classroom ID. Keep its legacy account subject intact:
+  // the signed child-session + family-ownership check above is the student
+  // authorization boundary, while the same WeChat identity may also own a
+  // teacher membership. Never rewrite a shared legacy subject in place.
+  if(a.studentId&&r.rows[0]?.auth_subject===legacySubject)return;
+  throw new ClassroomFailure(403,"微信学习身份无法核验");
 }
 /** The main-site role registry is the authority for new pronunciation teachers.
  * Legacy AccentLab approvals remain valid for pre-migration classroom users.

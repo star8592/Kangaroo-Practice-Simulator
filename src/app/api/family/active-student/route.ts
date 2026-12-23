@@ -30,8 +30,8 @@ export async function POST(req:NextRequest){
  const requestHostname=forwardedHost.replace(/:\d+$/,"");
  const isPublicHost=requestHostname==="socthink.cn"||requestHostname.endsWith(".socthink.cn");
  const https=req.nextUrl.protocol==="https:"||req.headers.get("x-forwarded-proto")==="https";
- response.cookies.set(SESSION_COOKIE,createFamilyChildSessionToken(p.id,student.id),{
-  httpOnly:true,sameSite:"strict",secure:https,path:"/",maxAge:604800,
+ response.cookies.set(SESSION_COOKIE,createFamilyChildSessionToken(p.id,student.id,30*24*60*60),{
+  httpOnly:true,sameSite:"strict",secure:https,path:"/",maxAge:30*24*60*60,
   domain:isPublicHost?".socthink.cn":undefined,
  });
  return response;
