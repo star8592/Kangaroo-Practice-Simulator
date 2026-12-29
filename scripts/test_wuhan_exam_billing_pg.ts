@@ -23,14 +23,20 @@ async function run(){
   const a=await import("../src/lib/parent-auth");
   const owner=a.authenticateOrCreateWechatParent({wechatId:"wx_wuhan_ci_owner",openId:"wuhan_ci_owner"});
   const stranger=a.authenticateOrCreateWechatParent({wechatId:"wx_wuhan_ci_stranger",openId:"wuhan_ci_stranger"});
-  const {GET}=await import("../src/app/api/assessments/english-speaking/wuhan/access/route");
-  const {GET:authorize}=await import("../src/app/api/assessments/english-speaking/wuhan/authorize/route");
-  const {GET:authorizeEntry}=await import("../src/app/api/assessments/english-speaking/wuhan/authorize-entry/route");
-  const endpoint="https://socthink.cn/api/assessments/english-speaking/wuhan/access";
-  const request=(id?:string)=>new NextRequest(endpoint,id?{headers:{cookie:a.PARENT_SESSION_COOKIE+"="+a.createParentSessionToken(id)}}:undefined);
+  const {GET:billingMe}=await import("../src/app/api/platform/billing/me/route");
+  const endpoint="https://socthink.cn/api/platform/billing/me";
+  const request=(id?:string,originalUri?:string)=>new NextRequest(endpoint,{headers:{
+    ...(id?{cookie:a.PARENT_SESSION_COOKIE+"="+a.createParentSessionToken(id)}:{}),
+    ...(originalUri?{"x-socthink-exam-original-uri":originalUri}:{}),
+  }});
+  const guard=(id?:string,paper="wuhan-2027")=>billingMe(request(id,"/english/pronunciation/app/exam-simulator?paper="+paper));
   const consent={policyVersion:DIGITAL_SALES_POLICY_VERSION,acceptedAt:new Date()};
   const make=()=>createBillingOrder(owner.id,WUHAN_EXAM_PRODUCT_ID,"wechat_native",consent);
-  const owned=async(id?:string)=>(await (await GET(request(id))).json()).owned;
+  const owned=async(id?:string)=>{
+    const response=await billingMe(request(id));
+    if(!response.ok)return false;
+    return (await response.json()).entitlements.platform.wuhanExam.owned===true;
+  };
   assert.equal(await owned(),false);
   assert.equal(await owned(owner.id),false);
   await assert.rejects(make,BillingConflictError);
@@ -39,11 +45,9 @@ async function run(){
   delete process.env.SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED;
   await assert.rejects(make,BillingConflictError);
   process.env.SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED="1";
-  assert.equal((await authorize(request())).status,401);
-  assert.equal((await authorize(request(owner.id))).status,403);
-  const forwarded=(paper:string,id?:string)=>new NextRequest(endpoint,{headers:{...Object.fromEntries(request(id).headers.entries()),"x-socthink-exam-original-uri":"/english/pronunciation/app/exam-simulator?paper="+paper}});
-  assert.equal((await authorizeEntry(forwarded("beijing-2026"))).status,204);
-  assert.equal((await authorizeEntry(forwarded("wuhan-2027"))).status,401);
+  assert.equal((await guard()).status,401);
+  assert.equal((await guard(owner.id)).status,403);
+  assert.equal((await guard(undefined,"beijing-2026")).status,204);
   const order=await make();
   assert.equal(order.priceMinor,WUHAN_EXAM_PRICE_MINOR);
   assert.equal(await owned(owner.id),false);
@@ -57,9 +61,8 @@ async function run(){
   assert.equal((await settleVerifiedOrder(verified)).created,true);
   assert.equal((await settleVerifiedOrder(verified)).created,false);
   assert.equal(await owned(owner.id),true);
-  assert.equal((await authorize(request(owner.id))).status,204);
-  assert.equal((await authorizeEntry(forwarded("wuhan-2027",owner.id))).status,204);
-  assert.equal((await authorize(request(stranger.id))).status,403);
+  assert.equal((await guard(owner.id)).status,204);
+  assert.equal((await guard(stranger.id)).status,403);
   assert.equal(await owned(stranger.id),false);
   assert.equal(await owned(),false);
   await assert.rejects(make,BillingConflictError);
@@ -68,7 +71,7 @@ async function run(){
   assert.equal((await refundVerifiedOrder({...verified,eventId:"wuhan-ci-refund"})).revoked,true);
   assert.equal(await owned(owner.id),false);
   process.env.SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED="1";
-  assert.equal((await authorize(request(owner.id))).status,403);
+  assert.equal((await guard(owner.id)).status,403);
   const grants=await db.query("SELECT count(*)::int AS n FROM billing_item_entitlements");
   assert.equal(grants.rows[0].n,1);
   console.log("Wuhan isolated PostgreSQL buyout: disabled draft, no unpaid/underpaid grant, purchase, replay, identity isolation, duplicate order rejection, sale pause, refund revoke passed.");

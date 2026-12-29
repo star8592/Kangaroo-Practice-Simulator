@@ -12,7 +12,7 @@ location = /english/pronunciation/app/exam-simulator {
 location = /_socthink_wuhan_exam_entry_auth {
     internal;
     # Verified SOCTHINK Next upstream on 2026-12-29; recheck before release.
-    proxy_pass http://127.0.0.1:3000/api/assessments/english-speaking/wuhan/authorize-entry;
+    proxy_pass http://127.0.0.1:3000/api/platform/billing/me;
     proxy_pass_request_body off;
     proxy_set_header Content-Length "";
     proxy_set_header Host $host;
