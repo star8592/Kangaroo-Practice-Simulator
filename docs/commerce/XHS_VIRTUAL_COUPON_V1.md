@@ -74,3 +74,27 @@
 本工作区执行通过：`test:digital-sales-policy`、`test:portal-commerce`、`test:admin-ops`、`test:single-wechat-buyer`。
 
 支付账本集成测试 `test:billing-ledger` 因缺少隔离的 localhost `*_ci` 数据库而被测试脚本主动拒绝；未连接或改写生产数据库。商家后台当前未在已授权 Chrome 会话的标签页中打开，尚无类目/权限实证。
+
+
+## 8. 2026-12-29 官方文档二次核验补充
+
+本节仅记录公开规则，不替代商家后台的账号级权限实证。
+
+- 官方公告《虚拟卡券履约对接公告》明确描述卡券场景可覆盖餐饮券、充值卡、会员卡；公告列出的适用类目为“兑换券”一级类目、虚拟充值下特定游戏充值类目、APP STORE 充值类目。公告没有明确点名教育软件会员或数学训练权益，因此不能仅凭“会员卡”示例推定本商品必然准入。
+- 类目接口 `common.getCategories` 的 `virtualCategoryTypes` 是卡券接入开关；必须用实际商家授权上下文查询目标末级类目，并确认返回值含 `4`（卡券直充）或 `5`（卡密兑换），同时读取该类目的售后规则。接口文档示例字段存在，不代表当前店铺实际返回该字段或具备权限。
+- `common.getDeliveryRule` 必须对目标类目实际查询，确认返回 `DELIVERY_ONLY` 或 `DELIVERY_THEN_REDEEM` 中适用的履约方式；不得从其他类目结果复用。
+- 开放平台应用权限另有应用类目边界。官方“应用操作开发说明”列出“商家自研”应用类目，并说明其 API 权限包范围；这属于开发者应用能力，不等于店铺商品类目准入，也不自动赋予当前账号权限。若走商家自研路径，仍需核验应用创建/资质审核、店铺授权、订单/商品/售后 API 实际 scope 及消息订阅。
+- 当前已核验的公开依据：
+  - 虚拟卡券履约公告：https://open.xiaohongshu.com/platformSupport/notice/-1/364
+  - 开放平台 API 文档（`common.getCategories`）：https://open.xiaohongshu.com/document/api?apiNavigationId=35&gatewayId=103&gatewayVersionId=1661&id=1
+  - 开发者应用类目及权限说明：https://open.xiaohongshu.com/document/developer/file/33
+
+### 商业准入验收证据（缺一不可）
+
+1. 商家后台目标店铺的末级类目截图/导出，能看到类目名称及 `virtualCategoryTypes` 对应的卡密兑换开关。
+2. 该店铺授权下 `common.getDeliveryRule` 的真实响应，包含目标类目 ID 和可用履约方式。
+3. 平台工单或商品审核结果，明确“数学训练/教育软件激活权益”可按该类目及卡券履约方式经营；若平台只确认通用兑换券类目而未确认具体商品形态，仍视为未完成。
+4. 开放平台应用权限页/授权凭证，明确商品、订单、卡券履约、售后 API 与相关消息订阅权限。
+5. 沙箱或平台测试订单的完整发券、查券、退款/核销回调证据。
+
+在以上证据齐备前，内部卡密中心可继续开发和使用自有合规渠道，但小红书渠道保持 `disabled`，不得创建真实 SKU、真实卡券或触发真实发券。
