@@ -162,3 +162,11 @@ Rust `CommerceStore::issue_for_external_order` 增加按渠道订单号实时签
 - 本轮还完成 `verify:public`、卡密路由契约、密钥保险库、门户商业化契约、桌面/移动端 6 项 Playwright 专项测试、Rust 单元测试与格式检查。
 
 注意：该轮 PostgreSQL 为 18；仓库 CI 服务容器为 16，需以最新 CI 的 PostgreSQL 16 结果作为兼容性验收。真实生产管理员登录、生产账本迁移、真实买家账号兑换和小红书平台实际履约授权仍未验收。测试结果不代表生产卡密开关可以开启。
+
+## 2026-12-30 生产管理员入口与 CI 最终验收
+
+- GitHub PR #484 对应 CI run `52612712365`：`quality`、`billing-ledger`、桌面 Chromium、移动 Chromium 及聚合 `Web browser click E2E (desktop + mobile)` 全部成功。PostgreSQL 16 容器中的账本集成、Wuhan 买断权益生命周期、Rust Commerce API 与两项 Rust PostgreSQL 集成测试均通过。
+- 生产 `/api/release` 当前报告 SHA `5f488d518c2b3b0d7331f5b4266ca4cd70523793`。生产 `socthink-commerce.service`、Next 主服务与账本备份 timer 均为 active；Rust Commerce 健康端点返回成功，绑定 `127.0.0.1:37872`。
+- 使用已登录的平台管理员浏览器会话，真实打开 `/admin/commerce/activation` 成功。当前工作台只有“按订单签发”和“核验退款撤权”两条正式操作，没有免付款测试按钮；签发表单要求外部订单号、付款凭证和人工已付款核验。
+- 生产 API 只读探测：管理员签发返回 `503 ISSUANCE_NOT_ENABLED`；买家兑换返回 `503 ACTIVATION_NOT_ENABLED`。生产 Rust 日志明确 `issuance=false redemption=false revocation=false`。`/activation` 页面可访问，但尚不能完成真实兑换。
+- 生产最近的 Commerce 密钥加密备份及源端解密恢复校验通过；源端回执仍标记 `offHostReplica=NOT_CONFIGURED`。本轮没有更改生产数据库、没有开启任何开关、没有签发生产卡密、没有发起真实付款或退款。Z890 的异地密文副本和 TPM 恢复凭证尚未完成；在密钥恢复闭环完成前，生产签发/兑换/撤权继续关闭。
