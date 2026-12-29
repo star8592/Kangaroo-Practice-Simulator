@@ -13,6 +13,7 @@ assert "SOCTHINK_COMMERCE_REQUIRED=1" in unit
 assert "EnvironmentFile=/etc/socthink-math-billing.env" in unit
 assert "EnvironmentFile=/etc/socthink-commerce-rust.env" in unit
 assert "ProtectSystem=strict" in unit and "NoNewPrivileges=true" in unit
+assert "MemoryDenyWriteExecute=true" in unit and "ProtectKernelTunables=true" in unit
 assert "WorkingDirectory=/" in unit
 assert "ExecStart=/opt/socthink-catalog/current/socthink-commerce-api" in unit
 assert "0.0.0.0" not in unit and "[::]" not in unit
@@ -41,6 +42,7 @@ assert "COMMERCE_KEYS_BACKUP=PASS RESTORE=PASS" in key_backup
 assert "offHostReplica" in key_backup and "NOT_CONFIGURED" in key_backup
 assert 'backup_commerce_keys.sh' in installer
 assert "socthink-commerce-api" in unit
+assert "/internal/commerce/healthz" in installer
 assert "COMMERCE_SCHEMA_021_022_NOT_READY" in installer
 assert "commerce_activation_batches" in installer and "payment_evidence" in installer
 print("COMMERCE_RUNTIME_INSTALL_CONTRACT=PASS")

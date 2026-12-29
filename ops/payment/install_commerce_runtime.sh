@@ -98,10 +98,10 @@ chmod 0644 "$DROPIN"
 systemctl daemon-reload
 systemctl enable --now socthink-commerce.service
 for attempt in $(seq 1 20); do
-  if curl -fsS --max-time 2 http://127.0.0.1:37872/healthz >/dev/null 2>&1; then break; fi
+  if curl -fsS --max-time 2 http://127.0.0.1:37872/internal/commerce/healthz >/dev/null 2>&1; then break; fi
   sleep 1
 done
-curl -fsS --max-time 5 http://127.0.0.1:37872/healthz >/dev/null
+curl -fsS --max-time 5 http://127.0.0.1:37872/internal/commerce/healthz >/dev/null
 journalctl -u socthink-commerce.service -n 40 --no-pager | grep -q 'SOCTHINK_COMMERCE_API_READY'
 systemctl restart socthink-math.service
 curl -fsS --max-time 8 http://127.0.0.1:3000/api/release >/dev/null

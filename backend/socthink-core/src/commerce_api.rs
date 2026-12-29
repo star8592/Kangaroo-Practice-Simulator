@@ -445,7 +445,7 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
         env::var("SOCTHINK_ACTIVATION_REVOCATION_ENABLED").as_deref() == Ok("1"),
     );
     Ok(Router::new()
-        .route("/healthz", get(healthz))
+        .route("/internal/commerce/healthz", get(healthz))
         .route("/internal/commerce/issue-code", post(issue_code))
         .route("/internal/commerce/redeem", post(redeem_code))
         .route("/internal/commerce/revoke-code", post(revoke_code))

@@ -165,4 +165,4 @@ GitHub、`public/` 或临时容器层内。
 - 受权运维人员在目标 main SHA 和 Rust 二进制已部署后先运行 bash ops/payment/install_commerce_runtime.sh --check；审核后才可运行 sudo bash ops/payment/install_commerce_runtime.sh --apply INSTALL_SOCTHINK_COMMERCE_RUNTIME。脚本生成独立随机密钥、设置 0600 权限，先加密归档并独立解密校验密钥，再启动本地服务、检查健康与主站并自动回退失败安装。密钥归档目前只验证本机加密备份，off-host replica 尚未配置；正式长期运营前必须补齐异地密钥托管/恢复演练。
 - 021/022 数据迁移必须先通过 ops/payment/apply_commerce_migrations.sh --check，再由获授权运维人员运行 sudo bash ops/payment/apply_commerce_migrations.sh --apply APPLY_SOCTHINK_COMMERCE_MIGRATIONS。脚本先启动现有加密账本备份服务并要求隔离恢复验证成功，再以事务执行 021/022 并验证表、列和 DB role 权限；不写入武汉 SKU。
 - 运行时安装不执行数据库迁移、不写入武汉 SKU、不启用卡密签发/兑换/撤权、不打开武汉销售或考试强制鉴权。上述所有开关初始值均为 0。
-- 只有确认 socthink-commerce.service 启动日志出现 SOCTHINK_COMMERCE_API_READY，且 127.0.0.1:37872/healthz 可用，才可进入后续管理员签发与买家兑换验收。
+- 只有确认 socthink-commerce.service 启动日志出现 SOCTHINK_COMMERCE_API_READY，且 127.0.0.1:37872/internal/commerce/healthz 可用，才可进入后续管理员签发与买家兑换验收。

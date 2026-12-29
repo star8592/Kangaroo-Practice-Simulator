@@ -14,11 +14,11 @@ check() {
   set -a
   . "$BILLING_ENV"
   set +a
-  state="$(psql "$SOCTHINK_BILLING_DATABASE_URL" -X -A -t -c "SELECT (to_regclass('public.commerce_activation_batches') IS NOT NULL)::text || '|' || (to_regclass('public.commerce_activation_codes') IS NOT NULL)::text")"
+  state="$(psql "$SOCTHINK_BILLING_DATABASE_URL" -X -A -t -c "SELECT (to_regclass('public.commerce_activation_batches') IS NOT NULL)::text || '|' || (to_regclass('public.commerce_activation_codes') IS NOT NULL)::text || '|' || (EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='commerce_activation_batches' AND column_name='external_order_id'))::text || '|' || (EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='commerce_activation_batches' AND column_name='payment_evidence'))::text")"
   unset SOCTHINK_BILLING_DATABASE_URL
   case "$state" in
-    "false|false") ;;
-    "true|true") echo "COMMERCE_MIGRATIONS_ALREADY_PRESENT"; return 2 ;;
+    "false|false|false|false"|"true|true|false|false"|"true|true|true|false"|"true|true|false|true") ;;
+    "true|true|true|true") echo "COMMERCE_MIGRATIONS_ALREADY_PRESENT"; return 2 ;;
     *) echo "PARTIAL_COMMERCE_SCHEMA_REQUIRES_OPERATOR_RECONCILIATION"; return 1 ;;
   esac
   echo "COMMERCE_MIGRATION_PREFLIGHT=PASS"
