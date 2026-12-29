@@ -41,6 +41,8 @@ assert "COMMERCE_MIGRATIONS_021_023=PASS" in migration
 assert "023_admin_test_activation_codes.sql" in migration
 assert "commerce_activation_test_codes" in migration
 assert "billing_test_item_entitlements" in migration
+assert 'runuser -u postgres -- psql -d "$BILLING_DB_NAME"' in migration
+assert "MIGRATION_EXECUTOR=postgres" in migration
 assert "COMMERCE_SCHEMA_021_023_NOT_READY" in installer
 assert "commerce_activation_test_codes" in installer and "billing_test_item_entitlements" in installer
 assert "RUST_CATALOG_HEALTH_FAILED_ROLLED_BACK" in publisher
