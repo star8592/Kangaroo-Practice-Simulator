@@ -1,24 +1,39 @@
 import Link from "next/link";
 import {DIGITAL_SALES_POLICY_VERSION,DIGITAL_SALES_POLICY_SHORT_ZH} from "@/lib/digital-sales-policy";
 
-export const metadata={title:"数字商品购买与售后规则 · SOCTHINK",alternates:{canonical:"/digital-purchase-policy"}};
+export const metadata={title:"售后与退款 · SOCTHINK",alternates:{canonical:"/digital-purchase-policy"}};
 
 export default function DigitalPurchasePolicyPage(){
-  return <div className="legal-page">
-    <h1>数字商品购买与售后规则</h1>
-    <p><strong>{DIGITAL_SALES_POLICY_SHORT_ZH}</strong></p>
-    <h2>一、商品类型和交付范围</h2>
-    <p>本站按商品分别披露单份试卷、可下载数字资料、在线考试／题解访问权限和订阅服务的实际内容、版本、价格、可使用期限及交付或开通条件。不同商品的交付状态不同，不能仅凭“虚拟商品”四字推断一切法定退费权利均消失。</p>
-    <h2>二、付款前显著告知与主动确认</h2>
-    <p>请核对适用年级、考试版本、资料目录、文件格式、购买账号、交付方式和使用期限。结算时按具体商品主动勾选本规则，确认框默认不勾选；未确认的请求不能创建微信支付订单。订单保留确认的规则版本与服务器时间。</p>
-    <h2>三、交付或开通后的原则：不支持无理由退款</h2>
-    <p>在适用法律允许的范围内，已交付可复制、可下载的数字资料，以及已按约开通并开始提供的试卷、在线考试等数字内容，不接受仅因买错、改变主意、已经阅读、已经做题或下载后不再需要而提出的无理由退款。网站不提供用户自助申请退款或自动退款处理功能。</p>
-    <h2>四、在线服务、预付服务与法定异常</h2>
-    <p>若服务尚未履行、商品未交付、文件无法使用且经合理修复仍不符合约定、内容与承诺严重不符，或者其他依法应承担退还价款、继续履行、修复等责任的情形，依法按实际订单、证据和商品类型核查处理。预付式或订阅服务应遵守有关预付款、合同解除和未消费余额的强制规定。本条款不免除法定义务。</p>
-    <h2>五、售后与订单证据</h2>
-    <p>购买信息与订单归属同一已验证的微信账号。请先在 <Link href="/account">我的订单与权益</Link> 查看支付和交付记录。如遇交付失败或其他法定异常，通过网站公布的经营者联系渠道或微信支付官方消费者投诉渠道提交具体订单与证据，由人工核查；本站不设置常规自助退款按钮。任何确需依法退还的资金须以官方交易最终状态为准，不能仅凭申请受理即擅自撤销已购权益。</p>
-    <p>此前同意的条款版本仍独立存档：<Link href="/digital-purchase-policy/v1">2026-10-31 V1 原文</Link>。</p>
-    <p>版本：{DIGITAL_SALES_POLICY_VERSION}</p>
-    <p><Link href="/membership">返回考试和资料购买页</Link></p>
+  return <div className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900">
+    <div className="mx-auto max-w-2xl">
+      <Link href="/activation" className="text-sm text-slate-500 hover:text-blue-700">← 返回卡密激活</Link>
+      <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <p className="text-xs font-semibold tracking-widest text-slate-500">SOCTHINK · 智量巧算</p>
+        <h1 className="mt-3 text-2xl font-bold">售后与退款</h1>
+        <p className="mt-3 text-sm leading-7 text-slate-600">激活和退款是两件独立的事。遇到订单、付款、卡密或权益问题，请按下面步骤处理。</p>
+        <div className="mt-7 space-y-5">
+          <div>
+            <h2 className="font-semibold">1. 查看订单</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">登录购买时使用的账号，核对商品、付款状态和交付记录。</p>
+            <Link href="/account" className="mt-2 inline-flex text-sm font-semibold text-blue-700 underline underline-offset-4">查看我的订单</Link>
+          </div>
+          <div className="border-t border-slate-100 pt-5">
+            <h2 className="font-semibold">2. 联系原购买渠道</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">通过下单的平台联系商家售后，并准备订单编号、付款凭证及具体问题。卡密请勿公开发送；如需核验，只向已确认的官方售后渠道提供。</p>
+          </div>
+          <div className="border-t border-slate-100 pt-5">
+            <h2 className="font-semibold">3. 退款核实与权益处理</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">未交付、无法正常使用、商品与约定严重不符及其他依法应处理的情形，将按订单和证据核查。只有支付平台确认退款完成后，才会同步处理对应卡密及已开通权益。</p>
+          </div>
+        </div>
+        <div className="mt-7 rounded-xl bg-slate-50 p-4">
+          <h2 className="font-semibold">数字商品购买规则</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-600">{DIGITAL_SALES_POLICY_SHORT_ZH}</p>
+          <p className="mt-2 text-sm text-slate-600">具体规则版本：{DIGITAL_SALES_POLICY_VERSION}。法定消费者权利不受本说明限制。</p>
+          <Link href="/digital-purchase-policy/v1" className="mt-2 inline-flex text-sm font-semibold text-blue-700 underline underline-offset-4">查看历史购买规则版本</Link>
+        </div>
+        <p className="mt-6 text-xs leading-5 text-slate-400">联系售后不代表退款已经批准或到账。任何售后规则均不限制依法享有的消费者权利。</p>
+      </section>
+    </div>
   </div>;
 }

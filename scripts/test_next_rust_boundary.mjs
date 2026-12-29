@@ -17,6 +17,7 @@ const KEAI_AUTH_GATEWAY='src/app/api/keai/[...path]/route.ts';
 const COMMERCE_PROXY_ROUTES=new Set([
  'src/app/api/activation/redeem/route.ts',
  'src/app/api/admin/commerce/issue-code/route.ts',
+ 'src/app/api/admin/commerce/lookup-activation/route.ts',
  'src/app/api/admin/commerce/revoke-code/route.ts',
 ]);
 function walk(dir){

@@ -76,7 +76,7 @@ async function run() {
   await db.query(fs.readFileSync("ops/db/010_career_interview_service_sessions.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/011_career_monthly_and_per_use.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/011_career_monthly_and_per_use.sql","utf8"));
-  await db.query("CREATE ROLE socthink_billing NOLOGIN");
+  await db.query("DO $$ BEGIN CREATE ROLE socthink_billing NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$");
   await db.query(fs.readFileSync("ops/db/015_platform_organization_seats.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/015_platform_organization_seats.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/021_commerce_activation_codes.sql","utf8"));
@@ -745,6 +745,31 @@ async function run() {
   assert.equal(firstIssue.status,201);
   const firstBody=await firstIssue.json() as {code:string;codeId:string;replayed:boolean};
   assert.match(firstBody.code,/^[a-f0-9]{32}$/);
+  // Administrator order lookup must use the Rust ledger and omit plaintext secrets.
+  const {POST:lookupActivation}=await import("../src/app/api/admin/commerce/lookup-activation/route");
+  const lookupRequest=(lookup:string)=>new NextRequest(
+    "http://localhost:3000/api/admin/commerce/lookup-activation",
+    {method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
+      "host":"localhost:3000","sec-fetch-site":"same-origin","cookie":SESSION_COOKIE+"="+adminToken},
+      body:JSON.stringify({lookup})});
+  const lookedUp=await lookupActivation(lookupRequest("fixture-order-001"));
+  assert.equal(lookedUp.status,200);
+  const lookupBody=await lookedUp.json() as {ok:boolean;items:Array<Record<string,unknown>>};
+  assert.equal(lookupBody.ok,true);
+  assert.equal(lookupBody.items.length,1);
+  assert.equal(lookupBody.items[0].codeId,firstBody.codeId);
+  assert.equal(lookupBody.items[0].externalOrderId,"fixture-order-001");
+  assert.equal(lookupBody.items[0].state,"issued");
+  assert.equal("code" in lookupBody.items[0],false,"lookup must never expose plaintext activation codes");
+  assert.equal("parentId" in lookupBody.items[0],false,"lookup must not expose buyer account identifiers");
+  const lookupAudit=await db.query<{actor_id:string;resource_key:string}>(
+    "SELECT actor_id,resource_key FROM billing_access_audit WHERE capability='commerce.activation.lookup' ORDER BY id DESC LIMIT 1");
+  assert.equal(lookupAudit.rows[0].actor_id,admin.id);
+  assert.match(lookupAudit.rows[0].resource_key,/^sha256:/);
+  assert.equal(lookupAudit.rows[0].resource_key.includes("fixture-order-001"),false);
+  const missingLookup=await lookupActivation(lookupRequest("missing-order-999"));
+  assert.equal(missingLookup.status,200);
+  assert.equal(((await missingLookup.json()) as {items:unknown[]}).items.length,0);
   assert.equal(firstBody.replayed,false);
   const secondIssue=await issueActivationCode(issueRequest(issuePayload));
   assert.equal(secondIssue.status,200);
@@ -786,7 +811,7 @@ async function run() {
     {method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
       "host":"localhost:3000","sec-fetch-site":"same-origin","cookie":SESSION_COOKIE+"="+adminToken},
       body:JSON.stringify(payload)});
-  const revoked=await revokeActivation(revokeRequest({codeId:firstBody.codeId,
+  const revoked=await revokeActivation(revokeRequest({codeId:firstBody.codeId,externalOrderId:"fixture-order-001",
     refundVerified:true,refundEvidence:"fixture-provider-refund-001"}));
   assert.equal(revoked.status,200);
   const rightsAfterRefund=await db.query<{state:string;revoked:boolean}>(
@@ -794,8 +819,10 @@ async function run() {
     [redeemedBody.orderId]);
   assert.equal(rightsAfterRefund.rows[0].state,"refunded");
   assert.equal(rightsAfterRefund.rows[0].revoked,true);
-  assert.equal((await revokeActivation(revokeRequest({codeId:firstBody.codeId,
+  assert.equal((await revokeActivation(revokeRequest({codeId:firstBody.codeId,externalOrderId:"fixture-order-001",
     refundVerified:true,refundEvidence:"fixture-provider-refund-001"}))).status,200);
+  assert.equal((await revokeActivation(revokeRequest({codeId:firstBody.codeId,externalOrderId:"wrong-order-id",
+    refundVerified:true,refundEvidence:"fixture-provider-refund-001"}))).status,409);
   assert.equal((await issueActivationCode(issueRequest(issuePayload))).status,409);
   await db.query("DELETE FROM billing_item_entitlements WHERE source_order_id=$1",[redeemedBody.orderId]);
   await db.query("DELETE FROM commerce_activation_codes WHERE id=$1",[firstBody.codeId]);

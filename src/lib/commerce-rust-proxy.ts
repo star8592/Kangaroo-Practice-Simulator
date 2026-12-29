@@ -3,7 +3,7 @@ import {createHmac} from "node:crypto";
 type ProxyResult={status:number;body:Record<string,unknown>};
 
 export async function proxyCommerceRust(path:string,payload:Record<string,unknown>):Promise<ProxyResult>{
-  if(!["/internal/commerce/issue-code","/internal/commerce/redeem","/internal/commerce/revoke-code"].includes(path))
+  if(!["/internal/commerce/issue-code","/internal/commerce/redeem","/internal/commerce/revoke-code","/internal/commerce/lookup-activation"].includes(path))
     return {status:400,body:{error:"INVALID_INTERNAL_PATH"}};
   const rawKey=process.env.SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY?.trim()||"";
   if(!/^[a-f0-9]{64}$/i.test(rawKey))return {status:503,body:{error:"COMMERCE_INTERNAL_AUTH_UNAVAILABLE"}};

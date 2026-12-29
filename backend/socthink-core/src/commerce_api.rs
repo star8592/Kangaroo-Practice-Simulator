@@ -111,8 +111,21 @@ struct RedeemResponse {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct LookupRequest {
+    lookup: String,
+    actor_id: String,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LookupResponse {
+    ok: bool,
+    items: Vec<serde_json::Value>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RevokeRequest {
     code_id: String,
+    external_order_id: String,
     actor_id: String,
     reason: String,
 }
@@ -129,6 +142,7 @@ fn error_response(error: CommerceError) -> (StatusCode, Json<serde_json::Value>)
         CommerceError::InvalidBatch => (StatusCode::BAD_REQUEST, "INVALID_REQUEST"),
         CommerceError::InvalidCode => (StatusCode::NOT_FOUND, "INVALID_CODE"),
         CommerceError::AlreadyUsed => (StatusCode::CONFLICT, "CODE_ALREADY_USED"),
+        CommerceError::RefundOrderMismatch => (StatusCode::CONFLICT, "REFUND_ORDER_MISMATCH"),
         CommerceError::CorruptCode => (
             StatusCode::SERVICE_UNAVAILABLE,
             "COMMERCE_CRYPTO_UNAVAILABLE",
@@ -281,6 +295,42 @@ async fn redeem_code(
     }
 }
 
+async fn lookup_activation_codes(
+    State(state): State<CommerceApiState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> impl IntoResponse {
+    const PATH: &str = "/internal/commerce/lookup-activation";
+    if !signed_request(&headers, PATH, &body, &state.hmac_key) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({"error":"INTERNAL_AUTH_REQUIRED"})),
+        )
+            .into_response();
+    }
+    let input: LookupRequest = match serde_json::from_slice(&body) {
+        Ok(value) => value,
+        Err(_) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({"error":"INVALID_REQUEST"})),
+            )
+                .into_response();
+        }
+    };
+    match state
+        .store
+        .lookup_activation_codes(&input.lookup, &input.actor_id)
+        .await
+    {
+        Ok(items) => (StatusCode::OK, Json(LookupResponse { ok: true, items })).into_response(),
+        Err(error) => {
+            let (status, body) = error_response(error);
+            (status, body).into_response()
+        }
+    }
+}
+
 async fn revoke_code(
     State(state): State<CommerceApiState>,
     headers: HeaderMap,
@@ -306,17 +356,15 @@ async fn revoke_code(
     };
     match state
         .store
-        .revoke(&input.code_id, &input.actor_id, &input.reason)
+        .revoke(
+            &input.code_id,
+            &input.external_order_id,
+            &input.actor_id,
+            &input.reason,
+        )
         .await
     {
-        Ok(()) => (
-            StatusCode::OK,
-            Json(OkResponse {
-                ok: true,
-                revoked: true,
-            }),
-        )
-            .into_response(),
+        Ok(revoked) => (StatusCode::OK, Json(OkResponse { ok: true, revoked })).into_response(),
         Err(error) => {
             let (status, body) = error_response(error);
             (status, body).into_response()
@@ -449,6 +497,10 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
         .route("/internal/commerce/issue-code", post(issue_code))
         .route("/internal/commerce/redeem", post(redeem_code))
         .route("/internal/commerce/revoke-code", post(revoke_code))
+        .route(
+            "/internal/commerce/lookup-activation",
+            post(lookup_activation_codes),
+        )
         .with_state(state))
 }
 

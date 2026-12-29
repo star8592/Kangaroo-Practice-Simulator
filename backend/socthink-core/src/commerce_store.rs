@@ -20,6 +20,7 @@ pub enum CommerceError {
     InvalidBatch,
     InvalidCode,
     AlreadyUsed,
+    RefundOrderMismatch,
     CorruptCode,
 }
 impl From<sqlx::Error> for CommerceError {
@@ -469,19 +470,77 @@ impl CommerceStore {
         Ok((order_id, false))
     }
 
+    /// Exact-match lookup for the authenticated commerce administrator.
+    /// Results omit plaintext codes and buyer identifiers; the access audit is
+    /// committed in the same transaction as the lookup.
+    pub async fn lookup_activation_codes(
+        &self,
+        lookup: &str,
+        actor_id: &str,
+    ) -> Result<Vec<serde_json::Value>, CommerceError> {
+        let lookup = lookup.trim();
+        if lookup.is_empty() || lookup.len() > 200 || actor_id.trim().is_empty() {
+            return Err(CommerceError::InvalidCode);
+        }
+        let mut tx = self.pool.begin().await?;
+        let rows = sqlx::query(
+            "SELECT c.id,c.product_id,c.channel,c.external_order_id,c.state,c.price_minor,c.currency,c.title_snapshot,c.created_at::text AS created_at,c.redeemed_at::text AS redeemed_at,c.revoked_at::text AS revoked_at,c.source_order_id,bo.state AS source_order_state FROM commerce_activation_codes c LEFT JOIN billing_orders bo ON bo.id=c.source_order_id WHERE c.id=$1 OR c.external_order_id=$1 ORDER BY c.created_at DESC LIMIT 20",
+        )
+        .bind(lookup)
+        .fetch_all(&mut *tx)
+        .await?;
+        let items: Result<Vec<serde_json::Value>, CommerceError> = rows
+            .into_iter()
+            .map(|row| {
+                Ok(serde_json::json!({
+                    "codeId": row.try_get::<String, _>("id")?,
+                    "productId": row.try_get::<String, _>("product_id")?,
+                    "channel": row.try_get::<String, _>("channel")?,
+                    "externalOrderId": row.try_get::<Option<String>, _>("external_order_id")?,
+                    "state": row.try_get::<String, _>("state")?,
+                    "priceMinor": row.try_get::<i64, _>("price_minor")?,
+                    "currency": row.try_get::<String, _>("currency")?,
+                    "title": row.try_get::<String, _>("title_snapshot")?,
+                    "createdAt": row.try_get::<String, _>("created_at")?,
+                    "redeemedAt": row.try_get::<Option<String>, _>("redeemed_at")?,
+                    "revokedAt": row.try_get::<Option<String>, _>("revoked_at")?,
+                    "sourceOrderId": row.try_get::<Option<String>, _>("source_order_id")?,
+                    "sourceOrderState": row.try_get::<Option<String>, _>("source_order_state")?
+                }))
+            })
+            .collect();
+        let items = items?;
+        let lookup_digest = hex::encode(Sha256::digest(lookup.as_bytes()));
+        let decision = format!("exact_match_lookup;result_count={}", items.len());
+        sqlx::query("INSERT INTO billing_access_audit(actor_id,capability,resource_key,decision,policy_version) VALUES($1,'commerce.activation.lookup',$2,$3,'commerce-v1')")
+            .bind(actor_id)
+            .bind(format!("sha256:{lookup_digest}"))
+            .bind(decision)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(items)
+    }
+
     /// Operator-confirmed revocation. External refund evidence must be verified before calling.
     pub async fn revoke(
         &self,
         code_id: &str,
+        expected_external_order_id: &str,
         actor_id: &str,
         reason: &str,
-    ) -> Result<(), CommerceError> {
-        if actor_id.trim().is_empty() || reason.trim().is_empty() {
+    ) -> Result<bool, CommerceError> {
+        if actor_id.trim().is_empty()
+            || reason.trim().is_empty()
+            || expected_external_order_id.trim().is_empty()
+            || expected_external_order_id.len() > 200
+            || reason.len() > 500
+        {
             return Err(CommerceError::InvalidCode);
         }
         let mut tx = self.pool.begin().await?;
         let row = sqlx::query(
-            "SELECT state,source_order_id FROM commerce_activation_codes WHERE id=$1 FOR UPDATE",
+            "SELECT state,source_order_id,external_order_id FROM commerce_activation_codes WHERE id=$1 FOR UPDATE",
         )
         .bind(code_id)
         .fetch_optional(&mut *tx)
@@ -489,9 +548,13 @@ impl CommerceStore {
         .ok_or(CommerceError::InvalidCode)?;
         let state: String = row.try_get("state")?;
         let order: Option<String> = row.try_get("source_order_id")?;
+        let external_order_id: Option<String> = row.try_get("external_order_id")?;
+        if external_order_id.as_deref() != Some(expected_external_order_id) {
+            return Err(CommerceError::RefundOrderMismatch);
+        }
         if state == "revoked" {
             tx.commit().await?;
-            return Ok(());
+            return Ok(false);
         }
         if let Some(order_id) = order {
             sqlx::query("UPDATE billing_orders SET state='refunded',refunded_at=now() WHERE id=$1 AND state='paid'")
@@ -501,10 +564,12 @@ impl CommerceStore {
         }
         sqlx::query("UPDATE commerce_activation_codes SET state='revoked',revoked_at=now() WHERE id=$1 AND state IN ('issued','redeemed')")
             .bind(code_id).execute(&mut *tx).await?;
+        let audit_decision =
+            format!("external_order={expected_external_order_id};refund_evidence={reason}");
         sqlx::query("INSERT INTO billing_access_audit(actor_id,capability,resource_key,decision,policy_version) VALUES($1,'commerce.activation.revoke',$2,$3,'commerce-v1')")
-            .bind(actor_id).bind(code_id).bind(reason).execute(&mut *tx).await?;
+            .bind(actor_id).bind(code_id).bind(audit_decision).execute(&mut *tx).await?;
         tx.commit().await?;
-        Ok(())
+        Ok(true)
     }
 }
 
@@ -599,6 +664,27 @@ mod tests {
             .await
             .unwrap();
         assert!(!replayed);
+        let lookup = store
+            .lookup_activation_codes("xhs-test-order-001", "operator-test")
+            .await
+            .unwrap();
+        assert_eq!(lookup.len(), 1);
+        assert_eq!(lookup[0]["codeId"], external_code_id);
+        assert_eq!(lookup[0]["state"], "issued");
+        assert!(
+            lookup[0].get("code").is_none(),
+            "lookup must never expose plaintext activation codes"
+        );
+        assert!(
+            lookup[0].get("parentId").is_none(),
+            "lookup must not expose buyer account identifiers"
+        );
+        let lookup_audit: (String, String) = sqlx::query_as(
+            "SELECT capability,resource_key FROM billing_access_audit WHERE actor_id='operator-test' AND capability='commerce.activation.lookup' ORDER BY id DESC LIMIT 1"
+        ).fetch_one(&store.pool).await.unwrap();
+        assert_eq!(lookup_audit.0, "commerce.activation.lookup");
+        assert!(lookup_audit.1.starts_with("sha256:"));
+        assert!(!lookup_audit.1.contains("xhs-test-order-001"));
         let (same_id, same_code, replayed) = store
             .issue_for_external_order(
                 &vault,
@@ -697,8 +783,26 @@ mod tests {
         .fetch_one(&store.pool)
         .await
         .unwrap();
+        sqlx::query("UPDATE commerce_activation_codes SET external_order_id='commerce-store-test-order' WHERE id=$1")
+            .bind(&code_id).execute(&store.pool).await.unwrap();
+        assert!(matches!(
+            store
+                .revoke(
+                    &code_id,
+                    "wrong-external-order",
+                    "operator-test",
+                    "verified test refund"
+                )
+                .await,
+            Err(CommerceError::RefundOrderMismatch)
+        ));
         store
-            .revoke(&code_id, "operator-test", "verified test refund")
+            .revoke(
+                &code_id,
+                "commerce-store-test-order",
+                "operator-test",
+                "verified test refund",
+            )
             .await
             .unwrap();
         let revoked: bool = sqlx::query_scalar(

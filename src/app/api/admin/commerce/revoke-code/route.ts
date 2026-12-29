@@ -21,11 +21,13 @@ export async function POST(req:NextRequest){
   if(!body||typeof body!=="object")return reply({error:"INVALID_REQUEST"},400);
   const b=body as Record<string,unknown>;
   const codeId=typeof b.codeId==="string"?b.codeId.trim():"";
+  const externalOrderId=typeof b.externalOrderId==="string"?b.externalOrderId.trim():"";
   const refundEvidence=typeof b.refundEvidence==="string"?b.refundEvidence.trim():"";
-  if(!/^ac_[a-f0-9]{32}$/.test(codeId)||!refundEvidence||refundEvidence.length>500||
+  if(!/^ac_[a-f0-9]{32}$/.test(codeId)||!externalOrderId||externalOrderId.length>200||
+    !refundEvidence||refundEvidence.length>500||
     b.refundVerified!==true)return reply({error:"REFUND_ATTESTATION_REQUIRED"},400);
   const result=await proxyCommerceRust("/internal/commerce/revoke-code",{
-    codeId,actorId:principal.actorId,reason:refundEvidence
+    codeId,externalOrderId,actorId:principal.actorId,reason:refundEvidence
   });
   return reply(result.body,result.status);
 }
