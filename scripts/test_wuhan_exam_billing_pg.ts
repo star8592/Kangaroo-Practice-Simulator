@@ -66,6 +66,26 @@ async function run(){
   assert.equal((await settleVerifiedOrder(verified)).created,true);
   assert.equal((await settleVerifiedOrder(verified)).created,false);
   assert.equal(await owned(owner.id),true);
+  // 201 earlier-sorting paid items push Wuhan outside the 200-row display
+  // window. The targeted authorization lookup must still honor the grant.
+  await db.query(
+    "WITH products AS ("+
+    " INSERT INTO billing_products(id,tier,period,amount_minor,currency,enabled,product_kind,content_kind,content_id,rights_approved,delivery_verified,access_restricted,title_zh)"+
+    " SELECT 'wuhan-cap-sku-'||g::text,NULL,NULL,0,'CNY',false,'item','exam','a-wuhan-cap-'||lpad(g::text,3,'0'),false,false,false,'容量回归测试商品'"+
+    " FROM generate_series(1,201) AS g RETURNING id,content_id"+
+    "), orders AS ("+
+    " INSERT INTO billing_orders(id,payer_parent_id,product_id,price_minor,currency,provider,state,product_kind,content_kind,content_id,title_snapshot,paid_at)"+
+    " SELECT 'wuhan-cap-order-'||row_number() OVER (ORDER BY p.id)::text,$1,p.id,0,'CNY','test','paid','item','exam',p.content_id,'容量回归测试商品',now()"+
+    " FROM products p RETURNING id,payer_parent_id,content_id"+
+    ") INSERT INTO billing_item_entitlements(id,payer_parent_id,source_order_id,content_kind,content_id,granted_at)"+
+    " SELECT 'wuhan-cap-entitlement-'||row_number() OVER (ORDER BY o.id)::text,o.payer_parent_id,o.id,'exam',o.content_id,now() FROM orders o",
+    [owner.id],
+  );
+  const cappedSummary=await billingMe(request(owner.id));
+  assert.equal(cappedSummary.status,200);
+  const cappedBody=await cappedSummary.json();
+  assert.equal(cappedBody.entitlements.platform.items.length,200);
+  assert.equal(cappedBody.entitlements.platform.wuhanExam.owned,true);
   assert.equal((await guard(owner.id)).status,204);
   assert.equal((await guard(stranger.id)).status,403);
   assert.equal(await owned(stranger.id),false);
@@ -78,7 +98,10 @@ async function run(){
   assert.equal(await owned(owner.id),false);
   process.env.SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED="1";
   assert.equal((await guard(owner.id)).status,403);
-  const grants=await db.query("SELECT count(*)::int AS n FROM billing_item_entitlements");
+  const grants=await db.query(
+    "SELECT count(*)::int AS n FROM billing_item_entitlements WHERE content_kind='exam' AND content_id=$1",
+    ["english-speaking:wuhan-2027"],
+  );
   assert.equal(grants.rows[0].n,1);
   console.log("Wuhan isolated PostgreSQL buyout: disabled draft, no unpaid/underpaid grant, purchase, replay, identity isolation, duplicate order rejection, sale pause, refund revoke passed.");
  }finally{await closeBillingPoolForTests();fs.rmSync(tmp,{recursive:true,force:true});}

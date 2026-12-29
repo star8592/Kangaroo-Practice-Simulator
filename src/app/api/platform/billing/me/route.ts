@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
-import {billingConfigured,billingPool,verifiedGrantsForParent} from "@/lib/billing-ledger";
+import {billingConfigured,billingPool,hasVerifiedItemEntitlement,verifiedGrantsForParent} from "@/lib/billing-ledger";
 import {effectivePlan} from "@/lib/access-policy";
 import {WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_CONTENT_ID,wuhanExamDeliveryEnforced} from "@/lib/wuhan-exam-commerce";
 
@@ -39,7 +39,7 @@ export async function GET(req:NextRequest){
   if(!billingConfigured())
     return wuhanEntryGuard?new NextResponse(null,{status:503,headers}):json({code:"PLATFORM_BILLING_UNAVAILABLE"},503);
   try{
-    const [plans,items]=await Promise.all([
+    const [plans,items,wuhanOwned]=await Promise.all([
       verifiedGrantsForParent(user.id),
       billingPool().query<{content_kind:"exam"|"resource"|"report";content_id:string}>(
         "SELECT DISTINCT e.content_kind,e.content_id" +
@@ -48,8 +48,10 @@ export async function GET(req:NextRequest){
         " WHERE e.payer_parent_id=$1 AND o.payer_parent_id=$1" +
         " AND o.state='paid' AND e.revoked_at IS NULL" +
         " ORDER BY e.content_kind,e.content_id LIMIT 200",[user.id]),
+      // The display list is deliberately capped. Never use it as an
+      // authorization source: a paid Wuhan grant may fall outside the page.
+      hasVerifiedItemEntitlement(user.id,"exam",WUHAN_EXAM_CONTENT_ID),
     ]);
-    const wuhanOwned=items.rows.some(r=>r.content_kind==="exam"&&r.content_id===WUHAN_EXAM_CONTENT_ID);
     if(wuhanEntryGuard)return new NextResponse(null,{status:wuhanOwned?204:403,headers});
     return json({
       model:"one-wechat-identity-one-payment-ledger",
