@@ -4,7 +4,7 @@ import {DIGITAL_SALES_POLICY_VERSION,DIGITAL_SALES_POLICY_SHORT_ZH} from "@/lib/
 export const metadata={title:"售后与退款 · SOCTHINK",alternates:{canonical:"/digital-purchase-policy"}};
 
 export default function DigitalPurchasePolicyPage(){
-  return <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900">
+  return <div className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900">
     <div className="mx-auto max-w-2xl">
       <Link href="/activation" className="text-sm text-slate-500 hover:text-blue-700">← 返回卡密激活</Link>
       <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
@@ -35,5 +35,5 @@ export default function DigitalPurchasePolicyPage(){
         <p className="mt-6 text-xs leading-5 text-slate-400">联系售后不代表退款已经批准或到账。任何售后规则均不限制依法享有的消费者权利。</p>
       </section>
     </div>
-  </main>;
+  </div>;
 }
