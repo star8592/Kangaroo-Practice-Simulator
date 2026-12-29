@@ -35,15 +35,19 @@ check
 # it into an isolated database and validates all current tables before success.
 systemctl start socthink-billing-backup.service
 [[ "$(systemctl show socthink-billing-backup.service -p Result --value)" == "success" ]] || { echo "FRESH_BACKUP_FAILED"; exit 1; }
-journalctl -u socthink-billing-backup.service --since "-10 minutes" --no-pager | grep -q 'BILLING_BACKUP=PASS ISOLATED_RESTORE=PASS' || { echo "BACKUP_RESTORE_EVIDENCE_MISSING"; exit 1; }
+journalctl -u socthink-billing-backup.service --since "-10 minutes" --no-pager | awk '/BILLING_BACKUP=PASS ISOLATED_RESTORE=PASS/{found=1} END{exit !found}' || { echo "BACKUP_RESTORE_EVIDENCE_MISSING"; exit 1; }
 
 set -a
 . "$BILLING_ENV"
 set +a
-psql "$SOCTHINK_BILLING_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$ROOT/ops/db/021_commerce_activation_codes.sql" >/dev/null
-psql "$SOCTHINK_BILLING_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$ROOT/ops/db/022_activation_order_evidence.sql" >/dev/null
-verified="$(psql "$SOCTHINK_BILLING_DATABASE_URL" -X -A -t -c "SELECT (to_regclass('public.commerce_activation_batches') IS NOT NULL AND to_regclass('public.commerce_activation_codes') IS NOT NULL AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='commerce_activation_batches' AND column_name='external_order_id') AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='commerce_activation_batches' AND column_name='payment_evidence') AND has_table_privilege('socthink_billing','public.commerce_activation_codes','SELECT') AND has_table_privilege('socthink_billing','public.commerce_activation_codes','INSERT'))::text")"
-unset SOCTHINK_BILLING_DATABASE_URL
+DB_NAME="$(python3 -c 'import os; from urllib.parse import urlparse; print(urlparse(os.environ["SOCTHINK_BILLING_DATABASE_URL"]).path.lstrip("/"))')"
+[[ "$DB_NAME" == "socthink_billing_prod" ]] || { echo "UNEXPECTED_BILLING_DATABASE"; exit 1; }
+# The runtime role is deliberately not a schema owner. Apply DDL through the
+# local postgres peer account, then verify the app role's explicit grants.
+runuser -u postgres -- psql -d "$DB_NAME" -X -v ON_ERROR_STOP=1 -f "$ROOT/ops/db/021_commerce_activation_codes.sql" >/dev/null
+runuser -u postgres -- psql -d "$DB_NAME" -X -v ON_ERROR_STOP=1 -f "$ROOT/ops/db/022_activation_order_evidence.sql" >/dev/null
+verified="$(runuser -u postgres -- psql -d "$DB_NAME" -X -A -t -c "SELECT (to_regclass('public.commerce_activation_batches') IS NOT NULL AND to_regclass('public.commerce_activation_codes') IS NOT NULL AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='commerce_activation_batches' AND column_name='external_order_id') AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='commerce_activation_batches' AND column_name='payment_evidence') AND has_table_privilege('socthink_billing','public.commerce_activation_codes','SELECT') AND has_table_privilege('socthink_billing','public.commerce_activation_codes','INSERT'))::text")"
+unset SOCTHINK_BILLING_DATABASE_URL DB_NAME
 [[ "$verified" == "true" ]] || { echo "COMMERCE_MIGRATION_POSTCHECK_FAILED"; exit 1; }
 echo "COMMERCE_MIGRATIONS_021_022=PASS"
 echo "FRESH_ENCRYPTED_BACKUP_AND_ISOLATED_RESTORE=PASS"

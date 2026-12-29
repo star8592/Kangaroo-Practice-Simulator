@@ -2,7 +2,7 @@
 # Install an isolated loopback Rust Commerce process and disabled-by-default
 # Next.js proxy configuration. Does not migrate DB, seed products, or enable sales.
 set -Eeuo pipefail
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT="${SOCTHINK_RELEASE_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 BILLING_ENV=/etc/socthink-math-billing.env
 RUST_ENV=/etc/socthink-commerce-rust.env
 NEXT_ENV=/etc/socthink-math-commerce.env
@@ -81,6 +81,7 @@ hmac="$(openssl rand -hex 32)"
   printf 'SOCTHINK_ACTIVATION_ISSUANCE_ENABLED=0\n'
   printf 'SOCTHINK_ACTIVATION_REDEMPTION_ENABLED=0\n'
   printf 'SOCTHINK_ACTIVATION_REVOCATION_ENABLED=0\n'
+  printf 'SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED=0\n'
 } > "$tmp_next"
 unset hmac
 chmod 0600 "$tmp_rust" "$tmp_next"
@@ -104,7 +105,15 @@ done
 curl -fsS --max-time 5 http://127.0.0.1:37872/internal/commerce/healthz >/dev/null
 journalctl -u socthink-commerce.service -n 40 --no-pager | grep -q 'SOCTHINK_COMMERCE_API_READY'
 systemctl restart socthink-math.service
-curl -fsS --max-time 8 http://127.0.0.1:3000/api/release >/dev/null
+NEXT_READY=0
+for attempt in $(seq 1 30); do
+  if systemctl is-active --quiet socthink-math.service && curl -fsS --max-time 3 http://127.0.0.1:3000/api/release >/dev/null 2>&1; then
+    NEXT_READY=1
+    break
+  fi
+  sleep 1
+done
+[[ "$NEXT_READY" == "1" ]] || { echo "NEXT_HEALTH_FAILED"; false; }
 echo "COMMERCE_RUNTIME_INSTALLED=YES"
 echo "COMMERCE_BIND=127.0.0.1:37872"
 echo "ACTIVATION_ISSUANCE=OFF REDEMPTION=OFF REVOCATION=OFF"
