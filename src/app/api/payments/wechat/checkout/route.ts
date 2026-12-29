@@ -1,3 +1,4 @@
+import {isWuhanExamReserved,wuhanProductSaleReady} from "@/lib/wuhan-exam-commerce";
 import {NextRequest,NextResponse} from "next/server";
 import QRCode from "qrcode";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
@@ -72,8 +73,11 @@ export async function POST(req:NextRequest) {
     const p=product.rows[0];
     if (!p || p.currency!=="CNY" || !Number.isSafeInteger(Number(p.amount_minor)) ||
       Number(p.amount_minor)<=0) return reply({error:"商品尚未开放购买"},409);
+    const wuhanReserved=isWuhanExamReserved(productId,p.content_id);
+    if(wuhanReserved&&!wuhanProductSaleReady(productId,p))
+      return reply({error:"武汉听说考试尚未开放购买"},409);
     if(p.product_kind==="item"){
-      if(process.env.SOCTHINK_ITEM_ACCESS_ENFORCED!=="1" ||
+      if((!wuhanReserved && process.env.SOCTHINK_ITEM_ACCESS_ENFORCED!=="1") ||
          !p.rights_approved || !p.delivery_verified || !p.access_restricted ||
          !p.content_id || !p.title_zh ||
          (p.content_kind!=="exam" && p.content_kind!=="resource" && p.content_kind!=="report"))
@@ -85,7 +89,7 @@ export async function POST(req:NextRequest) {
         if(!getInstrument(p.content_id))
           return reply({error:"该报告尚未完成交付配置"},409);
       }
-      if(p.content_kind==="exam"){
+      if(p.content_kind==="exam"&&!wuhanReserved){
         try{
           if(!isExamBundleTrainingReady(loadTrainingExamBundle(p.content_id)))
             return reply({error:"试卷尚未完成交付验收"},409);

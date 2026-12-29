@@ -1,6 +1,6 @@
 # SOC THINK 全站逐页路由归属审计（代码扫描台账）
 
-审计基线：2026-12-17；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**112 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 113 个），非实际商品、试卷或动态 URL 实例数**。
+审计基线：2026-12-29；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**113 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 114 个），非实际商品、试卷或动态 URL 实例数**。
 
 > **地位**：本表是 [《全站信息架构总纲》](SOCTHINK_SITE_ARCHITECTURE_MASTER.md) 的逐页实施台账，不是另一套页面注册表、CMS、路由或授权来源。内容归属仍以 `src/lib/site-architecture.ts` 和现有业务权威目录为准。
 
@@ -34,15 +34,15 @@
 | `/english/reading` | 英语学习 | `/english` | 公开内容 | EnglishLeap 独立阅读项目；公网尚未验收，不冒用其他阅读站点 |
 | `/english/aelos` | 英语学习 | `/english` | 公开内容 | AelOS 独立综合英语项目；已有公网界面，账户授权待接通 |
 | `/account` | 账户与权益 | `/` | 私有流程 | 页脚、会话导航 → 我的订单 |
+| `/activation` | 账户与权益 | `/account` | 私有卡密激活 noindex | 微信登录后输入购买卡密；服务端核验并记入统一权益账本 |
 | `/account/profile` | 账户与权益 | `/account` | 私有实名显示受控 noindex | 微信资料昵称未返回时必填平台显示名；同一账号不重新注册 |
-| `/activation` | 账户与权益 | `/account` | 家长登录后受控 noindex | 已购买卡密的家长从交付消息进入，兑换后绑定当前账号权益 |
 | `/workspace` | 账户与权益 | `/account` | 私有流程 | 已授权账号进入动态工作台；无授权不展示管理模块 |
 | `/my/learning` | 账户与权益 | `/account` | 受控学习记录 | 主站统一登录后进入个人跨学科入口；专项历史成绩仍由原评分服务提供 |
 | `/admin` | 管理后台 | `/` | 管理员 | 管理员登录后的工作台（仅授权后可达） |
 | `/admin/activate` | 管理后台 | `/admin/login` | 邀请流程 | 仅一次性管理员邀请，不公开导航 |
 | `/admin/competition-source-watch` | 管理后台 | `/admin` | 管理员 | AdminOperationsNav → 赛事来源审核 |
 | `/admin/classroom` | 管理后台 | `/admin` | 管理员 | AdminOperationsNav → 英语课堂与教师；网站所有者授权后审批老师 |
-| `/admin/commerce/activation` | 管理后台 | `/admin` | 管理员 | 经营驾驶舱 → 卡密履约工作台；人工核验付款后签发、退款后撤权 |
+| `/admin/commerce/activation` | 管理后台 | `/admin` | 管理员 | 统一卡密发行、批量导出、外部订单签发与退款撤权；管理员操作留痕 |
 | `/admin/platform-authorizations` | 管理后台 | `/admin` | 管理员 | 仅网站 Owner 可查询微信用户及授予、撤销模块管理权限 |
 | `/admin/families` | 管理后台 | `/admin` | 管理员 | 管理后台内的专用页面 |
 | `/admin/feedback` | 管理后台 | `/admin` | 管理员 | 管理后台内的专用页面 |
@@ -74,6 +74,7 @@
 | `/assessments/english-speaking` | 全部考试 | `/assessments` | 公开内容 | 统一考试目录语言类 → 全国英语听说目录 → 城市年份专版、综合模拟与发音复练 |
 | `/assessments/english-speaking/[city]` | 全部考试 | `/assessments/english-speaking` | 公开跳转 | 城市简称 → 当前已核版本专页 |
 | `/assessments/english-speaking/[city]/[year]` | 全部考试 | `/assessments/english-speaking/[city]` | 公开动态内容 | 五个已登记城市年份版本 → 独立考纲、原创模拟及精确专项入口 |
+| `/assessments/english-speaking/wuhan-buyout` | 全部考试 | `/assessments/english-speaking` | 受控购买 noindex | 武汉听说软件一次性买断；统一微信账本核验身份与已购权益，不进入 Sitemap |
 | `/learn` | 技能实训 | `/` | 一级业务 | 职业学习主入口；真实实训链接复用原技能模块 |
 | `/practice` | 求职训练 | `/` | 一级业务 | 岗位模拟笔试/面试主入口；实际执行复用现有权威代码 |
 | `/career` | 职业岗位 | `/` | 一级业务 | 全站公共导航唯一注册表 |

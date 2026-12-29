@@ -32,7 +32,7 @@ for(const [file,source] of [
 
 const proxy=readFileSync("src/lib/commerce-rust-proxy.ts","utf8");
 for(const term of ['createHmac("sha256"','x-socthink-timestamp','x-socthink-signature',
-  '127.0.0.1','AbortSignal.timeout','/internal/commerce/'])
+  '127.0.0.1:37872','AbortSignal.timeout','/internal/commerce/'])
   assert.ok(proxy.includes(term),`Rust proxy missing security invariant: ${term}`);
 console.log("XHS_COMMERCE_GATEWAYS=PASS signed-session admin-gate same-origin HMAC-loopback Rust-proxy no-Node-DB");
 

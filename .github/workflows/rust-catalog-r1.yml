@@ -90,11 +90,13 @@ jobs:
           # Ubuntu 24.04 provides the same glibc ABI ceiling as production.
           # Build only in the existing Rust-specific CI job, never on the
           # low-memory production server.
-          cargo build --locked --release --bin socthink-catalog-api --manifest-path backend/socthink-core/Cargo.toml
+          cargo build --locked --release --bin socthink-catalog-api --bin socthink-commerce-api --manifest-path backend/socthink-core/Cargo.toml
           python3 scripts/check_rust_binary_abi.py backend/socthink-core/target/release/socthink-catalog-api
+          python3 scripts/check_rust_binary_abi.py backend/socthink-core/target/release/socthink-commerce-api
           mkdir -p dist
           cp backend/socthink-core/target/release/socthink-catalog-api dist/
-          (cd dist && sha256sum socthink-catalog-api > sha256sum.txt)
+          cp backend/socthink-core/target/release/socthink-commerce-api dist/
+          (cd dist && sha256sum socthink-catalog-api socthink-commerce-api > sha256sum.txt)
           printf '%s\n' "$GITHUB_SHA" > dist/source_sha.txt
           printf 'RUST_PORTABLE_CANDIDATE=PASS source=%s\n' "$GITHUB_SHA"
       - name: Archive verified candidate binary for isolated runtime acceptance

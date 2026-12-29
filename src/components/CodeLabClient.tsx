@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState,useSyncExternalStore} from "react";
+import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from "react";
 import type {KeyboardEvent} from "react";
 import {CODE_LAB_SESSION_KEY,indentCodeSource,parseCodeLabSnapshot} from "@/lib/code-lab-session";
 import {CODE_CHALLENGES,CODE_LAB_VERSION} from "@/lib/code-lab";
@@ -41,8 +41,18 @@ export default function CodeLabClient({trackId}:{trackId?:EngineeringTrackId}={}
  const[attempts,setAttempts]=useState<Record<string,number>>(initial?.attempts??{});
  const worker=useRef<Worker|null>(null);
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const editorRef=useRef<HTMLTextAreaElement|null>(null);
+ const pendingSelection=useRef<{start:number;end:number}|null>(null);
  const task=tasks[index];
  const count=tasks.filter(x=>solved[x.id]).length;
+ useLayoutEffect(()=>{
+  const selection=pendingSelection.current;
+  const editor=editorRef.current;
+  if(!selection||!editor)return;
+  pendingSelection.current=null;
+  editor.focus();
+  editor.setSelectionRange(selection.start,selection.end);
+ },[source]);
  useEffect(()=>()=>{worker.current?.terminate();if(timer.current)clearTimeout(timer.current);},[]);
  useEffect(()=>{
   if(!hydrated)return;
@@ -106,10 +116,8 @@ export default function CodeLabClient({trackId}:{trackId?:EngineeringTrackId}={}
   // The DOM holds the latest keystroke even before React commits the controlled state.
   const next=indentCodeSource(input.value,input.selectionStart,input.selectionEnd,event.shiftKey);
   if(next.source.length>5000)return;
+  pendingSelection.current={start:next.start,end:next.end};
   onSourceChange(next.source);
-  requestAnimationFrame(()=>{
-   if(input.isConnected){input.focus();input.setSelectionRange(next.start,next.end);}
-  });
  }
  if(!hydrated)return <div className={styles.root}><header className={styles.header}><h1>{track?.name??"软件工程师 · 真实代码实操"}</h1></header><p className={styles.note}>正在读取本标签页的练习进度…</p></div>;
  return <div className={styles.root}>
@@ -152,7 +160,7 @@ export default function CodeLabClient({trackId}:{trackId?:EngineeringTrackId}={}
        onClick={()=>setExpanded(v=>!v)}>{expanded?"退出扩大模式":"扩大编辑区"}</button>
      </div>
      <label className={styles.visuallyHidden} htmlFor="code-lab-input">你的JavaScript代码</label>
-     <textarea id="code-lab-input" className={styles.editor} spellCheck={false}
+     <textarea ref={editorRef} id="code-lab-input" className={styles.editor} spellCheck={false}
        value={source} maxLength={5000} rows={20} onChange={e=>onSourceChange(e.target.value)} onKeyDown={onEditorKeyDown}
        aria-label="你的JavaScript代码"/>
      <div className={styles.editorStatus}><span>QuickJS · 隔离运行</span><span className={styles.editorShortcut}>Tab缩进 · Shift+Tab反缩进 · Ctrl/⌘+Enter运行</span><span>{source.length} / 5000 字符 · 本标签页暂存</span></div>

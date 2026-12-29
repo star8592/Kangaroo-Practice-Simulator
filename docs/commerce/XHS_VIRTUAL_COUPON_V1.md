@@ -2,6 +2,12 @@
 
 状态：技术方案冻结候选；未取得店铺类目及开放平台履约权限前，禁止创建真实商品、真实订单或发送真实卡券。
 
+## Wuhan 2027 one-time buyout integration
+
+- SKU: wuhan_2027_speaking_buyout_v1; content entitlement: exam / english-speaking:wuhan-2027; one-time price: CNY 39.90.
+- Both direct WeChat payment and external activation-code redemption create the same billing_item_entitlements record. The static Wuhan simulator checks that ledger entitlement before opening the protected exam route.
+- Xiaohongshu external-order issuance remains operator-verified/manual delivery until a supported personal-store digital-delivery API is evidenced.
+
 ## 1. 已核实的平台能力
 
 以小红书开放平台公告《重要：虚拟卡券履约对接公告》（notice/-1/364）为准：
