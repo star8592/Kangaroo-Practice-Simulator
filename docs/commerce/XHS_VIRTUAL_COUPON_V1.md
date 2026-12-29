@@ -145,3 +145,15 @@ Rust `CommerceStore::issue_for_external_order` 增加按渠道订单号实时签
 - Rust 内部 API 只在 loopback 绑定且所有数据库、HMAC 与卡密密钥齐备时挂载；每个请求校验 60 秒有效期内的 HMAC（签名绑定路径与原始请求体）。签发、兑换、撤权开关在 Rust 与 Next 两侧均需启用。 缺少密钥或账本数据库不可用时，Commerce API 单独关闭，不得阻断现有 Rust Catalog 服务启动。
 - 每张卡密在签发时固化价格、币种、内容类型/ID、标题及资源 SHA-256/大小/文件名/MIME 快照；兑换以该快照入账，不重新读取可变 SKU 价格或内容映射。资源型商品必须在签发和兑换时分别验证当前资源授权标记、元数据与私有内容寻址文件的实际 SHA-256；文件根目录由 Rust 服务的 SOCTHINK_DIGITAL_FILES_DIR 指定，禁止位于 public 或应用源码目录。
 - 账本集成测试覆盖管理员身份、同单幂等、商品错配拒绝、密文存储、买家兑换、同账号重试、跨账号拒绝、退款撤权及重复撤销。CI 使用独立 PostgreSQL 容器并启动真实 Rust HTTP 服务；生产开关仍保持关闭。
+
+## 13. 2026-12-30 本地验收状态校正
+
+本轮在隔离工作区 `xhs-buyout-v1` 执行：
+
+- 本地 `npm run verify:public`：`QUALITY_GATE=PASS`，候选提交 `df6d4a9d83580db6e9f6e494513d9788bd2c3a28`。
+- Rust Commerce 单元测试：3 passed；2 个 PostgreSQL 集成测试仍为 `ignored`，原因是未配置 `SOCTHINK_COMMERCE_TEST_DATABASE_URL`。不得将这两项描述为已通过。
+- `test:xhs-activation-route`、`test:activation-vault`、`test:portal-commerce` 均通过。
+- Playwright 激活专项桌面及移动端共 6/6 通过；其中兑换 API 由测试桩模拟，管理员页面测试只验证未登录重定向，不构成真实数据库兑换或管理员签发验收。
+- 本机 PostgreSQL 服务处于运行状态，但当前执行身份没有同名数据库角色，且本轮没有取得隔离测试库连接凭据。因此没有创建/修改数据库，也没有触碰生产账本。
+
+**下一道真实验收门槛：**提供或建立专用本机 `*_ci` PostgreSQL 数据库和最小权限连接身份，执行被忽略的两项 Rust 集成测试；随后再实现独立测试账本通道。正式签发、兑换、撤权开关继续保持关闭。浏览器测试桩、Rust 单元测试和公共质量门禁不得替代该验收。
