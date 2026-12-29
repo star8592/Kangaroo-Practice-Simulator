@@ -12,6 +12,12 @@ const messages:Record<string,string>={
   ACTIVATION_NOT_ENABLED:"激活服务正在准备中，请稍后再试。",
   ACTIVATION_UNAVAILABLE:"暂时无法完成激活，请稍后重试。",
   BILLING_UNAVAILABLE:"权益服务暂时不可用，请稍后重试。",
+  PRODUCT_NOT_APPROVED_FOR_SALE:"该商品暂不可激活，请联系购买渠道客服。",
+  COMMERCE_CRYPTO_UNAVAILABLE:"卡密验证服务暂时不可用，请稍后重试。",
+  COMMERCE_DATABASE_UNAVAILABLE:"权益服务暂时不可用，请稍后重试。",
+  REDEMPTION_NOT_ENABLED:"激活服务正在准备中，请稍后再试。",
+  INTERNAL_AUTH_REQUIRED:"激活服务暂时不可用，请稍后重试。",
+  INVALID_REQUEST:"卡密格式不正确，请检查后重试。",
 };
 
 export default function ActivationPage(){
@@ -35,7 +41,7 @@ export default function ActivationPage(){
       });
       const result=await response.json().catch(()=>({}));
       if(response.status===401){setError(messages.LOGIN_REQUIRED);return;}
-      if(!response.ok){setError(messages[String(result.code||"")]||messages.ACTIVATION_UNAVAILABLE);return;}
+      if(!response.ok){setError(messages[String(result.error||result.code||"")]||messages.ACTIVATION_UNAVAILABLE);return;}
       if(typeof result.orderId!=="string"){setError(messages.ACTIVATION_UNAVAILABLE);return;}
       setOrderId(result.orderId);
       setCode("");

@@ -35,3 +35,8 @@ for(const term of ['createHmac("sha256"','x-socthink-timestamp','x-socthink-sign
   '127.0.0.1','AbortSignal.timeout','/internal/commerce/'])
   assert.ok(proxy.includes(term),`Rust proxy missing security invariant: ${term}`);
 console.log("XHS_COMMERCE_GATEWAYS=PASS signed-session admin-gate same-origin HMAC-loopback Rust-proxy no-Node-DB");
+
+const activationUi=readFileSync("src/app/activation/activation-form.tsx","utf8");
+assert.ok(activationUi.includes('result.error||result.code'),"buyer activation UI must consume the Rust gateway error field");
+for(const code of ["PRODUCT_NOT_APPROVED_FOR_SALE","COMMERCE_CRYPTO_UNAVAILABLE","COMMERCE_DATABASE_UNAVAILABLE","REDEMPTION_NOT_ENABLED"])
+  assert.ok(activationUi.includes(code),`buyer activation UI must map backend error ${code}`);
