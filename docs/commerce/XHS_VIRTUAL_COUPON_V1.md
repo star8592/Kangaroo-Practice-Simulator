@@ -134,3 +134,12 @@ Rust `CommerceStore::issue_for_external_order` 增加按渠道订单号实时签
 - 该路径不要求预先囤积卡密，适合平台不提供动态卡券 API、但运营人员可以先核验付款再逐单签发的过渡流程。
 
 当前只完成 Rust 持久化方法和编译回归，尚未接入管理员 HTTP 路由、真实平台订单验证、交付消息或生产数据库；不得把此方法描述为已经自动发货。数据库幂等/并发集成测试必须在隔离 PostgreSQL `SOCTHINK_COMMERCE_TEST_DATABASE_URL` 上执行，未配置该变量时现有集成测试会提前返回，不能视为数据库验收通过。
+
+## 12. 管理员逐单签发与退款撤权接口（2026-12-29）
+
+- POST /api/admin/commerce/issue-code：只允许已验证的平台管理员会话；要求同源请求、显式 paymentVerified=true 及可审计的 paymentEvidence。服务端锁定 (channel, external_order_id)，校验商品四项销售门槛，签发一张卡密；同单重试解密恢复同一张卡，不重复创建。该入口记录的是管理员人工核验声明，不等同于支付平台自动回调核验。
+- POST /api/admin/commerce/revoke-code：只允许管理员会话；要求 refundVerified=true 及退款证据编号；同一事务将已兑换订单标记退款、撤销 billing_item_entitlements 并撤销卡密。重复撤销幂等成功。
+- SOCTHINK_ACTIVATION_ISSUANCE_ENABLED 与 SOCTHINK_ACTIVATION_REVOCATION_ENABLED 独立控制，默认关闭。
+- 新增 022_activation_order_evidence.sql，记录外部订单号和人工核验凭证引用；该 migration 可重复执行。
+- Node API 使用 AES-256-GCM（随机 96-bit nonce、订单绑定 AAD）和 HMAC-SHA256；明文只在管理员签发响应中出现。必须配置 SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1..V4、SOCTHINK_ACTIVATION_LOOKUP_KEY_V1..V4 与 SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION。不得复用开发测试密钥。
+- 账本集成测试覆盖管理员身份、同单幂等、商品错配拒绝、密文存储、买家兑换、同账号重试、跨账号拒绝、退款撤权及重复撤销。CI 使用独立 PostgreSQL 容器；生产开关仍保持关闭。

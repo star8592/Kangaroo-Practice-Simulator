@@ -115,6 +115,7 @@ export default async function AdminPage({ searchParams }: Params) {
         <div className={styles.heroActions}>
           <Link href="/admin/users">用户管理 · 设置教师</Link>
           <Link href="/admin/seo">搜索专项监控</Link>
+          <Link href="/admin/commerce/activation">卡密履约工作台</Link>
           <Link href="/">返回网站</Link>
         </div>
       </div>
