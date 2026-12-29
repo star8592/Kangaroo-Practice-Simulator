@@ -79,6 +79,15 @@ async function run() {
   await db.query("CREATE ROLE socthink_billing NOLOGIN");
   await db.query(fs.readFileSync("ops/db/015_platform_organization_seats.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/015_platform_organization_seats.sql","utf8"));
+  await db.query(fs.readFileSync("ops/db/021_commerce_activation_codes.sql","utf8"));
+  await db.query(fs.readFileSync("ops/db/022_activation_order_evidence.sql","utf8"));
+  await db.query(fs.readFileSync("ops/db/022_activation_order_evidence.sql","utf8"));
+  const commerceRoleAccess=await db.query<{read:boolean;insert:boolean;update:boolean;erase:boolean}>(
+    "SELECT has_table_privilege('socthink_billing','commerce_activation_batches','SELECT') AS read,"+
+    "has_table_privilege('socthink_billing','commerce_activation_batches','INSERT') AS insert,"+
+    "has_table_privilege('socthink_billing','commerce_activation_batches','UPDATE') AS update,"+
+    "has_table_privilege('socthink_billing','commerce_activation_batches','DELETE') AS erase");
+  assert.deepEqual(commerceRoleAccess.rows[0],{read:true,insert:true,update:true,erase:true});
   const orgRoleAccess=await db.query<{
     read:boolean;insert:boolean;update:boolean;erase:boolean}>(
     "SELECT has_table_privilege('socthink_billing','billing_organization_entitlements','SELECT') AS read,"+
@@ -466,7 +475,6 @@ async function run() {
     BillingConflictError);
   assert.equal((await downloadResource(authed(owner.id),target)).status,403);
   fs.rmSync(dir,{recursive:true,force:true});
-  fs.rmSync(userdir,{recursive:true,force:true});
 
   // Native payment uses the exact same PostgreSQL orders and entitlements.
   const native=await createBillingOrder("par_native01","plus_month","wechat_native",consent);
@@ -713,6 +721,89 @@ async function run() {
     claimToken:lastRound.claimToken,success:true}),true);
   assert.equal(await restoreUnservedCareerSession({buyerId:monthlyBuyer,profileId,
     sessionId:monthSession.sessionId}),false,"Successful AI rounds forbid restoring session credits");
+  // Admin-issued activation codes: payment attestation, encryption, per-order idempotency.
+  const {createAdmin,createSessionToken,SESSION_COOKIE}=await import("../src/lib/auth");
+  const admin=createAdmin({username:"commerce-admin-fixture",name:"Commerce Admin Fixture",pin:"fixture-pin-2026"});
+  const adminToken=createSessionToken(admin.id);
+  process.env.SOCTHINK_ACTIVATION_ISSUANCE_ENABLED="1";
+  process.env.SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION="1";
+  process.env.SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1="11".repeat(32);
+  process.env.SOCTHINK_ACTIVATION_LOOKUP_KEY_V1="22".repeat(32);
+  process.env.SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY="33".repeat(32);
+  const issueProduct="activation_issue_fixture";
+  await db.query("INSERT INTO billing_products(id,tier,period,product_kind,content_kind,content_id,title_zh,amount_minor,currency,enabled,rights_approved,delivery_verified,access_restricted) VALUES($1,NULL,NULL,'item','exam','activation_issue_fixture_content','激活码集成测试',3990,'CNY',true,true,true,true)",[issueProduct]);
+  const {POST:issueActivationCode}=await import("../src/app/api/admin/commerce/issue-code/route");
+  const issueRequest=(payload:Record<string,unknown>)=>new NextRequest(
+    "http://localhost:3000/api/admin/commerce/issue-code",
+    {method:"POST",headers:{
+      "content-type":"application/json","origin":"http://localhost:3000","host":"localhost:3000",
+      "sec-fetch-site":"same-origin","cookie":SESSION_COOKIE+"="+adminToken
+    },body:JSON.stringify(payload)});
+  const issuePayload={productId:issueProduct,channel:"manual_transfer",externalOrderId:"fixture-order-001",
+    paymentEvidence:"fixture-provider-transaction-001",paymentVerified:true};
+  const firstIssue=await issueActivationCode(issueRequest(issuePayload));
+  assert.equal(firstIssue.status,201);
+  const firstBody=await firstIssue.json() as {code:string;codeId:string;replayed:boolean};
+  assert.match(firstBody.code,/^[a-f0-9]{32}$/);
+  assert.equal(firstBody.replayed,false);
+  const secondIssue=await issueActivationCode(issueRequest(issuePayload));
+  assert.equal(secondIssue.status,200);
+  const secondBody=await secondIssue.json() as {code:string;codeId:string;replayed:boolean};
+  assert.equal(secondBody.code,firstBody.code);
+  assert.equal(secondBody.codeId,firstBody.codeId);
+  assert.equal(secondBody.replayed,true);
+  const sealedRow=await db.query<{sealed_code:Buffer;lookup_digest:Buffer;key_version:number}>(
+    "SELECT sealed_code,lookup_digest,key_version FROM commerce_activation_codes WHERE id=$1",[firstBody.codeId]);
+  assert.equal(sealedRow.rows[0].sealed_code.length,60);
+  assert.equal(sealedRow.rows[0].key_version,1);
+  assert.ok(!sealedRow.rows[0].sealed_code.includes(Buffer.from(firstBody.code)));
+  const {recoverActivationCode}=await import("../src/lib/activation-vault");
+  assert.equal(recoverActivationCode(firstBody.codeId,1,sealedRow.rows[0].sealed_code,sealedRow.rows[0].lookup_digest),firstBody.code);
+  const mismatch=await issueActivationCode(issueRequest({...issuePayload,productId:"different_product"}));
+  assert.equal(mismatch.status,409);
+  const missingEvidence=await issueActivationCode(issueRequest({...issuePayload,paymentEvidence:"",externalOrderId:"fixture-order-002"}));
+  assert.equal(missingEvidence.status,400);
+  // Complete the buyer activation and verified-refund revocation path on the same ledger.
+  process.env.SOCTHINK_ACTIVATION_REDEMPTION_ENABLED="1";
+  const {POST:redeemActivation}=await import("../src/app/api/activation/redeem/route");
+  const redeemRequest=(parentId:string)=>new NextRequest("http://localhost:3000/api/activation/redeem",{
+    method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
+      cookie:parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(parentId)},
+    body:JSON.stringify({code:firstBody.code})});
+  const redeemed=await redeemActivation(redeemRequest(owner.id));
+  assert.equal(redeemed.status,200);
+  const redeemedBody=await redeemed.json() as {orderId:string;alreadyRedeemed?:boolean};
+  assert.ok(redeemedBody.orderId);
+  const replayRedeem=await redeemActivation(redeemRequest(owner.id));
+  assert.equal(replayRedeem.status,200);
+  assert.equal((await replayRedeem.json() as {alreadyRedeemed?:boolean}).alreadyRedeemed,true);
+  const crossAccount=await redeemActivation(redeemRequest(stranger.id));
+  assert.equal(crossAccount.status,409);
+  process.env.SOCTHINK_ACTIVATION_REVOCATION_ENABLED="1";
+  const {POST:revokeActivation}=await import("../src/app/api/admin/commerce/revoke-code/route");
+  const revokeRequest=(payload:Record<string,unknown>)=>new NextRequest(
+    "http://localhost:3000/api/admin/commerce/revoke-code",
+    {method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
+      "host":"localhost:3000","sec-fetch-site":"same-origin","cookie":SESSION_COOKIE+"="+adminToken},
+      body:JSON.stringify(payload)});
+  const revoked=await revokeActivation(revokeRequest({codeId:firstBody.codeId,
+    refundVerified:true,refundEvidence:"fixture-provider-refund-001"}));
+  assert.equal(revoked.status,200);
+  const rightsAfterRefund=await db.query<{state:string;revoked:boolean}>(
+    "SELECT o.state,e.revoked_at IS NOT NULL AS revoked FROM billing_orders o JOIN billing_item_entitlements e ON e.source_order_id=o.id WHERE o.id=$1",
+    [redeemedBody.orderId]);
+  assert.equal(rightsAfterRefund.rows[0].state,"refunded");
+  assert.equal(rightsAfterRefund.rows[0].revoked,true);
+  assert.equal((await revokeActivation(revokeRequest({codeId:firstBody.codeId,
+    refundVerified:true,refundEvidence:"fixture-provider-refund-001"}))).status,200);
+  assert.equal((await issueActivationCode(issueRequest(issuePayload))).status,409);
+  await db.query("DELETE FROM billing_item_entitlements WHERE source_order_id=$1",[redeemedBody.orderId]);
+  await db.query("DELETE FROM commerce_activation_codes WHERE id=$1",[firstBody.codeId]);
+  await db.query("DELETE FROM commerce_activation_batches WHERE external_order_id='fixture-order-001'");
+  await db.query("DELETE FROM billing_orders WHERE id=$1",[redeemedBody.orderId]);
+  await db.query("DELETE FROM billing_products WHERE id=$1",[issueProduct]);
+  fs.rmSync(userdir,{recursive:true,force:true});
+  console.log("ACTIVATION_ISSUANCE=PASS admin-session payment-attestation encrypted-at-rest order-idempotency replay-rejection");
   console.log("CAREER_MONTHLY_AND_PER_USE=PASS two modes, 30-day term, quota, early renewal, expiry and active-session finish");
   console.log("CAREER_PAID_SESSIONS=PASS settled-only; immutable-quantity; 4-way-concurrency; idempotency; single-round; retry; cross-owner; refund-revoke");
   console.log("BILLING_LEDGER_PASS order-payment, renewal, refund, owner isolation, 4-way quota concurrency, idempotency");

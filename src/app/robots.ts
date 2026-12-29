@@ -11,6 +11,7 @@ export default function robots(): MetadataRoute.Robots {
         "/keai",
         "/admin",
         "/account",
+        "/activation",
         "/workspace",
         "/my/",
         "/student",

@@ -42,7 +42,7 @@ const crossover=(route:string)=>{
  if(route==="/wuhan-map"||route==="/keai"||route.startsWith("/keai/"))return "独立研究项目";
  if(route.startsWith("/admin"))return "管理后台";
  if(route==="/privacy"||route==="/terms"||route.startsWith("/digital-purchase-policy"))return "政策与权益";
- if(route==="/workspace"||route==="/my/learning")return "账户与权益";
+ if(route==="/workspace"||route==="/my/learning"||route==="/activation")return "账户与权益";
  if(route==="/account"||route.startsWith("/account/")||route==="/login"||route==="/membership"||
     route.startsWith("/student")||route.startsWith("/parent"))return "账户与权益";
  return null;
@@ -82,7 +82,7 @@ for(const route of htmlRoutes){
 assert.ok(!/<main\b/.test(read("src/components/SourceReviewDashboard.tsx")),
   "Admin source-review component must not nest a main landmark");
 const robots=read("src/app/robots.ts");
-for(const privatePrefix of ["/admin","/student","/parent","/account","/workspace","/report/","/result","/review","/login","/exam/","/arithmetic/print","/keai"]){
+for(const privatePrefix of ["/admin","/student","/parent","/account","/workspace","/activation","/report/","/result","/review","/login","/exam/","/arithmetic/print","/keai"]){
  assert.ok(robots.includes('"'+privatePrefix+'"'),"Missing robots privacy protection: "+privatePrefix);
 }
 // Public verification evidence must not be in the same robots disallow list.

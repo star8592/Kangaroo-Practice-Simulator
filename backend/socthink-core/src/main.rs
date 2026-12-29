@@ -28,6 +28,8 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
         handle.len()
     );
     let listener = tokio::net::TcpListener::bind(bind).await?;
-    axum::serve(listener, router_with_handle(handle)).await?;
+    let app = router_with_handle(handle)
+        .merge(socthink_rust_core::commerce_api::router_from_env().await?);
+    axum::serve(listener, app).await?;
     Ok(())
 }

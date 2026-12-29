@@ -4,6 +4,9 @@
 //! No exam questions, answer keys, payment records or unrelated user data are
 //! admitted by the Keai endpoints.
 
+pub mod commerce;
+pub mod commerce_api;
+pub mod commerce_store;
 pub mod grading;
 pub mod keai;
 
