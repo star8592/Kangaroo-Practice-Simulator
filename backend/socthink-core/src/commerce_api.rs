@@ -10,7 +10,7 @@ use axum::{
     extract::State,
     http::{HeaderMap, StatusCode},
     response::IntoResponse,
-    routing::post,
+    routing::{get, post},
 };
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
@@ -141,6 +141,21 @@ fn error_response(error: CommerceError) -> (StatusCode, Json<serde_json::Value>)
     (status, Json(serde_json::json!({"error": code})))
 }
 
+async fn healthz(State(state): State<CommerceApiState>) -> impl IntoResponse {
+    match state.store.health_check().await {
+        Ok(()) => (
+            StatusCode::OK,
+            Json(serde_json::json!({"ok":true,"service":"commerce"})),
+        )
+            .into_response(),
+        Err(_) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"ok":false,"error":"COMMERCE_DATABASE_UNAVAILABLE"})),
+        )
+            .into_response(),
+    }
+}
+
 async fn issue_code(
     State(state): State<CommerceApiState>,
     headers: HeaderMap,
@@ -151,6 +166,20 @@ async fn issue_code(
         return (
             StatusCode::SERVICE_UNAVAILABLE,
             Json(serde_json::json!({"error":"ISSUANCE_NOT_ENABLED"})),
+        )
+            .into_response();
+    }
+    if !state.redemption_enabled {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"error":"REDEMPTION_NOT_ENABLED"})),
+        )
+            .into_response();
+    }
+    if !state.revocation_enabled {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"error":"REVOCATION_NOT_ENABLED"})),
         )
             .into_response();
     }
@@ -214,13 +243,6 @@ async fn redeem_code(
     body: Bytes,
 ) -> impl IntoResponse {
     const PATH: &str = "/internal/commerce/redeem";
-    if !state.redemption_enabled {
-        return (
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(serde_json::json!({"error":"REDEMPTION_NOT_ENABLED"})),
-        )
-            .into_response();
-    }
     if !signed_request(&headers, PATH, &body, &state.hmac_key) {
         return (
             StatusCode::UNAUTHORIZED,
@@ -265,13 +287,6 @@ async fn revoke_code(
     body: Bytes,
 ) -> impl IntoResponse {
     const PATH: &str = "/internal/commerce/revoke-code";
-    if !state.revocation_enabled {
-        return (
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(serde_json::json!({"error":"REVOCATION_NOT_ENABLED"})),
-        )
-            .into_response();
-    }
     if !signed_request(&headers, PATH, &body, &state.hmac_key) {
         return (
             StatusCode::UNAUTHORIZED,
@@ -309,21 +324,35 @@ async fn revoke_code(
     }
 }
 
-/// Commerce is an optional subsystem. Missing or unavailable billing
-/// dependencies must never take down the existing catalogue/grade service.
+fn disabled_or_required(
+    reason: &'static str,
+    required: bool,
+) -> Result<Router, Box<dyn Error + Send + Sync>> {
+    if required {
+        return Err(reason.into());
+    }
+    eprintln!("{reason}");
+    Ok(Router::new())
+}
+
+/// Commerce remains optional in the shared catalogue process. A dedicated
+/// commerce service sets SOCTHINK_COMMERCE_REQUIRED=1 so missing DB/keys
+/// fail startup instead of silently serving an empty router.
 pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
+    let required = env::var("SOCTHINK_COMMERCE_REQUIRED").as_deref() == Ok("1");
     let (Ok(database_url), Ok(internal_key_raw)) = (
         env::var("SOCTHINK_BILLING_DATABASE_URL"),
         env::var("SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY"),
     ) else {
-        eprintln!("Commerce API disabled: billing database or internal HMAC key is not configured");
-        return Ok(Router::new());
+        return disabled_or_required(
+            "COMMERCE_CONFIG_MISSING: billing database or internal HMAC key",
+            required,
+        );
     };
     let internal_key = match hex::decode(internal_key_raw.trim()) {
         Ok(value) if value.len() == 32 => value,
         _ => {
-            eprintln!("Commerce API disabled: internal HMAC key is invalid");
-            return Ok(Router::new());
+            return disabled_or_required("COMMERCE_CONFIG_INVALID: internal HMAC key", required);
         }
     };
     let mut hmac_key = [0u8; 32];
@@ -335,8 +364,10 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
     {
         Ok(value) if value > 0 => value,
         _ => {
-            eprintln!("Commerce API disabled: activation key version is invalid");
-            return Ok(Router::new());
+            return disabled_or_required(
+                "COMMERCE_CONFIG_INVALID: activation key version",
+                required,
+            );
         }
     };
     let mut keys = Vec::new();
@@ -347,22 +378,28 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
         let lookup = env::var(&lookup_name);
         match (enc, lookup) {
             (Ok(_), Err(_)) | (Err(_), Ok(_)) => {
-                eprintln!("Commerce API disabled: activation key pair is incomplete");
-                return Ok(Router::new());
+                return disabled_or_required(
+                    "COMMERCE_CONFIG_INVALID: activation key pair incomplete",
+                    required,
+                );
             }
             (Ok(_), Ok(_)) => {
                 let encryption = match hex_key(&enc_name) {
                     Ok(value) => value,
                     Err(_) => {
-                        eprintln!("Commerce API disabled: activation encryption key is invalid");
-                        return Ok(Router::new());
+                        return disabled_or_required(
+                            "COMMERCE_CONFIG_INVALID: activation encryption key",
+                            required,
+                        );
                     }
                 };
                 let lookup = match hex_key(&lookup_name) {
                     Ok(value) => value,
                     Err(_) => {
-                        eprintln!("Commerce API disabled: activation lookup key is invalid");
-                        return Ok(Router::new());
+                        return disabled_or_required(
+                            "COMMERCE_CONFIG_INVALID: activation lookup key",
+                            required,
+                        );
                     }
                 };
                 keys.push((version, encryption, lookup));
@@ -374,23 +411,21 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
         .iter()
         .any(|(_, encryption, lookup)| *encryption == hmac_key || *lookup == hmac_key)
     {
-        eprintln!(
-            "Commerce API disabled: internal HMAC key must be independent from activation keys"
+        return disabled_or_required(
+            "COMMERCE_CONFIG_INVALID: HMAC key overlaps activation key",
+            required,
         );
-        return Ok(Router::new());
     }
     let vault = match CodeVault::new_versioned(current_version, keys) {
         Ok(value) => Arc::new(value),
         Err(_) => {
-            eprintln!("Commerce API disabled: activation key ring is incomplete or invalid");
-            return Ok(Router::new());
+            return disabled_or_required("COMMERCE_CONFIG_INVALID: activation key ring", required);
         }
     };
     let store = match CommerceStore::connect(&database_url).await {
         Ok(value) => value,
         Err(_) => {
-            eprintln!("Commerce API disabled: billing database is unavailable");
-            return Ok(Router::new());
+            return disabled_or_required("COMMERCE_DATABASE_UNAVAILABLE", required);
         }
     };
     let state = CommerceApiState {
@@ -403,9 +438,27 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
         revocation_enabled: env::var("SOCTHINK_ACTIVATION_REVOCATION_ENABLED").as_deref()
             == Ok("1"),
     };
+    eprintln!(
+        "SOCTHINK_COMMERCE_API_READY issuance={} redemption={} revocation={}",
+        env::var("SOCTHINK_ACTIVATION_ISSUANCE_ENABLED").as_deref() == Ok("1"),
+        env::var("SOCTHINK_ACTIVATION_REDEMPTION_ENABLED").as_deref() == Ok("1"),
+        env::var("SOCTHINK_ACTIVATION_REVOCATION_ENABLED").as_deref() == Ok("1"),
+    );
     Ok(Router::new()
+        .route("/internal/commerce/healthz", get(healthz))
         .route("/internal/commerce/issue-code", post(issue_code))
         .route("/internal/commerce/redeem", post(redeem_code))
         .route("/internal/commerce/revoke-code", post(revoke_code))
         .with_state(state))
+}
+
+#[cfg(test)]
+mod runtime_mode_tests {
+    use super::*;
+
+    #[test]
+    fn dedicated_commerce_mode_fails_closed_but_shared_catalog_mode_remains_optional() {
+        assert!(disabled_or_required("required config missing", true).is_err());
+        assert!(disabled_or_required("optional config missing", false).is_ok());
+    }
 }

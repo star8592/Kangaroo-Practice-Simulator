@@ -28,9 +28,9 @@ function qrDeadlineFromAcceptedResponse(ttl:number):number {
   return performance.now()+ttl*1000;
 }
 
-export default function NativeCheckoutPanel({offers,accountLoggedIn,compact=false,successHref,showPolicySummary=true}:{
+export default function NativeCheckoutPanel({offers,accountLoggedIn,compact=false,successHref,successLabel,offerLabel,showPolicySummary=true}:{
   offers:readonly PublishedMembershipOffer[];accountLoggedIn:boolean;compact?:boolean;
-  successHref?:string;showPolicySummary?:boolean;
+  successHref?:string;successLabel?:string;offerLabel?:string;showPolicySummary?:boolean;
 }) {
   const en=useSiteLanguage()==="en";
   const [pendingId,setPendingId]=useState<string|null>(null);
@@ -133,7 +133,7 @@ export default function NativeCheckoutPanel({offers,accountLoggedIn,compact=fals
     <div className={styles.checkoutOffers}>
       {offers.map(offer=><div id={"buy-"+offer.id} key={offer.id} className={styles.checkoutOffer}>
         <b>{offer.kind==="item"
-          ? (offer.contentKind==="exam"?(en?"Individual exam":"单张试卷"):(en?"Digital resource":"数字资料"))+" · "+offer.titleZh
+          ? (offerLabel??(offer.contentKind==="exam"?(en?"Individual exam":"单张试卷"):(en?"Digital resource":"数字资料")))+" · "+offer.titleZh
           :offer.kind==="service"
           ?(offer.billingMode==="monthly"?(en?"Monthly plan":"包月 · 30天"):(en?"Pay per session":"按次购买"))+
            " · "+offer.titleZh+" · "+offer.sessions+(en?" sessions":"场")
@@ -169,7 +169,7 @@ export default function NativeCheckoutPanel({offers,accountLoggedIn,compact=fals
         ?"The payment QR has expired or could not be safely displayed. We will continue checking the original order with WeChat; do not create another payment until its final status is confirmed."
         :"本订单二维码已过期或无法安全展示，正在继续核对原订单的微信官方支付状态。确认关单之前请勿重复付款。")}</p>}
     {state==="paid"&&<div role="status" className={styles.checkoutPaid}><p>{en?"Verified payment recorded.":"已确认微信付款并完成权益记账。"}</p>{successHref
-        ? <a href={successHref}>{en?"Return to your AI interview":"返回面试，加载已购权益"}</a>
+        ? <a href={successHref}>{successLabel??(en?"Return to your AI interview":"返回面试，加载已购权益")}</a>
         : <Link href="/account">{en?"Open My orders and downloads":"前往我的订单下载资料"} →</Link>}</div>}
     {state==="failed"&&<p role="alert">{message||(en?"Order closed or refunded":"订单已关闭或退款")}</p>}
   </section>;

@@ -57,6 +57,8 @@
     "test:user-data-store": "tsx scripts/test_user_data_store_permissions.ts",
     "test:parent-auth": "npm run test:user-data-store && tsx scripts/test_parent_auth.ts",
     "test:admin-ops": "tsx scripts/test_admin_operations.ts",
+    "test:wuhan-exam-billing-pg": "tsx scripts/test_wuhan_exam_billing_pg.ts",
+    "test:wuhan-exam-commerce": "tsx scripts/test_wuhan_exam_commerce.ts",
     "test:billing-ledger": "tsx scripts/test_billing_ledger.ts",
     "test:digital-resource-file": "tsx scripts/test_digital_resource_file.ts",
     "test:digital-sales-policy": "tsx scripts/test_digital_sales_policy.ts",
@@ -163,7 +165,8 @@
     "test:keai-access": "tsx scripts/test_keai_access.ts",
     "test:xhs-virtual-coupon": "node scripts/test_xhs_virtual_coupon_contract.mjs",
     "test:xhs-activation-route": "node scripts/test_xhs_activation_route.mjs",
-    "test:activation-vault": "tsx scripts/test_activation_vault.ts"
+    "test:activation-vault": "tsx scripts/test_activation_vault.ts",
+    "test:commerce-runtime-install": "python3 scripts/test_commerce_runtime_install.py"
   },
   "dependencies": {
     "next": "16.4.5",

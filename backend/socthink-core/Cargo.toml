@@ -13,6 +13,10 @@ path = "src/main.rs"
 name = "grade-fixture"
 path = "src/bin/grade_fixture.rs"
 
+[[bin]]
+name = "socthink-commerce-api"
+path = "src/bin/commerce_api_main.rs"
+
 [dependencies]
 axum = { version = "0.8.9", features = ["json", "query", "http1", "tokio"] }
 serde = { version = "1.0", features = ["derive"] }

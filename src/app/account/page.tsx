@@ -1,3 +1,4 @@
+import {isWuhanExamItem,WUHAN_EXAM_BUY_PAGE} from "@/lib/wuhan-exam-commerce";
 import Link from "next/link";
 import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
@@ -138,8 +139,8 @@ export default async function AccountPage(){
               ?"/digital-purchase-policy/v1":"/digital-purchase-policy"}>查看当时确认的规则</Link>
           </p>}
           {order.state==="paid"&&order.content_kind==="exam"&&order.content_id&&
-            <Link className={styles.orderAction} href={"/exam/"+encodeURIComponent(order.content_id)}>
-              进入已购试卷 →
+            <Link className={styles.orderAction} href={isWuhanExamItem(order.content_kind,order.content_id)?WUHAN_EXAM_BUY_PAGE:"/exam/"+encodeURIComponent(order.content_id)}>
+              {isWuhanExamItem(order.content_kind,order.content_id)?"进入武汉中考听说考试":"进入已购试卷"} →
             </Link>}
           {order.state==="paid"&&order.content_kind==="report"&&order.content_id&&
             <Link className={styles.orderAction} href={"/assessment-center/"+encodeURIComponent(order.content_id)}>

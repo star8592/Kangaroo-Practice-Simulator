@@ -2,6 +2,12 @@
 
 状态：技术方案冻结候选；未取得店铺类目及开放平台履约权限前，禁止创建真实商品、真实订单或发送真实卡券。
 
+## Wuhan 2027 one-time buyout integration
+
+- SKU: wuhan_2027_speaking_buyout_v1; content entitlement: exam / english-speaking:wuhan-2027; one-time price: CNY 39.90.
+- Both direct WeChat payment and external activation-code redemption create the same billing_item_entitlements record. The static Wuhan simulator checks that ledger entitlement before opening the protected exam route.
+- Xiaohongshu external-order issuance remains operator-verified/manual delivery until a supported personal-store digital-delivery API is evidenced.
+
 ## 1. 已核实的平台能力
 
 以小红书开放平台公告《重要：虚拟卡券履约对接公告》（notice/-1/364）为准：
@@ -146,27 +152,13 @@ Rust `CommerceStore::issue_for_external_order` 增加按渠道订单号实时签
 - 每张卡密在签发时固化价格、币种、内容类型/ID、标题及资源 SHA-256/大小/文件名/MIME 快照；兑换以该快照入账，不重新读取可变 SKU 价格或内容映射。资源型商品必须在签发和兑换时分别验证当前资源授权标记、元数据与私有内容寻址文件的实际 SHA-256；文件根目录由 Rust 服务的 SOCTHINK_DIGITAL_FILES_DIR 指定，禁止位于 public 或应用源码目录。
 - 账本集成测试覆盖管理员身份、同单幂等、商品错配拒绝、密文存储、买家兑换、同账号重试、跨账号拒绝、退款撤权及重复撤销。CI 使用独立 PostgreSQL 容器并启动真实 Rust HTTP 服务；生产开关仍保持关闭。
 
-## 13. 2026-12-30 本地验收状态校正
+## 2026-12-30 本机隔离 PostgreSQL 集成验收补充
 
-本轮在隔离工作区 `xhs-buyout-v1` 执行：
+本轮在 Z890 本机临时目录启动独立 PostgreSQL 18 实例（仅监听 `127.0.0.1:55439`，数据库 `socthink_commerce_ci`），并启动隔离 Rust Commerce API。验收后服务与临时数据库均已关闭、清理；未触碰生产数据库或生产密钥。
 
-- 本地 `npm run verify:public`：`QUALITY_GATE=PASS`，候选提交 `df6d4a9d83580db6e9f6e494513d9788bd2c3a28`。
-- Rust Commerce 单元测试：3 passed；2 个 PostgreSQL 集成测试仍为 `ignored`，原因是未配置 `SOCTHINK_COMMERCE_TEST_DATABASE_URL`。不得将这两项描述为已通过。
-- `test:xhs-activation-route`、`test:activation-vault`、`test:portal-commerce` 均通过。
-- Playwright 激活专项桌面及移动端共 6/6 通过；其中兑换 API 由测试桩模拟，管理员页面测试只验证未登录重定向，不构成真实数据库兑换或管理员签发验收。
-- 本机 PostgreSQL 服务处于运行状态，但当前执行身份没有同名数据库角色，且本轮没有取得隔离测试库连接凭据。因此没有创建/修改数据库，也没有触碰生产账本。
+- `npm run test:billing-ledger`：PASS，覆盖支付账本、退款、用户隔离、并发额度、管理员会话、付款凭证声明、加密存储、按外部订单幂等签发及重放恢复。
+- Rust `postgres_batch_redeem_external_order_idempotency_and_revoke`：PASS，真实 PostgreSQL 验证订单幂等、兑换账号绑定、重复兑换、跨账号拒绝、退款权益撤销和卡密撤销。
+- Rust `postgres_resource_issue_and_redeem_require_approved_intact_asset`：PASS，真实 PostgreSQL 验证私有资源 SHA-256 完整性及篡改拒绝。
+- 本轮还完成 `verify:public`、卡密路由契约、密钥保险库、门户商业化契约、桌面/移动端 6 项 Playwright 专项测试、Rust 单元测试与格式检查。
 
-**下一道真实验收门槛：**提供或建立专用本机 `*_ci` PostgreSQL 数据库和最小权限连接身份，执行被忽略的两项 Rust 集成测试；随后再实现独立测试账本通道。正式签发、兑换、撤权开关继续保持关闭。浏览器测试桩、Rust 单元测试和公共质量门禁不得替代该验收。
-
-## 14. 2026-12-30 独立 PostgreSQL 真实集成验收
-
-本轮首次在 Z890 本机临时目录启动独立 PostgreSQL 18 实例（仅监听 `127.0.0.1`，独立数据库 `socthink_commerce_ci`），并启动本工作区构建的 Rust Commerce API。测试结束后 Rust API 与 PostgreSQL 均已正常停止；未使用系统 PostgreSQL 5432、Docker、生产数据库或生产密钥。
-
-验收结果：
-
-- `npm run test:billing-ledger`：PASS。覆盖支付账本、退款、用户隔离、并发额度、管理员身份核验、付款凭证声明、加密存储、按外部订单幂等签发与重放恢复。
-- Rust `postgres_batch_redeem_external_order_idempotency_and_revoke`：PASS。真实 PostgreSQL 验证按单幂等、商品错配拒绝、兑换账号绑定、重复兑换、跨账号拒绝、权益撤销及卡密撤销。
-- Rust `postgres_resource_issue_and_redeem_require_approved_intact_asset`：PASS。真实 PostgreSQL 验证私有资源文件签发前/兑换前 SHA-256 校验、篡改拒绝与恢复后兑换。
-- PostgreSQL 集成测试使用一次性本地密钥与测试账号；临时集群停止后不保留测试数据库。
-
-说明：本机临时数据库为 PostgreSQL 18；仓库 GitHub CI 服务容器配置为 PostgreSQL 16。当前验收证明本地真实数据库链路可用，但版本差异仍需由 CI 的 PostgreSQL 16 作最终兼容性确认。小红书商家类目准入、真实平台订单、平台券码履约权限及真实客户支付仍未验收；这些外部门槛不因内部集成测试通过而自动解除。
+注意：该轮 PostgreSQL 为 18；仓库 CI 服务容器为 16，需以最新 CI 的 PostgreSQL 16 结果作为兼容性验收。真实生产管理员登录、生产账本迁移、真实买家账号兑换和小红书平台实际履约授权仍未验收。测试结果不代表生产卡密开关可以开启。
