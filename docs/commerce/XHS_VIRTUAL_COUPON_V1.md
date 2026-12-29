@@ -170,3 +170,11 @@ Rust `CommerceStore::issue_for_external_order` 增加按渠道订单号实时签
 - 使用已登录的平台管理员浏览器会话，真实打开 `/admin/commerce/activation` 成功。当前工作台只有“按订单签发”和“核验退款撤权”两条正式操作，没有免付款测试按钮；签发表单要求外部订单号、付款凭证和人工已付款核验。
 - 生产 API 只读探测：管理员签发返回 `503 ISSUANCE_NOT_ENABLED`；买家兑换返回 `503 ACTIVATION_NOT_ENABLED`。生产 Rust 日志明确 `issuance=false redemption=false revocation=false`。`/activation` 页面可访问，但尚不能完成真实兑换。
 - 生产最近的 Commerce 密钥加密备份及源端解密恢复校验通过；源端回执仍标记 `offHostReplica=NOT_CONFIGURED`。本轮没有更改生产数据库、没有开启任何开关、没有签发生产卡密、没有发起真实付款或退款。Z890 的异地密文副本和 TPM 恢复凭证尚未完成；在密钥恢复闭环完成前，生产签发/兑换/撤权继续关闭。
+
+## 2026-12-30 Z890 密钥密文异地副本补充
+
+- 从生产 `/var/backups/socthink-math/commerce-keys/` 只读拉取两份生产卡密密钥加密归档及源端回执到 Z890 `/mnt/disk1/master_data/secure/socthink-backups/commerce-keys/`。
+- 两份归档均通过源端 `status=PASS`、`restoreVerified=true`、大小和 SHA-256 完全一致校验；副本及清单文件权限均为 0600，目录权限 0700；传输内容只有 GPG 密文和回执，未传输明文口令。
+- TPM 2.0 硬件被系统检测到，但当前 Zoria 远程执行 workload 对 `/dev/tpmrm0` 无读写权限（设备节点为 0660，沙箱打开返回 EACCES）；`systemd-creds encrypt --with-key=tpm2` 因此返回 PermissionDenied。未尝试提权、修改设备权限或绕过沙箱。
+- 全量 641 MB 最新站点备份异地传输因当前 SSH/rsync 吞吐受限而中断，未写入正式副本；未把未完成文件当作有效备份。完整数据集异地复制与 TPM 离线恢复演练仍待完成。
+- 生产服务、数据库、密钥文件、卡密开关均未修改；签发/兑换/撤权继续关闭。
