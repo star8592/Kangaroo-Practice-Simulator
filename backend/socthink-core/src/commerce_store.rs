@@ -114,6 +114,84 @@ impl CommerceStore {
         Ok((batch_id, codes))
     }
 
+    /// Issues exactly one code for a verified external sales-channel order.
+    /// The caller must authenticate the operator and independently verify the
+    /// platform payment/order before calling. Replays recover the same code;
+    /// they never mint a second code for the same (channel, external_order_id).
+    pub async fn issue_for_external_order(
+        &self,
+        vault: &CodeVault,
+        product_id: &str,
+        channel: &str,
+        external_order_id: &str,
+        created_by: &str,
+        key_version: i32,
+    ) -> Result<(String, String, bool), CommerceError> {
+        if channel.trim().is_empty()
+            || external_order_id.trim().is_empty()
+            || external_order_id.len() > 200
+            || created_by.trim().is_empty()
+            || key_version < 1
+        {
+            return Err(CommerceError::InvalidBatch);
+        }
+        let mut tx = self.pool.begin().await?;
+        // Serialize identical external order retries before checking/inserting.
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))")
+            .bind(format!(
+                "commerce-external-order:{channel}:{external_order_id}"
+            ))
+            .execute(&mut *tx)
+            .await?;
+        if let Some(row) = sqlx::query(
+            "SELECT id,product_id,lookup_digest,sealed_code,state FROM commerce_activation_codes WHERE channel=$1 AND external_order_id=$2 FOR UPDATE"
+        ).bind(channel).bind(external_order_id).fetch_optional(&mut *tx).await? {
+            let state: String = row.try_get("state")?;
+            let existing_product: String = row.try_get("product_id")?;
+            if state != "issued" || existing_product != product_id {
+                return Err(CommerceError::AlreadyUsed);
+            }
+            let id: String = row.try_get("id")?;
+            let sealed = sealed_from_bytes(row.try_get("lookup_digest")?, row.try_get("sealed_code")?)?;
+            let code = vault.recover(&id, &sealed).map_err(|_| CommerceError::CorruptCode)?;
+            tx.commit().await?;
+            return Ok((id, code, true));
+        }
+        let product=sqlx::query("SELECT enabled, product_kind, content_kind, content_id, rights_approved, delivery_verified, access_restricted FROM billing_products WHERE id=$1 FOR SHARE")
+            .bind(product_id).fetch_optional(&mut *tx).await?.ok_or(CommerceError::InvalidProduct)?;
+        let enabled: bool = product.try_get("enabled")?;
+        let kind: String = product.try_get("product_kind")?;
+        let content_kind: Option<String> = product.try_get("content_kind")?;
+        let content_id: Option<String> = product.try_get("content_id")?;
+        let rights: bool = product.try_get("rights_approved")?;
+        let delivery: bool = product.try_get("delivery_verified")?;
+        let restricted: bool = product.try_get("access_restricted")?;
+        if !enabled
+            || kind != "item"
+            || !matches!(content_kind.as_deref(), Some("exam" | "resource"))
+            || content_id.as_deref().unwrap_or("").is_empty()
+            || !rights
+            || !delivery
+            || !restricted
+        {
+            return Err(CommerceError::InvalidProduct);
+        }
+        let batch_id = new_id("batch")?;
+        let code_id = new_id("ac")?;
+        let (plain, sealed) = vault
+            .issue(&code_id)
+            .map_err(|_| CommerceError::CorruptCode)?;
+        sqlx::query("INSERT INTO commerce_activation_batches(id,product_id,channel,quantity,created_by) VALUES($1,$2,$3,1,$4)")
+            .bind(&batch_id).bind(product_id).bind(channel).bind(created_by)
+            .execute(&mut *tx).await?;
+        sqlx::query("INSERT INTO commerce_activation_codes(id,product_id,channel,external_order_id,lookup_digest,sealed_code,key_version,batch_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)")
+            .bind(&code_id).bind(product_id).bind(channel).bind(external_order_id)
+            .bind(sealed.lookup.to_vec()).bind(&sealed.ciphertext).bind(key_version).bind(&batch_id)
+            .execute(&mut *tx).await?;
+        tx.commit().await?;
+        Ok((code_id, plain, false))
+    }
+
     /// Redeems a bearer voucher for the account already authenticated by the web session.
     /// The voucher is the sales-channel delivery credential; this does not query the platform.
     pub async fn redeem(
@@ -219,15 +297,54 @@ mod tests {
     use crate::commerce::CodeVault;
 
     #[tokio::test]
-    async fn postgres_batch_redeem_duplicate_and_revoke() {
-        let Ok(url) = std::env::var("SOCTHINK_COMMERCE_TEST_DATABASE_URL") else {
-            return;
-        };
+    #[ignore = "requires an isolated PostgreSQL database via SOCTHINK_COMMERCE_TEST_DATABASE_URL"]
+    async fn postgres_batch_redeem_external_order_idempotency_and_revoke() {
+        let url = std::env::var("SOCTHINK_COMMERCE_TEST_DATABASE_URL")
+            .expect("isolated commerce test database URL is required");
         let store = CommerceStore::connect(&url).await.unwrap();
         let product_id = "commerce-test-product";
         sqlx::query("INSERT INTO billing_products(id,amount_minor,currency,enabled,product_kind,content_kind,content_id,rights_approved,delivery_verified,access_restricted,title_zh) VALUES($1,3990,'CNY',true,'item','exam','wuhan-english-listening','true','true','true','武汉英语听说机考训练') ON CONFLICT(id) DO UPDATE SET enabled=true,rights_approved=true,delivery_verified=true,access_restricted=true")
             .bind(product_id).execute(&store.pool).await.unwrap();
         let vault = CodeVault::new([11; 32], [22; 32]).unwrap();
+        let (external_code_id, external_code, replayed) = store
+            .issue_for_external_order(
+                &vault,
+                product_id,
+                "xiaohongshu_personal",
+                "xhs-test-order-001",
+                "operator-test",
+                1,
+            )
+            .await
+            .unwrap();
+        assert!(!replayed);
+        let (same_id, same_code, replayed) = store
+            .issue_for_external_order(
+                &vault,
+                product_id,
+                "xiaohongshu_personal",
+                "xhs-test-order-001",
+                "operator-test",
+                1,
+            )
+            .await
+            .unwrap();
+        assert!(replayed);
+        assert_eq!(external_code_id, same_id);
+        assert_eq!(external_code, same_code);
+        assert!(matches!(
+            store
+                .issue_for_external_order(
+                    &vault,
+                    "different-product",
+                    "xiaohongshu_personal",
+                    "xhs-test-order-001",
+                    "operator-test",
+                    1,
+                )
+                .await,
+            Err(CommerceError::AlreadyUsed)
+        ));
         let (batch, codes) = store
             .create_batch(
                 &vault,
@@ -292,6 +409,15 @@ mod tests {
                 .await
                 .unwrap();
         assert_eq!(remaining, "revoked");
+        sqlx::query("DELETE FROM commerce_activation_codes WHERE channel='xiaohongshu_personal' AND external_order_id='xhs-test-order-001'")
+            .execute(&store.pool)
+            .await
+            .unwrap();
+        sqlx::query("DELETE FROM commerce_activation_batches WHERE product_id=$1 AND channel='xiaohongshu_personal' AND created_by='operator-test' AND quantity=1")
+            .bind(product_id)
+            .execute(&store.pool)
+            .await
+            .unwrap();
         sqlx::query("DELETE FROM commerce_activation_codes WHERE batch_id=$1")
             .bind(&batch)
             .execute(&store.pool)
