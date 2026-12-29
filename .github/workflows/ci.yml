@@ -42,9 +42,6 @@ jobs:
       - name: Consistent portal commerce and account surface
         run: npm run test:portal-commerce
 
-      - name: Wuhan buyout SKU and fail-closed delivery contract
-        run: npm run test:wuhan-exam-commerce
-
       - name: WeChat payment readiness uses real runtime flags
         run: python3 scripts/test_payment_readiness.py
 
@@ -164,20 +161,39 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: PostgreSQL ledger integration tests
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build Rust catalog and commerce service
+        run: cargo build --manifest-path backend/socthink-core/Cargo.toml --bin socthink-catalog-api
+      - name: Start isolated Rust commerce API
+        env:
+          SOCTHINK_BILLING_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_billing_ci
+        run: |
+          export SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY="$(printf '3%.0s' {1..64})"
+          export SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1="$(printf '1%.0s' {1..64})"
+          export SOCTHINK_ACTIVATION_LOOKUP_KEY_V1="$(printf '2%.0s' {1..64})"
+          export SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION=1
+          export SOCTHINK_ACTIVATION_ISSUANCE_ENABLED=1
+          export SOCTHINK_ACTIVATION_REDEMPTION_ENABLED=1
+          export SOCTHINK_ACTIVATION_REVOCATION_ENABLED=1
+          SOCTHINK_CATALOG_SNAPSHOT="$GITHUB_WORKSPACE/backend/socthink-core/tests/fixtures/catalog.json"           SOCTHINK_RUST_BIND=127.0.0.1:37871           nohup backend/socthink-core/target/debug/socthink-catalog-api >"$RUNNER_TEMP/rust-commerce-api.log" 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:37871/healthz; then break; fi
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:37871/healthz
+      - name: Activation vault and route contract tests
+        run: npm run test:activation-vault && npm run test:xhs-activation-route && npm run test:xhs-virtual-coupon
+      - name: PostgreSQL ledger and commerce API integration tests
         env:
           SOCTHINK_BILLING_TEST_ISOLATED: "1"
           SOCTHINK_BILLING_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_billing_ci
         run: npm run test:billing-ledger
-      - name: Wuhan buyout and entitlement lifecycle (isolated PostgreSQL)
+      - name: Rust commerce PostgreSQL integration tests
         env:
-          SOCTHINK_BILLING_TEST_ISOLATED: "1"
-          SOCTHINK_BILLING_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_billing_ci
+          SOCTHINK_COMMERCE_TEST_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_billing_ci
+          SOCTHINK_DIGITAL_FILES_DIR: ${{ runner.temp }}/socthink-commerce-private-assets
         run: |
-          node - <<'JS'
-          const {Client}=require('pg');
-          (async()=>{const c=new Client({connectionString:process.env.SOCTHINK_BILLING_DATABASE_URL});
-          await c.connect();try{await c.query('CREATE DATABASE socthink_wuhan_ci');}finally{await c.end();}})()
-          .catch(e=>{console.error(e);process.exit(1)});
-          JS
-          SOCTHINK_BILLING_DATABASE_URL=postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_wuhan_ci npm run test:wuhan-exam-billing-pg
+          mkdir -p "$SOCTHINK_DIGITAL_FILES_DIR"
+          cargo test --manifest-path backend/socthink-core/Cargo.toml postgres_batch_redeem_external_order_idempotency_and_revoke -- --ignored
+          cargo test --manifest-path backend/socthink-core/Cargo.toml postgres_resource_issue_and_redeem_require_approved_intact_asset -- --ignored
