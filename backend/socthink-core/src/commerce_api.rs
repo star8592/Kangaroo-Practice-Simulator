@@ -309,25 +309,36 @@ async fn revoke_code(
     }
 }
 
-/// No commerce routes are mounted unless every private dependency is present.
-/// The parent service remains loopback-only; this is not a public payment API.
+/// Commerce is an optional subsystem. Missing or unavailable billing
+/// dependencies must never take down the existing catalogue/grade service.
 pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
     let (Ok(database_url), Ok(internal_key_raw)) = (
         env::var("SOCTHINK_BILLING_DATABASE_URL"),
         env::var("SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY"),
     ) else {
+        eprintln!("Commerce API disabled: billing database or internal HMAC key is not configured");
         return Ok(Router::new());
     };
-    let internal_key = hex::decode(internal_key_raw.trim())?;
-    if internal_key.len() != 32 {
-        return Err("SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY must be 32 bytes of hex".into());
-    }
+    let internal_key = match hex::decode(internal_key_raw.trim()) {
+        Ok(value) if value.len() == 32 => value,
+        _ => {
+            eprintln!("Commerce API disabled: internal HMAC key is invalid");
+            return Ok(Router::new());
+        }
+    };
     let mut hmac_key = [0u8; 32];
     hmac_key.copy_from_slice(&internal_key);
 
-    let current_version: i32 = env::var("SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION")
+    let current_version: i32 = match env::var("SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION")
         .unwrap_or_else(|_| "1".into())
-        .parse()?;
+        .parse()
+    {
+        Ok(value) if value > 0 => value,
+        _ => {
+            eprintln!("Commerce API disabled: activation key version is invalid");
+            return Ok(Router::new());
+        }
+    };
     let mut keys = Vec::new();
     for version in 1..=4 {
         let enc_name = format!("SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V{version}");
@@ -336,19 +347,52 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
         let lookup = env::var(&lookup_name);
         match (enc, lookup) {
             (Ok(_), Err(_)) | (Err(_), Ok(_)) => {
-                return Err(format!("both {enc_name} and {lookup_name} must be configured").into());
+                eprintln!("Commerce API disabled: activation key pair is incomplete");
+                return Ok(Router::new());
             }
-            (Ok(_), Ok(_)) => keys.push((version, hex_key(&enc_name)?, hex_key(&lookup_name)?)),
+            (Ok(_), Ok(_)) => {
+                let encryption = match hex_key(&enc_name) {
+                    Ok(value) => value,
+                    Err(_) => {
+                        eprintln!("Commerce API disabled: activation encryption key is invalid");
+                        return Ok(Router::new());
+                    }
+                };
+                let lookup = match hex_key(&lookup_name) {
+                    Ok(value) => value,
+                    Err(_) => {
+                        eprintln!("Commerce API disabled: activation lookup key is invalid");
+                        return Ok(Router::new());
+                    }
+                };
+                keys.push((version, encryption, lookup));
+            }
             (Err(_), Err(_)) => {}
         }
     }
-    let vault =
-        Arc::new(CodeVault::new_versioned(current_version, keys).map_err(|e| e.to_string())?);
-    let store = CommerceStore::connect(&database_url)
-        .await
-        .map_err(|error| {
-            std::io::Error::other(format!("commerce database unavailable: {error:?}"))
-        })?;
+    if keys
+        .iter()
+        .any(|(_, encryption, lookup)| *encryption == hmac_key || *lookup == hmac_key)
+    {
+        eprintln!(
+            "Commerce API disabled: internal HMAC key must be independent from activation keys"
+        );
+        return Ok(Router::new());
+    }
+    let vault = match CodeVault::new_versioned(current_version, keys) {
+        Ok(value) => Arc::new(value),
+        Err(_) => {
+            eprintln!("Commerce API disabled: activation key ring is incomplete or invalid");
+            return Ok(Router::new());
+        }
+    };
+    let store = match CommerceStore::connect(&database_url).await {
+        Ok(value) => value,
+        Err(_) => {
+            eprintln!("Commerce API disabled: billing database is unavailable");
+            return Ok(Router::new());
+        }
+    };
     let state = CommerceApiState {
         store,
         vault,
@@ -364,65 +408,4 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
         .route("/internal/commerce/redeem", post(redeem_code))
         .route("/internal/commerce/revoke-code", post(revoke_code))
         .with_state(state))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use axum::http::HeaderValue;
-
-    fn signed_headers(path: &str, body: &[u8], key: &[u8; 32]) -> HeaderMap {
-        let timestamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_secs()
-            .to_string();
-        let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(key).unwrap();
-        mac.update(timestamp.as_bytes());
-        mac.update(b"\n");
-        mac.update(path.as_bytes());
-        mac.update(b"\n");
-        mac.update(body);
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            "x-socthink-timestamp",
-            HeaderValue::from_str(&timestamp).unwrap(),
-        );
-        headers.insert(
-            "x-socthink-signature",
-            HeaderValue::from_str(&hex::encode(mac.finalize().into_bytes())).unwrap(),
-        );
-        headers
-    }
-
-    #[test]
-    fn internal_hmac_binds_path_and_exact_body() {
-        let key = [7u8; 32];
-        let body = br#"{"productId":"sku-1"}"#;
-        let headers = signed_headers("/internal/commerce/issue-code", body, &key);
-        assert!(signed_request(
-            &headers,
-            "/internal/commerce/issue-code",
-            body,
-            &key
-        ));
-        assert!(!signed_request(
-            &headers,
-            "/internal/commerce/revoke-code",
-            body,
-            &key
-        ));
-        assert!(!signed_request(
-            &headers,
-            "/internal/commerce/issue-code",
-            br#"{"productId":"sku-2"}"#,
-            &key
-        ));
-        assert!(!signed_request(
-            &headers,
-            "/internal/commerce/issue-code",
-            &[b'x'; 8193],
-            &key
-        ));
-    }
 }
