@@ -1,6 +1,4 @@
 .root{--ink:#2e493b;--muted:#7e9082;min-height:100svh;background:radial-gradient(circle at 10% 8%,#fff8e7 0,transparent 28%),radial-gradient(circle at 90% 15%,#e6f6ef 0,transparent 32%),linear-gradient(180deg,#f8fbf2 0%,#f2f8ef 50%,#f8f5ec 100%);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-:global(body:has(.root)){margin:0!important;background:#f6f9f4!important}
-:global(body:has(.root)>main){width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
 .header{height:68px;padding:0 clamp(16px,4vw,56px);display:flex;align-items:center;justify-content:space-between;background:#ffffffdc;border-bottom:1px solid #e5ece3}
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}.brand>span{width:36px;height:36px;display:grid;place-items:center;border-radius:13px;background:#fff0d8;color:#d08f4b;font-size:22px}.brand strong{font-size:14px}.brand small{font-size:9px;letter-spacing:.15em;color:#9aa89b;margin-left:8px}
 .header nav{display:flex;gap:18px}.header nav a{color:#728579;text-decoration:none;font-size:11px;font-weight:800}

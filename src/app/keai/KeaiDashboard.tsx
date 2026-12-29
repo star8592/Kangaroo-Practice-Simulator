@@ -251,7 +251,7 @@ export default function KeaiDashboard() {
   const todayReviewDone = new Set(data?.summary.todayReviewKeys || []);
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-keai-layout="dashboard">
       <header className={styles.header}>
         <a href="/keai/" className={styles.brand}><span>✿</span><strong>可爱数学成长中心</strong><small>LITTLE NUMBER LAB</small></a>
         <div className={styles.headerActions}>

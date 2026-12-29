@@ -728,7 +728,7 @@ export default function KeaiApp({initialLessonId=null,initialHomework=false,lear
     : "";
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-keai-layout="home">
       <div className={styles.ambientOne} />
       <div className={styles.ambientTwo} />
       <header className={styles.topbar}>
