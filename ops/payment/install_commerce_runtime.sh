@@ -20,6 +20,9 @@ check() {
   command -v systemctl >/dev/null
   systemctl is-active --quiet postgresql || { echo "POSTGRES_NOT_ACTIVE"; return 1; }
   [[ "$(stat -c '%a' "$BILLING_ENV")" == "600" ]] || { echo "BILLING_ENV_MODE_MUST_BE_0600"; return 1; }
+  [[ -s /etc/socthink/backup-passphrase && "$(stat -c '%a' /etc/socthink/backup-passphrase)" == "600" ]] || { echo "BACKUP_PASSPHRASE_MISSING_OR_UNSAFE"; return 1; }
+  command -v gpg >/dev/null
+  command -v tar >/dev/null
   set -a
   . "$BILLING_ENV"
   set +a
@@ -84,6 +87,7 @@ chmod 0600 "$tmp_rust" "$tmp_next"
 chown root:root "$tmp_rust" "$tmp_next"
 mv -T "$tmp_rust" "$RUST_ENV"
 mv -T "$tmp_next" "$NEXT_ENV"
+bash "$ROOT/ops/payment/backup_commerce_keys.sh"
 install -o root -g root -m 0644 "$ROOT/ops/systemd/socthink-commerce.service" "$UNIT"
 install -d -o root -g root -m 0755 "$DROPIN_DIR"
 cat > "$DROPIN" <<'DROPIN_EOF'

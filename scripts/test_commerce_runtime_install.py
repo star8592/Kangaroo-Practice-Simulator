@@ -6,6 +6,7 @@ rust = Path("backend/socthink-core/src/commerce_api.rs").read_text()
 proxy = Path("src/lib/commerce-rust-proxy.ts").read_text()
 migration = Path("ops/payment/apply_commerce_migrations.sh").read_text()
 publisher = Path("ops/payment/publish_rust_commerce_binaries.sh").read_text()
+key_backup = Path("ops/payment/backup_commerce_keys.sh").read_text()
 
 assert "SOCTHINK_RUST_BIND=127.0.0.1:37872" in unit
 assert "SOCTHINK_COMMERCE_REQUIRED=1" in unit
@@ -36,6 +37,9 @@ assert "SKU_SEED=NOT_APPLIED" in migration
 assert "COMMERCE_MIGRATIONS_021_022=PASS" in migration
 assert "RUST_CATALOG_HEALTH_FAILED_ROLLED_BACK" in publisher
 assert "socthink-commerce-api" in publisher and "sha256sum -c" in publisher
+assert "COMMERCE_KEYS_BACKUP=PASS RESTORE=PASS" in key_backup
+assert "offHostReplica" in key_backup and "NOT_CONFIGURED" in key_backup
+assert 'backup_commerce_keys.sh' in installer
 assert "socthink-commerce-api" in unit
 assert "COMMERCE_SCHEMA_021_022_NOT_READY" in installer
 assert "commerce_activation_batches" in installer and "payment_evidence" in installer
