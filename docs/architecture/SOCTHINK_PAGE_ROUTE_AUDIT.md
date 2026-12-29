@@ -1,6 +1,6 @@
 # SOC THINK 全站逐页路由归属审计（代码扫描台账）
 
-审计基线：2026-12-17；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**110 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 111 个），非实际商品、试卷或动态 URL 实例数**。
+审计基线：2026-12-29；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**111 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 112 个），非实际商品、试卷或动态 URL 实例数**。
 
 > **地位**：本表是 [《全站信息架构总纲》](SOCTHINK_SITE_ARCHITECTURE_MASTER.md) 的逐页实施台账，不是另一套页面注册表、CMS、路由或授权来源。内容归属仍以 `src/lib/site-architecture.ts` 和现有业务权威目录为准。
 
@@ -72,6 +72,7 @@
 | `/assessments/english-speaking` | 全部考试 | `/assessments` | 公开内容 | 统一考试目录语言类 → 全国英语听说目录 → 城市年份专版、综合模拟与发音复练 |
 | `/assessments/english-speaking/[city]` | 全部考试 | `/assessments/english-speaking` | 公开跳转 | 城市简称 → 当前已核版本专页 |
 | `/assessments/english-speaking/[city]/[year]` | 全部考试 | `/assessments/english-speaking/[city]` | 公开动态内容 | 五个已登记城市年份版本 → 独立考纲、原创模拟及精确专项入口 |
+| `/assessments/english-speaking/wuhan-buyout` | 全部考试 | `/assessments/english-speaking` | 受控购买 noindex | 武汉听说软件一次性买断；统一微信账本核验身份与已购权益，不进入 Sitemap |
 | `/learn` | 技能实训 | `/` | 一级业务 | 职业学习主入口；真实实训链接复用原技能模块 |
 | `/practice` | 求职训练 | `/` | 一级业务 | 岗位模拟笔试/面试主入口；实际执行复用现有权威代码 |
 | `/career` | 职业岗位 | `/` | 一级业务 | 全站公共导航唯一注册表 |
