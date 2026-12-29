@@ -42,6 +42,7 @@
 | `/admin/activate` | 管理后台 | `/admin/login` | 邀请流程 | 仅一次性管理员邀请，不公开导航 |
 | `/admin/competition-source-watch` | 管理后台 | `/admin` | 管理员 | AdminOperationsNav → 赛事来源审核 |
 | `/admin/classroom` | 管理后台 | `/admin` | 管理员 | AdminOperationsNav → 英语课堂与教师；网站所有者授权后审批老师 |
+| `/admin/commerce/activation` | 管理后台 | `/admin` | 管理员 | 统一卡密发行、批量导出、外部订单签发与退款撤权；管理员操作留痕 |
 | `/admin/platform-authorizations` | 管理后台 | `/admin` | 管理员 | 仅网站 Owner 可查询微信用户及授予、撤销模块管理权限 |
 | `/admin/families` | 管理后台 | `/admin` | 管理员 | 管理后台内的专用页面 |
 | `/admin/feedback` | 管理后台 | `/admin` | 管理员 | 管理后台内的专用页面 |
