@@ -2,6 +2,8 @@
 import {useState} from "react";
 type IssueResult={ok?:boolean;code?:string;codeId?:string;replayed?:boolean;error?:string};
 type RevokeResult={ok?:boolean;revoked?:boolean;error?:string};
+type LookupItem={codeId:string;productId:string;channel:string;externalOrderId:string|null;state:"issued"|"redeemed"|"revoked";priceMinor:number;currency:string;title:string;createdAt:string;redeemedAt:string|null;revokedAt:string|null;sourceOrderId:string|null;sourceOrderState:string|null};
+type LookupResult={ok?:boolean;items?:LookupItem[];error?:string};
 const field="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-600 focus:ring-2 focus:ring-slate-200";
 const label="mb-1 block text-sm font-medium text-slate-700";
 export default function ActivationWorkbench({mode}:{mode:"issue"|"refund"}){
@@ -12,6 +14,9 @@ export default function ActivationWorkbench({mode}:{mode:"issue"|"refund"}){
   const [paymentVerified,setPaymentVerified]=useState(false);
   const [issued,setIssued]=useState<IssueResult|null>(null);
   const [codeId,setCodeId]=useState("");
+  const [lookup,setLookup]=useState("");
+  const [lookupItems,setLookupItems]=useState<LookupItem[]>([]);
+  const [lookupBusy,setLookupBusy]=useState(false);
   const [refundEvidence,setRefundEvidence]=useState("");
   const [refundVerified,setRefundVerified]=useState(false);
   const [message,setMessage]=useState("");
@@ -29,6 +34,19 @@ export default function ActivationWorkbench({mode}:{mode:"issue"|"refund"}){
       setIssued(result);
     }catch(e){setIsError(true);setMessage(e instanceof Error?e.message:"签发失败")}
     finally{setBusy(false)}
+  }
+  async function findOrder(){
+    setLookupBusy(true);setMessage("");setIsError(false);setLookupItems([]);
+    try{
+      const response=await fetch("/api/admin/commerce/lookup-activation",{method:"POST",
+        headers:{"content-type":"application/json"},credentials:"same-origin",
+        body:JSON.stringify({lookup})});
+      const result=await response.json() as LookupResult;
+      if(!response.ok||!result.ok)throw new Error(result.error||"查询失败");
+      setLookupItems(result.items||[]);
+      if(!(result.items||[]).length)setMessage("没有找到匹配的订单或卡密。请使用完整订单号或卡密编号精确查询。");
+    }catch(e){setIsError(true);setMessage(e instanceof Error?e.message:"查询失败")}
+    finally{setLookupBusy(false)}
   }
   async function revoke(){
     setBusy(true);setMessage("");setIsError(false);
@@ -51,6 +69,23 @@ export default function ActivationWorkbench({mode}:{mode:"issue"|"refund"}){
       <h2 className="text-lg font-semibold text-slate-900">确认退款后撤销权益</h2>
       <p className="text-sm leading-6 text-slate-600">请先在原购买平台完成退款并核对订单号、退款凭证。系统会再次核对卡密绑定的原订单；这里不会向支付平台发起退款。</p>
     </div>
+    <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+      <label className="min-w-0 flex-1"><span className={label}>按完整订单号或卡密编号查询</span><input className={field} value={lookup} onChange={e=>setLookup(e.target.value)} placeholder="输入小红书订单号或 ac_…" onKeyDown={e=>{if(e.key==="Enter"&&!lookupBusy&&lookup.trim())findOrder()}}/></label>
+      <button disabled={lookupBusy||!lookup.trim()} onClick={findOrder} className="self-end rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-800 disabled:opacity-40">{lookupBusy?"查询中…":"查询订单"}</button>
+    </div>
+    {lookupItems.length>0&&<div className="mt-4 space-y-3" aria-live="polite">
+      <p className="text-sm font-medium text-slate-700">找到 {lookupItems.length} 条匹配记录。核对商品与订单后选择对应卡密：</p>
+      {lookupItems.map(item=><article key={item.codeId} className="rounded-xl border border-slate-200 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium text-slate-900">{item.title}</span>
+          <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-700">{item.state==="issued"?"未激活":item.state==="redeemed"?"已激活":"已撤销"}</span>
+        </div>
+        <p className="mt-2 break-all text-xs text-slate-600">卡密编号：{item.codeId}</p>
+        <p className="mt-1 break-all text-xs text-slate-600">原订单：{item.externalOrderId||"未记录"} · 渠道：{item.channel}</p>
+        <p className="mt-1 text-xs text-slate-600">金额：{(item.priceMinor/100).toFixed(2)} {item.currency} · 账本订单状态：{item.sourceOrderState||"尚未兑换"}</p>
+        <button disabled={item.state==="revoked"||!item.externalOrderId} onClick={()=>{setCodeId(item.codeId);setExternalOrderId(item.externalOrderId||"");setMessage("");setIsError(false)}} className="mt-3 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 disabled:opacity-40">{codeId===item.codeId?"已选中":"选择此记录"}</button>
+      </article>)}
+    </div>}
     <div className="mt-5 grid gap-4">
       <label className="block"><span className={label}>卡密编号</span><input className={field} value={codeId} onChange={e=>setCodeId(e.target.value.trim())} placeholder="ac_…"/></label>
       <label className="block"><span className={label}>原购买平台订单号</span><input className={field} value={externalOrderId} onChange={e=>setExternalOrderId(e.target.value)} placeholder="必须与签发时的订单号完全一致"/></label>

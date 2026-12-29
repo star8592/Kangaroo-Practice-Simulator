@@ -20,9 +20,17 @@ for(const term of [
   'paymentEvidence','proxyCommerceRust'
 ]) assert.ok(issueRoute.includes(term),`issue-code gateway missing invariant: ${term}`);
 const revokeRoute=readFileSync("src/app/api/admin/commerce/revoke-code/route.ts","utf8");
+const lookupRoute=readFileSync("src/app/api/admin/commerce/lookup-activation/route.ts","utf8");
+for(const term of ['platformAdminPrincipal(req.cookies)','sameOriginMutation(req)','lookup.length>200','proxyCommerceRust'])
+  assert.ok(lookupRoute.includes(term),`lookup route missing admin/security invariant: ${term}`);
+const rustApi=readFileSync("backend/socthink-core/src/commerce_api.rs","utf8");
+assert.ok(rustApi.includes('/internal/commerce/lookup-activation'), 'Rust API must expose signed admin lookup');
 const rustStore=readFileSync("backend/socthink-core/src/commerce_store.rs","utf8");
 assert.ok(rustStore.includes('external_order_id.as_deref() != Some(expected_external_order_id)'), 'revocation must bind to the exact original external order');
 assert.ok(rustStore.includes('refund_evidence={reason}'), 'refund evidence must be retained in the audit record');
+assert.ok(rustStore.includes("commerce.activation.lookup"), 'admin lookup must be audited');
+assert.ok(rustStore.includes('sha256:{lookup_digest}'), 'raw order identifiers must not be copied into lookup audit resource keys');
+assert.ok(rustStore.includes('lookup must not expose buyer account identifiers'), 'lookup must not expose buyer account identifiers');
 for(const term of [
   'platformAdminPrincipal(req.cookies)','sameOriginMutation(req)',
   'SOCTHINK_ACTIVATION_REVOCATION_ENABLED!=="1"','refundVerified!==true','externalOrderId.length>200',

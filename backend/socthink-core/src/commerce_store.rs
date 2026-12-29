@@ -470,6 +470,58 @@ impl CommerceStore {
         Ok((order_id, false))
     }
 
+    /// Exact-match lookup for the authenticated commerce administrator.
+    /// Results omit plaintext codes and buyer identifiers; the access audit is
+    /// committed in the same transaction as the lookup.
+    pub async fn lookup_activation_codes(
+        &self,
+        lookup: &str,
+        actor_id: &str,
+    ) -> Result<Vec<serde_json::Value>, CommerceError> {
+        let lookup = lookup.trim();
+        if lookup.is_empty() || lookup.len() > 200 || actor_id.trim().is_empty() {
+            return Err(CommerceError::InvalidCode);
+        }
+        let mut tx = self.pool.begin().await?;
+        let rows = sqlx::query(
+            "SELECT c.id,c.product_id,c.channel,c.external_order_id,c.state,c.price_minor,c.currency,c.title_snapshot,c.created_at::text AS created_at,c.redeemed_at::text AS redeemed_at,c.revoked_at::text AS revoked_at,c.source_order_id,bo.state AS source_order_state FROM commerce_activation_codes c LEFT JOIN billing_orders bo ON bo.id=c.source_order_id WHERE c.id=$1 OR c.external_order_id=$1 ORDER BY c.created_at DESC LIMIT 20",
+        )
+        .bind(lookup)
+        .fetch_all(&mut *tx)
+        .await?;
+        let items: Result<Vec<serde_json::Value>, CommerceError> = rows
+            .into_iter()
+            .map(|row| {
+                Ok(serde_json::json!({
+                    "codeId": row.try_get::<String, _>("id")?,
+                    "productId": row.try_get::<String, _>("product_id")?,
+                    "channel": row.try_get::<String, _>("channel")?,
+                    "externalOrderId": row.try_get::<Option<String>, _>("external_order_id")?,
+                    "state": row.try_get::<String, _>("state")?,
+                    "priceMinor": row.try_get::<i64, _>("price_minor")?,
+                    "currency": row.try_get::<String, _>("currency")?,
+                    "title": row.try_get::<String, _>("title_snapshot")?,
+                    "createdAt": row.try_get::<String, _>("created_at")?,
+                    "redeemedAt": row.try_get::<Option<String>, _>("redeemed_at")?,
+                    "revokedAt": row.try_get::<Option<String>, _>("revoked_at")?,
+                    "sourceOrderId": row.try_get::<Option<String>, _>("source_order_id")?,
+                    "sourceOrderState": row.try_get::<Option<String>, _>("source_order_state")?
+                }))
+            })
+            .collect();
+        let items = items?;
+        let lookup_digest = hex::encode(Sha256::digest(lookup.as_bytes()));
+        let decision = format!("exact_match_lookup;result_count={}", items.len());
+        sqlx::query("INSERT INTO billing_access_audit(actor_id,capability,resource_key,decision,policy_version) VALUES($1,'commerce.activation.lookup',$2,$3,'commerce-v1')")
+            .bind(actor_id)
+            .bind(format!("sha256:{lookup_digest}"))
+            .bind(decision)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(items)
+    }
+
     /// Operator-confirmed revocation. External refund evidence must be verified before calling.
     pub async fn revoke(
         &self,
@@ -612,6 +664,27 @@ mod tests {
             .await
             .unwrap();
         assert!(!replayed);
+        let lookup = store
+            .lookup_activation_codes("xhs-test-order-001", "operator-test")
+            .await
+            .unwrap();
+        assert_eq!(lookup.len(), 1);
+        assert_eq!(lookup[0]["codeId"], external_code_id);
+        assert_eq!(lookup[0]["state"], "issued");
+        assert!(
+            lookup[0].get("code").is_none(),
+            "lookup must never expose plaintext activation codes"
+        );
+        assert!(
+            lookup[0].get("parentId").is_none(),
+            "lookup must not expose buyer account identifiers"
+        );
+        let lookup_audit: (String, String) = sqlx::query_as(
+            "SELECT capability,resource_key FROM billing_access_audit WHERE actor_id='operator-test' AND capability='commerce.activation.lookup' ORDER BY id DESC LIMIT 1"
+        ).fetch_one(&store.pool).await.unwrap();
+        assert_eq!(lookup_audit.0, "commerce.activation.lookup");
+        assert!(lookup_audit.1.starts_with("sha256:"));
+        assert!(!lookup_audit.1.contains("xhs-test-order-001"));
         let (same_id, same_code, replayed) = store
             .issue_for_external_order(
                 &vault,
