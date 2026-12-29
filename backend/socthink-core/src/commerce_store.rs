@@ -21,6 +21,8 @@ pub enum CommerceError {
     InvalidCode,
     AlreadyUsed,
     RefundOrderMismatch,
+    TestCodeExpired,
+    TestCodeAccountMismatch,
     CorruptCode,
 }
 impl From<sqlx::Error> for CommerceError {
@@ -299,6 +301,188 @@ impl CommerceStore {
         }
         tx.commit().await?;
         Ok((batch_id, codes))
+    }
+
+    /// Issues a short-lived, zero-revenue test code bound to the current admin's
+    /// authenticated parent account. Redemption creates only a temporary test
+    /// entitlement; it never creates a billing order or paid revenue record.
+    pub async fn issue_test_code(
+        &self,
+        vault: &CodeVault,
+        product_id: &str,
+        test_parent_id: &str,
+        actor_id: &str,
+        key_version: i32,
+    ) -> Result<(String, String, String), CommerceError> {
+        if test_parent_id.trim().is_empty()
+            || test_parent_id.len() > 200
+            || actor_id.trim().is_empty()
+            || actor_id.len() > 200
+            || key_version < 1
+        {
+            return Err(CommerceError::InvalidBatch);
+        }
+        let mut tx = self.pool.begin().await?;
+        let snapshot = load_sale_snapshot(&mut *tx, product_id).await?;
+        if snapshot.content_kind != "exam" {
+            return Err(CommerceError::InvalidProduct);
+        }
+        snapshot.verify_resource()?;
+        let code_id = new_id("tac")?;
+        let (plain, sealed) = vault
+            .issue_with_version(&code_id, key_version)
+            .map_err(|_| CommerceError::CorruptCode)?;
+        let expires_at: String = sqlx::query_scalar(
+            "INSERT INTO commerce_activation_test_codes(id,product_id,test_parent_id,created_by,lookup_digest,sealed_code,key_version,content_kind,content_id,title_snapshot,resource_sha256,resource_size_bytes,resource_file_name,resource_mime_type,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,now()+interval '10 minutes') RETURNING expires_at::text"
+        )
+        .bind(&code_id)
+        .bind(product_id)
+        .bind(test_parent_id)
+        .bind(actor_id)
+        .bind(sealed.lookup.to_vec())
+        .bind(&sealed.ciphertext)
+        .bind(key_version)
+        .bind(&snapshot.content_kind)
+        .bind(&snapshot.content_id)
+        .bind(&snapshot.title)
+        .bind(&snapshot.resource_sha256)
+        .bind(snapshot.resource_size_bytes)
+        .bind(&snapshot.resource_file_name)
+        .bind(&snapshot.resource_mime_type)
+        .fetch_one(&mut *tx)
+        .await?;
+        sqlx::query("INSERT INTO billing_access_audit(actor_id,capability,resource_key,decision,policy_version) VALUES($1,'commerce.activation.test.issue',$2,'one_time_test_code;code_ttl_minutes=10;entitlement_ttl_minutes=60','commerce-test-v1')")
+            .bind(actor_id)
+            .bind(&code_id)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok((code_id, plain, expires_at))
+    }
+
+    /// Test-code redemption is account-bound, single-use, and time-limited.
+    /// It writes only to billing_test_item_entitlements, never billing_orders.
+    pub async fn redeem_test_code(
+        &self,
+        vault: &CodeVault,
+        code: &str,
+        authenticated_parent_id: &str,
+    ) -> Result<Option<(String, bool, String)>, CommerceError> {
+        if authenticated_parent_id.trim().is_empty() {
+            return Err(CommerceError::InvalidCode);
+        }
+        let digests = vault
+            .lookup_all(code)
+            .map_err(|_| CommerceError::InvalidCode)?;
+        let digest_bytes: Vec<Vec<u8>> = digests.iter().map(|d| d.to_vec()).collect();
+        let mut tx = self.pool.begin().await?;
+        let row = sqlx::query(
+            "SELECT id,product_id,test_parent_id,lookup_digest,sealed_code,key_version,content_kind,content_id,title_snapshot,resource_sha256,resource_size_bytes,resource_file_name,resource_mime_type,state,expires_at > now() AS code_valid,redeemed_by_parent_id FROM commerce_activation_test_codes WHERE lookup_digest=ANY($1::bytea[]) FOR UPDATE"
+        )
+        .bind(digest_bytes)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(row) = row else {
+            tx.rollback().await?;
+            return Ok(None);
+        };
+        let id: String = row.try_get("id")?;
+        let bound_parent: String = row.try_get("test_parent_id")?;
+        if bound_parent != authenticated_parent_id {
+            return Err(CommerceError::TestCodeAccountMismatch);
+        }
+        let state: String = row.try_get("state")?;
+        if state == "redeemed" {
+            let existing = sqlx::query(
+                "SELECT id,expires_at::text AS expires_at,expires_at > now() AND revoked_at IS NULL AS active FROM billing_test_item_entitlements WHERE source_test_code_id=$1"
+            )
+            .bind(&id)
+            .fetch_optional(&mut *tx)
+            .await?;
+            let Some(existing) = existing else {
+                return Err(CommerceError::CorruptCode);
+            };
+            if !existing.try_get::<bool, _>("active")? {
+                return Err(CommerceError::TestCodeExpired);
+            }
+            let entitlement_id: String = existing.try_get("id")?;
+            let expires_at: String = existing.try_get("expires_at")?;
+            tx.commit().await?;
+            return Ok(Some((entitlement_id, true, expires_at)));
+        }
+        if state != "issued" {
+            return Err(CommerceError::AlreadyUsed);
+        }
+        if !row.try_get::<bool, _>("code_valid")? {
+            return Err(CommerceError::TestCodeExpired);
+        }
+        let sealed = sealed_from_bytes(row.try_get("lookup_digest")?, row.try_get("sealed_code")?)?;
+        let key_version: i32 = row.try_get("key_version")?;
+        let recovered = vault
+            .recover_with_version(&id, &sealed, key_version)
+            .map_err(|_| CommerceError::CorruptCode)?;
+        if recovered != code.to_ascii_lowercase() {
+            return Err(CommerceError::InvalidCode);
+        }
+        let product_id: String = row.try_get("product_id")?;
+        let content_kind: String = row.try_get("content_kind")?;
+        if content_kind != "exam" {
+            return Err(CommerceError::InvalidProduct);
+        }
+        let content_id: String = row.try_get("content_id")?;
+        let title: String = row.try_get("title_snapshot")?;
+        let resource_sha256: Option<String> = row.try_get("resource_sha256")?;
+        let resource_size_bytes: Option<i64> = row.try_get("resource_size_bytes")?;
+        let resource_file_name: Option<String> = row.try_get("resource_file_name")?;
+        let resource_mime_type: Option<String> = row.try_get("resource_mime_type")?;
+        let approval = sqlx::query(
+            "SELECT rights_approved,delivery_verified,access_restricted FROM billing_products WHERE id=$1 FOR SHARE"
+        )
+        .bind(&product_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(CommerceError::InvalidProduct)?;
+        if !approval.try_get::<bool, _>("rights_approved")?
+            || !approval.try_get::<bool, _>("delivery_verified")?
+            || !approval.try_get::<bool, _>("access_restricted")?
+        {
+            return Err(CommerceError::InvalidProduct);
+        }
+        let snapshot = SaleSnapshot {
+            price_minor: 0,
+            currency: "CNY".to_string(),
+            content_kind: content_kind.clone(),
+            content_id: content_id.clone(),
+            title,
+            resource_sha256: resource_sha256.clone(),
+            resource_size_bytes,
+            resource_file_name: resource_file_name.clone(),
+            resource_mime_type: resource_mime_type.clone(),
+        };
+        snapshot.verify_resource()?;
+        let entitlement_id = new_id("tent")?;
+        let expires_at: String = sqlx::query_scalar(
+            "INSERT INTO billing_test_item_entitlements(id,payer_parent_id,source_test_code_id,content_kind,content_id,expires_at) VALUES($1,$2,$3,$4,$5,now()+interval '60 minutes') RETURNING expires_at::text"
+        )
+        .bind(&entitlement_id)
+        .bind(authenticated_parent_id)
+        .bind(&id)
+        .bind(&content_kind)
+        .bind(&content_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        sqlx::query("UPDATE commerce_activation_test_codes SET state='redeemed',redeemed_by_parent_id=$2,redeemed_at=now() WHERE id=$1 AND state='issued'")
+            .bind(&id)
+            .bind(authenticated_parent_id)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("INSERT INTO billing_access_audit(actor_id,capability,resource_key,decision,policy_version) VALUES($1,'commerce.activation.test.redeem',$2,'temporary_entitlement_granted;ttl_minutes=60','commerce-test-v1')")
+            .bind(authenticated_parent_id)
+            .bind(&id)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(Some((entitlement_id, false, expires_at)))
     }
 
     /// Issues exactly one code for a verified external sales-channel order.
@@ -651,6 +835,66 @@ mod tests {
         sqlx::query("INSERT INTO billing_products(id,amount_minor,currency,enabled,product_kind,content_kind,content_id,rights_approved,delivery_verified,access_restricted,title_zh) VALUES($1,3990,'CNY',true,'item','exam','english-speaking:wuhan-2027',true,true,true,'武汉2027中考英语听说机考模拟软件') ON CONFLICT(id) DO UPDATE SET amount_minor=3990,currency='CNY',enabled=true,product_kind='item',content_kind='exam',content_id='english-speaking:wuhan-2027',title_zh='武汉2027中考英语听说机考模拟软件',rights_approved=true,delivery_verified=true,access_restricted=true")
             .bind(product_id).execute(&store.pool).await.unwrap();
         let vault = CodeVault::new([11; 32], [22; 32]).unwrap();
+        let orders_before_test: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM billing_orders WHERE payer_parent_id='par_test_account' AND product_id=$1"
+        ).bind(product_id).fetch_one(&store.pool).await.unwrap();
+        let (test_code_id, test_code, test_code_expires) = store
+            .issue_test_code(&vault, product_id, "par_test_account", "operator-test", 1)
+            .await
+            .unwrap();
+        assert_eq!(test_code.len(), 32);
+        assert!(test_code_id.starts_with("tac_"));
+        assert!(!test_code_expires.is_empty());
+        assert!(matches!(
+            store
+                .redeem_test_code(&vault, &test_code, "par_other_account")
+                .await,
+            Err(CommerceError::TestCodeAccountMismatch)
+        ));
+        let (test_entitlement_id, test_replayed, test_entitlement_expires) = store
+            .redeem_test_code(&vault, &test_code, "par_test_account")
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(!test_replayed);
+        assert!(!test_entitlement_expires.is_empty());
+        let (same_test_entitlement, test_replayed, _) = store
+            .redeem_test_code(&vault, &test_code, "par_test_account")
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(test_replayed);
+        assert_eq!(same_test_entitlement, test_entitlement_id);
+        let test_grant: (String,String,String) = sqlx::query_as(
+            "SELECT payer_parent_id,content_kind,content_id FROM billing_test_item_entitlements WHERE id=$1"
+        ).bind(&test_entitlement_id).fetch_one(&store.pool).await.unwrap();
+        assert_eq!(
+            test_grant,
+            (
+                "par_test_account".into(),
+                "exam".into(),
+                "english-speaking:wuhan-2027".into()
+            )
+        );
+        let orders_after_test: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM billing_orders WHERE payer_parent_id='par_test_account' AND product_id=$1"
+        ).bind(product_id).fetch_one(&store.pool).await.unwrap();
+        assert_eq!(
+            orders_after_test, orders_before_test,
+            "test redemption must not create billing orders or revenue"
+        );
+        let expiring_test_code = store
+            .issue_test_code(&vault, product_id, "par_test_account", "operator-test", 1)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE commerce_activation_test_codes SET created_at=now()-interval '11 minutes',expires_at=now()-interval '1 minute' WHERE id=$1")
+            .bind(&expiring_test_code.0).execute(&store.pool).await.unwrap();
+        assert!(matches!(
+            store
+                .redeem_test_code(&vault, &expiring_test_code.1, "par_test_account")
+                .await,
+            Err(CommerceError::TestCodeExpired)
+        ));
         let (external_code_id, external_code, replayed) = store
             .issue_for_external_order(
                 &vault,
@@ -820,6 +1064,10 @@ mod tests {
                 .await
                 .unwrap();
         assert_eq!(remaining, "revoked");
+        sqlx::query("DELETE FROM billing_test_item_entitlements WHERE source_test_code_id IN (SELECT id FROM commerce_activation_test_codes WHERE created_by='operator-test' AND test_parent_id='par_test_account')")
+            .execute(&store.pool).await.unwrap();
+        sqlx::query("DELETE FROM commerce_activation_test_codes WHERE created_by='operator-test' AND test_parent_id='par_test_account'")
+            .execute(&store.pool).await.unwrap();
         sqlx::query("DELETE FROM commerce_activation_codes WHERE channel='xiaohongshu_personal' AND external_order_id='xhs-test-order-001'")
             .execute(&store.pool)
             .await

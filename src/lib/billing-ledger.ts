@@ -513,6 +513,7 @@ export async function verifiedGrantsForParent(parentId:string,now=new Date()):Pr
 /** Item access is verified against the same settled orders, not a client-owned flag.
  * The caller must derive buyerId from an authenticated WeChat session.
  */
+/** Paid ownership only. Temporary administrator test access is deliberately excluded. */
 export async function hasVerifiedItemEntitlement(
   buyerId:string,contentKind:"exam"|"resource"|"report",contentId:string,
 ):Promise<boolean>{
@@ -528,6 +529,22 @@ export async function hasVerifiedItemEntitlement(
         AND o.state='paid' AND e.revoked_at IS NULL
     ) AS owned`,[buyerId,contentKind,contentId]);
   return r.rows[0]?.owned===true;
+}
+
+/** Temporary exam access is a separate, non-financial projection. */
+export async function hasTemporaryTestItemEntitlement(
+  buyerId:string,contentKind:"exam",contentId:string,
+):Promise<boolean>{
+  if(!/^par_[a-zA-Z0-9_]+$/.test(buyerId) || contentKind!=="exam" ||
+     !contentId || contentId.length>200)
+    throw new BillingConflictError("Invalid temporary test entitlement lookup");
+  const r=await billingPool().query<{active:boolean}>(`
+    SELECT EXISTS (
+      SELECT 1 FROM billing_test_item_entitlements t
+      WHERE t.payer_parent_id=$1 AND t.content_kind='exam' AND t.content_id=$2
+        AND t.revoked_at IS NULL AND t.expires_at>now()
+    ) AS active`,[buyerId,contentId]);
+  return r.rows[0]?.active===true;
 }
 export async function verifiedParentsForStudent(studentId:string):Promise<string[]>{
   const x=await billingPool().query<{parent_id:string}>("SELECT parent_id FROM billing_family_links WHERE student_id=$1 AND status='active'",[studentId]);

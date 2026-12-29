@@ -9,7 +9,8 @@ const reply=(body:Record<string,unknown>,status:number)=>NextResponse.json(body,
 
 /** Session/authentication gateway only. Rust owns voucher lookup, locking and entitlement writes. */
 export async function POST(req:NextRequest){
-  if(process.env.SOCTHINK_ACTIVATION_REDEMPTION_ENABLED!=="1")
+  if(process.env.SOCTHINK_ACTIVATION_REDEMPTION_ENABLED!=="1"&&
+    process.env.SOCTHINK_ACTIVATION_TEST_ENABLED!=="1")
     return reply({error:"ACTIVATION_NOT_ENABLED"},503);
   const parent=parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
   if(!parent?.active)return reply({error:"LOGIN_REQUIRED"},401);

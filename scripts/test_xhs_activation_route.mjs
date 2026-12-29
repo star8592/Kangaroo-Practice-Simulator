@@ -3,7 +3,8 @@ import {readFileSync} from "node:fs";
 
 const route=readFileSync("src/app/api/activation/redeem/route.ts","utf8");
 for(const term of [
-  'SOCTHINK_ACTIVATION_REDEMPTION_ENABLED!=="1"',
+  '(process.env.SOCTHINK_ACTIVATION_REDEMPTION_ENABLED!=="1"&&',
+  'SOCTHINK_ACTIVATION_TEST_ENABLED!=="1")',
   'parentFromSessionToken',
   'PARENT_SESSION_COOKIE',
   'proxyCommerceRust',
@@ -19,16 +20,25 @@ for(const term of [
   'SOCTHINK_ACTIVATION_ISSUANCE_ENABLED!=="1"','paymentVerified!==true',
   'paymentEvidence','proxyCommerceRust'
 ]) assert.ok(issueRoute.includes(term),`issue-code gateway missing invariant: ${term}`);
+const testIssueRoute=readFileSync("src/app/api/admin/commerce/issue-test-code/route.ts","utf8");
+for(const term of ['SOCTHINK_ACTIVATION_TEST_ENABLED!=="1"','platformAdminPrincipal(req.cookies)',
+  'parentFromSessionToken','PARENT_SESSION_COOKIE','PARENT_WECHAT_VERIFICATION_REQUIRED','sameOriginMutation(req)','testParentId:parent.id','proxyCommerceRust'])
+  assert.ok(testIssueRoute.includes(term),`admin test-code route missing security invariant: ${term}`);
+assert.ok(!testIssueRoute.includes('paymentVerified'), 'test-code route must not pretend to verify payment');
 const revokeRoute=readFileSync("src/app/api/admin/commerce/revoke-code/route.ts","utf8");
 const lookupRoute=readFileSync("src/app/api/admin/commerce/lookup-activation/route.ts","utf8");
 for(const term of ['platformAdminPrincipal(req.cookies)','sameOriginMutation(req)','lookup.length>200','proxyCommerceRust'])
   assert.ok(lookupRoute.includes(term),`lookup route missing admin/security invariant: ${term}`);
 const rustApi=readFileSync("backend/socthink-core/src/commerce_api.rs","utf8");
 assert.ok(rustApi.includes('/internal/commerce/lookup-activation'), 'Rust API must expose signed admin lookup');
+assert.ok(rustApi.includes('/internal/commerce/issue-test-code'), 'Rust API must expose signed admin test issuance');
+assert.ok(rustApi.includes('test_enabled'), 'Rust test-code feature must be independently gated');
 const rustStore=readFileSync("backend/socthink-core/src/commerce_store.rs","utf8");
 assert.ok(rustStore.includes('external_order_id.as_deref() != Some(expected_external_order_id)'), 'revocation must bind to the exact original external order');
 assert.ok(rustStore.includes('refund_evidence={reason}'), 'refund evidence must be retained in the audit record');
 assert.ok(rustStore.includes("commerce.activation.lookup"), 'admin lookup must be audited');
+assert.ok(rustStore.includes("commerce.activation.test.issue"), 'admin test issuance must be audited');
+assert.ok(rustStore.includes("billing_test_item_entitlements"), 'test redemption must use isolated temporary entitlements');
 assert.ok(rustStore.includes('sha256:{lookup_digest}'), 'raw order identifiers must not be copied into lookup audit resource keys');
 assert.ok(rustStore.includes('lookup must not expose buyer account identifiers'), 'lookup must not expose buyer account identifiers');
 for(const term of [

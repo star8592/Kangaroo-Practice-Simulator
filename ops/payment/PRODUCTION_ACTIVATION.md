@@ -213,3 +213,13 @@ The Nginx candidate now uses a named redirect location so the 401/403 auth gate 
 - Next.js 16.4.5 Webpack 生产构建：编译、TypeScript、149 个静态页面生成及路由清单全部通过；包含 `/api/admin/commerce/lookup-activation`。
 
 注意：该验收证明本地隔离环境的真实数据库/API闭环，不等同于生产发布。公网部署、生产 systemd 服务验收、小红书真实订单付款与自动交付仍需独立完成。
+
+
+## 管理员免付款测试卡（023）
+
+- 新增独立开关 `SOCTHINK_ACTIVATION_TEST_ENABLED`，安装器默认写入 `0`；不依赖也不自动开启真实销售签发开关。
+- 只有平台管理员且同一浏览器存在有效家长登录会话时，才能为当前家长账号签发测试卡；不接受客户端传入任意买家 ID。
+- 测试卡只允许已审核的 exam SKU；签发要求平台管理员与同一浏览器中的已完成微信验证的家长账号会话。签发后 10 分钟内可兑换，且只允许绑定的家长账号兑换；兑换后临时权益有效 60 分钟。
+- 测试兑换写入 `commerce_activation_test_codes` 与 `billing_test_item_entitlements`，不创建 `billing_orders`、不产生 paid 状态、不计入营收/订单数。
+- 测试权益仅在有效期内通过统一 `hasVerifiedItemEntitlement` 访问检查；不会被视为已付款购买，仍允许用户走正常付费购买流程。
+- 测试卡和临时权益到期后自动失效；生产默认关闭，启用测试时仍需保留独立审计与 HMAC 内部调用。
