@@ -199,3 +199,17 @@ The Nginx candidate now uses a named redirect location so the 401/403 auth gate 
 - 查询操作写入 `billing_access_audit`，以查询值的 SHA-256 摘要作为资源键，不把原始外部订单号写入审计资源键。
 - 管理员选择核对后的记录后，原卡密编号和原订单号自动带入撤权表单；最终撤权仍由 Rust 事务再次校验订单绑定。
 - 真实 PostgreSQL 集成测试仍必须在隔离的 `*_ci` 数据库中执行；本轮环境没有可用的隔离数据库凭据，不得改用生产账本或放宽测试保护。
+
+
+## 2026-12-30：隔离 PostgreSQL 真实集成验收
+
+本轮在临时 PostgreSQL 18.7 独立集群中建立两个仅用于测试的 `*_ci` 数据库；数据库目录位于 `/tmp`，未连接生产账本、真实支付渠道或客户数据。测试 API 只绑定 `127.0.0.1:37883`，使用独立合成 HMAC/加密/查询密钥。
+
+- Rust CommerceStore PostgreSQL 集成：批量制卡、订单签发幂等、重复兑换、跨账号拒绝、商品快照、退款订单绑定、撤权及管理员查询审计：1/1 通过。
+- Rust 私有资源集成：篡改文件拒绝签发、签发后篡改拒绝兑换、恢复原始 SHA-256 文件后成功兑换：1/1 通过。
+- `npm run test:billing-ledger`：完整通过，覆盖支付账本、订阅与单品权益、退款撤权、机构席位、月度/按次服务、管理员卡密签发/买家激活/退款撤权，并实际通过 Next.js 管理员查询路由 → HMAC loopback → Rust API 查询订单；确认不返回明文卡密/买家账号标识，审计资源键仅为 SHA-256 摘要。
+- `cargo test --lib`：37 passed、0 failed；3 项按设计忽略（其中两个 PostgreSQL 专项测试已在隔离数据库单独执行并通过，容量基准仍保留为显式忽略项）。
+- `test:xhs-activation-route`、`test:activation-vault`、`test:digital-sales-policy`、`test:engineering-contract`：全部通过。
+- Next.js 16.4.5 Webpack 生产构建：编译、TypeScript、149 个静态页面生成及路由清单全部通过；包含 `/api/admin/commerce/lookup-activation`。
+
+注意：该验收证明本地隔离环境的真实数据库/API闭环，不等同于生产发布。公网部署、生产 systemd 服务验收、小红书真实订单付款与自动交付仍需独立完成。
