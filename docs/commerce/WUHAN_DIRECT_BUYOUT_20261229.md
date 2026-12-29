@@ -7,12 +7,15 @@ Existing payment API performs the official Native checkout; no card, XHS,
 second merchant, credential duplication or fake payment pathway.
 
 ## Release order
-1. Publish central Next APIs/purchase page from main using existing publisher and
-   verify production release SHA and read-only access/authorize endpoint.
+1. Publish the purchase page and the existing `/api/platform/billing/me` handler
+   from main using the existing publisher; verify production release SHA and
+   the read-only account-entitlement response. No new Next API route is added.
    Draft SKU SQL is deliberately not auto-applied and does not enable sales.
 2. Publish matching AccentLab exam UI candidate (branch
    feat/wuhan-direct-buyout-access-20261229) using its existing rollback-capable publisher.
-   Start checks the same-origin authorize endpoint, including region-picker entry.
+   Start checks the same-origin `/api/platform/billing/me` entitlement response.
+   The same existing endpoint validates Nginx `auth_request` requests via the
+   internal original-URI header, including direct entry and region-picker entry.
    Apply the exact-route nginx candidate as part of normal release after nginx -t
    and rollback copy. Production upstream 127.0.0.1:3000 and auth_request module
    were verified on 2026-12-29. Test Wuhan direct entry and other city paths.
@@ -38,8 +41,10 @@ This branch does not alter other city products, teacher workflows or XHS code.
 ## Evidence
 Production audit: official payment configuration + reconciliation enabled,
 one paid historic ledger row, no Wuhan SKU. No actual charge made.
-Isolated PostgreSQL: disabled draft, wrong amount, pending, official-receipt
-fixture, idempotency, purchaser/stranger, duplicate order, refund, direct-entry
-authorization and other-city preservation. Source unit, TypeScript, existing
+Isolated PostgreSQL CI: disabled draft, wrong amount, pending, synthetic verified
+receipt, idempotency, purchaser/stranger, duplicate order, refund, direct-entry
+authorization and other-city preservation. The site-page audit registers the
+noindex buyout page; the Next/Rust boundary stays at zero new business routes.
+Source unit, TypeScript, existing
 Native boundary/transport/flags and digital-policy tests passed.
 Real customer payment remains unverified.
