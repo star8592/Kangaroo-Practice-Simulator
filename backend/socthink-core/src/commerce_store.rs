@@ -103,7 +103,9 @@ impl CommerceStore {
         let mut codes = Vec::with_capacity(quantity as usize);
         for _ in 0..quantity {
             let id = new_id("ac")?;
-            let (plain, sealed) = vault.issue(&id).map_err(|_| CommerceError::CorruptCode)?;
+            let (plain, sealed) = vault
+                .issue_with_version(&id, key_version)
+                .map_err(|_| CommerceError::CorruptCode)?;
             sqlx::query("INSERT INTO commerce_activation_codes(id,product_id,channel,lookup_digest,sealed_code,key_version,batch_id) VALUES($1,$2,$3,$4,$5,$6,$7)")
                 .bind(&id).bind(product_id).bind(channel).bind(sealed.lookup.to_vec())
                 .bind(&sealed.ciphertext).bind(key_version).bind(&batch_id)
@@ -125,12 +127,15 @@ impl CommerceStore {
         channel: &str,
         external_order_id: &str,
         created_by: &str,
+        payment_evidence: &str,
         key_version: i32,
     ) -> Result<(String, String, bool), CommerceError> {
         if channel.trim().is_empty()
             || external_order_id.trim().is_empty()
             || external_order_id.len() > 200
             || created_by.trim().is_empty()
+            || payment_evidence.trim().is_empty()
+            || payment_evidence.len() > 500
             || key_version < 1
         {
             return Err(CommerceError::InvalidBatch);
@@ -144,7 +149,7 @@ impl CommerceStore {
             .execute(&mut *tx)
             .await?;
         if let Some(row) = sqlx::query(
-            "SELECT id,product_id,lookup_digest,sealed_code,state FROM commerce_activation_codes WHERE channel=$1 AND external_order_id=$2 FOR UPDATE"
+            "SELECT id,product_id,lookup_digest,sealed_code,state,key_version FROM commerce_activation_codes WHERE channel=$1 AND external_order_id=$2 FOR UPDATE"
         ).bind(channel).bind(external_order_id).fetch_optional(&mut *tx).await? {
             let state: String = row.try_get("state")?;
             let existing_product: String = row.try_get("product_id")?;
@@ -153,7 +158,8 @@ impl CommerceStore {
             }
             let id: String = row.try_get("id")?;
             let sealed = sealed_from_bytes(row.try_get("lookup_digest")?, row.try_get("sealed_code")?)?;
-            let code = vault.recover(&id, &sealed).map_err(|_| CommerceError::CorruptCode)?;
+            let key_version: i32 = row.try_get("key_version")?;
+            let code = vault.recover_with_version(&id, &sealed, key_version).map_err(|_| CommerceError::CorruptCode)?;
             tx.commit().await?;
             return Ok((id, code, true));
         }
@@ -179,10 +185,10 @@ impl CommerceStore {
         let batch_id = new_id("batch")?;
         let code_id = new_id("ac")?;
         let (plain, sealed) = vault
-            .issue(&code_id)
+            .issue_with_version(&code_id, key_version)
             .map_err(|_| CommerceError::CorruptCode)?;
-        sqlx::query("INSERT INTO commerce_activation_batches(id,product_id,channel,quantity,created_by) VALUES($1,$2,$3,1,$4)")
-            .bind(&batch_id).bind(product_id).bind(channel).bind(created_by)
+        sqlx::query("INSERT INTO commerce_activation_batches(id,product_id,channel,quantity,created_by,external_order_id,payment_evidence) VALUES($1,$2,$3,1,$4,$5,$6)")
+            .bind(&batch_id).bind(product_id).bind(channel).bind(created_by).bind(external_order_id).bind(payment_evidence)
             .execute(&mut *tx).await?;
         sqlx::query("INSERT INTO commerce_activation_codes(id,product_id,channel,external_order_id,lookup_digest,sealed_code,key_version,batch_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)")
             .bind(&code_id).bind(product_id).bind(channel).bind(external_order_id)
@@ -199,14 +205,17 @@ impl CommerceStore {
         vault: &CodeVault,
         code: &str,
         authenticated_parent_id: &str,
-    ) -> Result<String, CommerceError> {
+    ) -> Result<(String, bool), CommerceError> {
         if authenticated_parent_id.trim().is_empty() {
             return Err(CommerceError::InvalidCode);
         }
-        let digest = vault.lookup(code).map_err(|_| CommerceError::InvalidCode)?;
+        let digests = vault
+            .lookup_all(code)
+            .map_err(|_| CommerceError::InvalidCode)?;
+        let digest_bytes: Vec<Vec<u8>> = digests.iter().map(|d| d.to_vec()).collect();
         let mut tx = self.pool.begin().await?;
-        let row=sqlx::query("SELECT id,product_id,sealed_code,lookup_digest,state,source_order_id,redeemed_by_parent_id FROM commerce_activation_codes WHERE lookup_digest=$1 FOR UPDATE")
-            .bind(digest.to_vec()).fetch_optional(&mut *tx).await?.ok_or(CommerceError::InvalidCode)?;
+        let row=sqlx::query("SELECT id,product_id,sealed_code,lookup_digest,state,source_order_id,redeemed_by_parent_id,key_version FROM commerce_activation_codes WHERE lookup_digest=ANY($1::bytea[]) FOR UPDATE")
+            .bind(digest_bytes).fetch_optional(&mut *tx).await?.ok_or(CommerceError::InvalidCode)?;
         let id: String = row.try_get("id")?;
         let product_id: String = row.try_get("product_id")?;
         let state: String = row.try_get("state")?;
@@ -214,13 +223,14 @@ impl CommerceStore {
             let existing_owner: Option<String> = row.try_get("redeemed_by_parent_id")?;
             let existing_order: Option<String> = row.try_get("source_order_id")?;
             if state == "redeemed" && existing_owner.as_deref() == Some(authenticated_parent_id) {
-                return existing_order.ok_or(CommerceError::CorruptCode);
+                return Ok((existing_order.ok_or(CommerceError::CorruptCode)?, true));
             }
             return Err(CommerceError::AlreadyUsed);
         }
         let sealed = sealed_from_bytes(row.try_get("lookup_digest")?, row.try_get("sealed_code")?)?;
+        let key_version: i32 = row.try_get("key_version")?;
         let recovered = vault
-            .recover(&id, &sealed)
+            .recover_with_version(&id, &sealed, key_version)
             .map_err(|_| CommerceError::CorruptCode)?;
         if recovered != code.to_ascii_lowercase() {
             return Err(CommerceError::InvalidCode);
@@ -249,7 +259,7 @@ impl CommerceStore {
         sqlx::query("UPDATE commerce_activation_codes SET state='redeemed',source_order_id=$2,redeemed_by_parent_id=$3,redeemed_at=now() WHERE id=$1 AND state='issued'")
             .bind(&id).bind(&order_id).bind(authenticated_parent_id).execute(&mut *tx).await?;
         tx.commit().await?;
-        Ok(order_id)
+        Ok((order_id, false))
     }
 
     /// Operator-confirmed revocation. External refund evidence must be verified before calling.
@@ -313,6 +323,7 @@ mod tests {
                 "xiaohongshu_personal",
                 "xhs-test-order-001",
                 "operator-test",
+                "test-payment-evidence-001",
                 1,
             )
             .await
@@ -325,6 +336,7 @@ mod tests {
                 "xiaohongshu_personal",
                 "xhs-test-order-001",
                 "operator-test",
+                "test-payment-evidence-001",
                 1,
             )
             .await
@@ -340,6 +352,7 @@ mod tests {
                     "xiaohongshu_personal",
                     "xhs-test-order-001",
                     "operator-test",
+                    "test-payment-evidence-001",
                     1,
                 )
                 .await,
@@ -357,17 +370,17 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(codes.len(), 2);
-        let order = store
+        let (order, replayed) = store
             .redeem(&vault, &codes[0], "par_test_account")
             .await
             .unwrap();
-        assert_eq!(
-            store
-                .redeem(&vault, &codes[0], "par_test_account")
-                .await
-                .unwrap(),
-            order
-        );
+        assert!(!replayed);
+        let (replayed_order, replayed) = store
+            .redeem(&vault, &codes[0], "par_test_account")
+            .await
+            .unwrap();
+        assert!(replayed);
+        assert_eq!(replayed_order, order);
         assert!(matches!(
             store.redeem(&vault, &codes[0], "par_other_account").await,
             Err(CommerceError::AlreadyUsed)

@@ -141,5 +141,6 @@ Rust `CommerceStore::issue_for_external_order` 增加按渠道订单号实时签
 - POST /api/admin/commerce/revoke-code：只允许管理员会话；要求 refundVerified=true 及退款证据编号；同一事务将已兑换订单标记退款、撤销 billing_item_entitlements 并撤销卡密。重复撤销幂等成功。
 - SOCTHINK_ACTIVATION_ISSUANCE_ENABLED 与 SOCTHINK_ACTIVATION_REVOCATION_ENABLED 独立控制，默认关闭。
 - 新增 022_activation_order_evidence.sql，记录外部订单号和人工核验凭证引用；该 migration 可重复执行。
-- Node API 使用 AES-256-GCM（随机 96-bit nonce、订单绑定 AAD）和 HMAC-SHA256；明文只在管理员签发响应中出现。必须配置 SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1..V4、SOCTHINK_ACTIVATION_LOOKUP_KEY_V1..V4 与 SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION。不得复用开发测试密钥。
-- 账本集成测试覆盖管理员身份、同单幂等、商品错配拒绝、密文存储、买家兑换、同账号重试、跨账号拒绝、退款撤权及重复撤销。CI 使用独立 PostgreSQL 容器；生产开关仍保持关闭。
+- Rust CommerceStore/CodeVault 负责 AES-256-GCM（随机 96-bit nonce、订单绑定 AAD）、HMAC-SHA256 检索摘要、版本化密钥、PostgreSQL 事务与权益写入；明文只在管理员签发响应中出现。Next.js 仅验证浏览器会话和同源请求，并通过 HMAC 签名的 loopback 请求转发给 Rust，不执行账本 SQL 或卡密加解密。必须配置 SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1..V4、SOCTHINK_ACTIVATION_LOOKUP_KEY_V1..V4、SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION 和独立的 SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY。不得复用开发测试密钥。
+- Rust 内部 API 只在 loopback 绑定且所有数据库、HMAC 与卡密密钥齐备时挂载；每个请求校验 60 秒有效期内的 HMAC（签名绑定路径与原始请求体）。签发、兑换、撤权开关在 Rust 与 Next 两侧均需启用。
+- 账本集成测试覆盖管理员身份、同单幂等、商品错配拒绝、密文存储、买家兑换、同账号重试、跨账号拒绝、退款撤权及重复撤销。CI 使用独立 PostgreSQL 容器并启动真实 Rust HTTP 服务；生产开关仍保持关闭。

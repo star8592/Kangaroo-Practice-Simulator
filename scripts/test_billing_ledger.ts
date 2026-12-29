@@ -469,7 +469,6 @@ async function run() {
     BillingConflictError);
   assert.equal((await downloadResource(authed(owner.id),target)).status,403);
   fs.rmSync(dir,{recursive:true,force:true});
-  fs.rmSync(userdir,{recursive:true,force:true});
 
   // Native payment uses the exact same PostgreSQL orders and entitlements.
   const native=await createBillingOrder("par_native01","plus_month","wechat_native",consent);
@@ -724,6 +723,7 @@ async function run() {
   process.env.SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION="1";
   process.env.SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1="11".repeat(32);
   process.env.SOCTHINK_ACTIVATION_LOOKUP_KEY_V1="22".repeat(32);
+  process.env.SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY="33".repeat(32);
   const issueProduct="activation_issue_fixture";
   await db.query("INSERT INTO billing_products(id,tier,period,product_kind,content_kind,content_id,title_zh,amount_minor,currency,enabled,rights_approved,delivery_verified,access_restricted) VALUES($1,NULL,NULL,'item','exam','activation_issue_fixture_content','激活码集成测试',3990,'CNY',true,true,true,true)",[issueProduct]);
   const {POST:issueActivationCode}=await import("../src/app/api/admin/commerce/issue-code/route");
@@ -761,7 +761,7 @@ async function run() {
   process.env.SOCTHINK_ACTIVATION_REDEMPTION_ENABLED="1";
   const {POST:redeemActivation}=await import("../src/app/api/activation/redeem/route");
   const redeemRequest=(parentId:string)=>new NextRequest("http://localhost:3000/api/activation/redeem",{
-    method:"POST",headers:{"content-type":"application/json",
+    method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
       cookie:parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(parentId)},
     body:JSON.stringify({code:firstBody.code})});
   const redeemed=await redeemActivation(redeemRequest(owner.id));
@@ -796,6 +796,7 @@ async function run() {
   await db.query("DELETE FROM commerce_activation_batches WHERE external_order_id='fixture-order-001'");
   await db.query("DELETE FROM billing_orders WHERE id=$1",[redeemedBody.orderId]);
   await db.query("DELETE FROM billing_products WHERE id=$1",[issueProduct]);
+  fs.rmSync(userdir,{recursive:true,force:true});
   console.log("ACTIVATION_ISSUANCE=PASS admin-session payment-attestation encrypted-at-rest order-idempotency replay-rejection");
   console.log("CAREER_MONTHLY_AND_PER_USE=PASS two modes, 30-day term, quota, early renewal, expiry and active-session finish");
   console.log("CAREER_PAID_SESSIONS=PASS settled-only; immutable-quantity; 4-way-concurrency; idempotency; single-round; retry; cross-owner; refund-revoke");
