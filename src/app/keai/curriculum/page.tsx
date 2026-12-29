@@ -64,7 +64,7 @@ export default function KeaiCurriculumPage() {
   const pilot = curriculum.pilot as typeof curriculum.pilot & { currentFocus: string; profile: { observations: string[]; interests: string[] }; teachingGuardrails: string[]; units: PilotUnit[] };
   const unitCount = levels.reduce((total, level) => total + level.units.length, 0);
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-keai-layout="curriculum">
       <header className={styles.header}>
         <a href="/keai/" className={styles.brand}><span>✿</span><strong>SOC THINK 数学课程</strong><small>GLOBAL MATH CURRICULUM</small></a>
         <nav>
