@@ -41,6 +41,7 @@ step "WeChat Native cryptographic boundary" npm run test:wechat-native-boundary
 step "WeChat Native transport" npm run test:wechat-native-transport
 step "WeChat QR expiry" npm run test:native-qr-expiry
 step "Native checkout buyer scope" npm run test:wechat-native-flags
+step "Wuhan buyout page exposes free trial before WeChat checkout" node scripts/test_wuhan_free_trial_entry.mjs
 step "release smoke and rollback wiring" npm run test:engineering-contract
 
 step "operations widescreen navigation contract" node scripts/test_admin_wide_navigation_contract.mjs
@@ -52,6 +53,7 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   step "diff whitespace" git diff --check
 fi
 step "candidate Web build" npx next build
+step "Wuhan buyout free-trial CTA desktop/mobile browser smoke" node scripts/test_wuhan_free_trial_browser.mjs
 
 SHA="$(git rev-parse HEAD 2>/dev/null || cat .release/deployed_sha 2>/dev/null || printf unknown)"
 printf '\nQUALITY_GATE=PASS mode=public sha=%s\n' "$SHA"

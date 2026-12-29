@@ -29,6 +29,13 @@ export default async function WuhanBuyout(){
     <header className={styles.hero}><h1>{WUHAN_EXAM_TITLE}</h1>
       <p>四题型模拟考试与专项训练。绑定微信账号，一次购买，不自动续费。</p></header>
     <section className={styles.journey}>
+      <div className={styles.freeTrial}>
+        <div>
+          <h2>先免费体验，再决定是否购买</h2>
+          <p>无需登录、扫码或付款。先检测麦克风、试听自己的录音，再完成9题原创听说体验。</p>
+        </div>
+        <Link href="/english/pronunciation/app/exam-trial">立即免费测试</Link>
+      </div>
       {owned?<><h2>已购买</h2><p>当前微信账号已拥有此软件的使用权益。</p><div className={styles.heroLinks}><Link href={WUHAN_EXAM_SIMULATOR}>开始模拟考试</Link></div></>
         :failed?<p role="status">暂时无法查询权益或商品，请稍后重试；不会创建付款订单。</p>
         :!offer?<><h2>暂未开放购买</h2><p>支付与考试交付正在验收，暂不收款。</p><Link href={WUHAN_EXAM_PAGE}>返回武汉备考页</Link></>
