@@ -1,6 +1,6 @@
 # SOC THINK 全站逐页路由归属审计（代码扫描台账）
 
-审计基线：2026-12-29；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**111 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 112 个），非实际商品、试卷或动态 URL 实例数**。
+审计基线：2026-12-29；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**113 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 114 个），非实际商品、试卷或动态 URL 实例数**。
 
 > **地位**：本表是 [《全站信息架构总纲》](SOCTHINK_SITE_ARCHITECTURE_MASTER.md) 的逐页实施台账，不是另一套页面注册表、CMS、路由或授权来源。内容归属仍以 `src/lib/site-architecture.ts` 和现有业务权威目录为准。
 
@@ -34,6 +34,7 @@
 | `/english/reading` | 英语学习 | `/english` | 公开内容 | EnglishLeap 独立阅读项目；公网尚未验收，不冒用其他阅读站点 |
 | `/english/aelos` | 英语学习 | `/english` | 公开内容 | AelOS 独立综合英语项目；已有公网界面，账户授权待接通 |
 | `/account` | 账户与权益 | `/` | 私有流程 | 页脚、会话导航 → 我的订单 |
+| `/activation` | 账户与权益 | `/account` | 私有卡密激活 noindex | 微信登录后输入购买卡密；服务端核验并记入统一权益账本 |
 | `/account/profile` | 账户与权益 | `/account` | 私有实名显示受控 noindex | 微信资料昵称未返回时必填平台显示名；同一账号不重新注册 |
 | `/workspace` | 账户与权益 | `/account` | 私有流程 | 已授权账号进入动态工作台；无授权不展示管理模块 |
 | `/my/learning` | 账户与权益 | `/account` | 受控学习记录 | 主站统一登录后进入个人跨学科入口；专项历史成绩仍由原评分服务提供 |
