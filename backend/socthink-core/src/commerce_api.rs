@@ -154,20 +154,6 @@ async fn issue_code(
         )
             .into_response();
     }
-    if !state.redemption_enabled {
-        return (
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(serde_json::json!({"error":"REDEMPTION_NOT_ENABLED"})),
-        )
-            .into_response();
-    }
-    if !state.revocation_enabled {
-        return (
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(serde_json::json!({"error":"REVOCATION_NOT_ENABLED"})),
-        )
-            .into_response();
-    }
     if !signed_request(&headers, PATH, &body, &state.hmac_key) {
         return (
             StatusCode::UNAUTHORIZED,
@@ -228,6 +214,13 @@ async fn redeem_code(
     body: Bytes,
 ) -> impl IntoResponse {
     const PATH: &str = "/internal/commerce/redeem";
+    if !state.redemption_enabled {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"error":"REDEMPTION_NOT_ENABLED"})),
+        )
+            .into_response();
+    }
     if !signed_request(&headers, PATH, &body, &state.hmac_key) {
         return (
             StatusCode::UNAUTHORIZED,
@@ -272,6 +265,13 @@ async fn revoke_code(
     body: Bytes,
 ) -> impl IntoResponse {
     const PATH: &str = "/internal/commerce/revoke-code";
+    if !state.revocation_enabled {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"error":"REVOCATION_NOT_ENABLED"})),
+        )
+            .into_response();
+    }
     if !signed_request(&headers, PATH, &body, &state.hmac_key) {
         return (
             StatusCode::UNAUTHORIZED,
