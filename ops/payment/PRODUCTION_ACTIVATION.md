@@ -155,3 +155,14 @@ GitHub、`public/` 或临时容器层内。
 - Product ID: wuhan_2027_speaking_buyout_v1; entitlement: exam / english-speaking:wuhan-2027; price: CNY 39.90.
 - Keep the draft SKU disabled until the static app build is published, the protected route and WeChat checkout are tested, and rights_approved, delivery_verified, access_restricted are independently verified.
 - The Rust activation-code issue/redeem flow and direct WeChat checkout must converge on this exact content ID; do not create a second product or entitlement namespace.
+
+
+## 2026-12-30：Rust Commerce 生产运行时隔离
+
+- Commerce API 不与现有 37871 目录服务共用进程；使用独立 socthink-commerce.service，只绑定 127.0.0.1:37872，Next SSR 通过 SOCTHINK_RUST_COMMERCE_INTERNAL_URL 调用。不得增加公网 Nginx location 或开放防火墙端口。
+- 独立服务使用 socthink-commerce 无登录用户，不读取目录快照、不访问用户文件；账本连接字符串由 systemd 从现有 /etc/socthink-math-billing.env 读取，Rust 激活密钥单独保存在 /etc/socthink-commerce-rust.env（0600），Next HMAC/loopback 地址保存在 /etc/socthink-math-commerce.env（0600）。两端 HMAC 必须相同，且与四组 AES-GCM/lookup 密钥相互独立。
+- SOCTHINK_COMMERCE_REQUIRED=1 使专用服务在 DB、HMAC 或密钥环无效时拒绝启动；共享目录服务不设置此变量，保持原有可选子系统语义。
+- 受权运维人员在目标 main SHA 和 Rust 二进制已部署后先运行 bash ops/payment/install_commerce_runtime.sh --check；审核后才可运行 sudo bash ops/payment/install_commerce_runtime.sh --apply INSTALL_SOCTHINK_COMMERCE_RUNTIME。脚本生成独立随机密钥、设置 0600 权限、启动本地服务、检查健康与主站并自动回退失败安装。
+- 021/022 数据迁移必须先通过 ops/payment/apply_commerce_migrations.sh --check，再由获授权运维人员运行 sudo bash ops/payment/apply_commerce_migrations.sh --apply APPLY_SOCTHINK_COMMERCE_MIGRATIONS。脚本先启动现有加密账本备份服务并要求隔离恢复验证成功，再以事务执行 021/022 并验证表、列和 DB role 权限；不写入武汉 SKU。
+- 运行时安装不执行数据库迁移、不写入武汉 SKU、不启用卡密签发/兑换/撤权、不打开武汉销售或考试强制鉴权。上述所有开关初始值均为 0。
+- 只有确认 socthink-commerce.service 启动日志出现 SOCTHINK_COMMERCE_API_READY，且 127.0.0.1:37872/healthz 可用，才可进入后续管理员签发与买家兑换验收。

@@ -1,0 +1,29 @@
+[Unit]
+Description=SOCTHINK isolated Rust Commerce API (loopback only)
+Wants=network-online.target postgresql.service
+After=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=socthink-commerce
+Group=socthink-commerce
+WorkingDirectory=/
+Environment=SOCTHINK_RUST_BIND=127.0.0.1:37872
+Environment=SOCTHINK_COMMERCE_REQUIRED=1
+EnvironmentFile=/etc/socthink-math-billing.env
+EnvironmentFile=/etc/socthink-commerce-rust.env
+ExecStart=/opt/socthink-catalog/current/socthink-commerce-api
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

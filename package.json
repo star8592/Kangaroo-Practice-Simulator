@@ -165,7 +165,8 @@
     "test:keai-access": "tsx scripts/test_keai_access.ts",
     "test:xhs-virtual-coupon": "node scripts/test_xhs_virtual_coupon_contract.mjs",
     "test:xhs-activation-route": "node scripts/test_xhs_activation_route.mjs",
-    "test:activation-vault": "tsx scripts/test_activation_vault.ts"
+    "test:activation-vault": "tsx scripts/test_activation_vault.ts",
+    "test:commerce-runtime-install": "python3 scripts/test_commerce_runtime_install.py"
   },
   "dependencies": {
     "next": "16.4.5",

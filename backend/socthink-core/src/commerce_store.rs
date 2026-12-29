@@ -251,6 +251,10 @@ impl CommerceStore {
             .await?;
         Ok(Self::new(pool))
     }
+    pub async fn health_check(&self) -> Result<(), CommerceError> {
+        sqlx::query("SELECT 1").execute(&self.pool).await?;
+        Ok(())
+    }
 
     /// Creates a bounded batch for a platform's native code-inventory delivery.
     /// Returned plaintext codes must be exported once over an authenticated admin path.

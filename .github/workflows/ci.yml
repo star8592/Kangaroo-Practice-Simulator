@@ -183,7 +183,9 @@ jobs:
           done
           curl -fsS http://127.0.0.1:37871/healthz
       - name: Activation vault and route contract tests
-        run: npm run test:activation-vault && npm run test:xhs-activation-route && npm run test:xhs-virtual-coupon
+        run: |
+          npm run test:activation-vault && npm run test:xhs-activation-route && npm run test:xhs-virtual-coupon
+          npm run test:commerce-runtime-install
       - name: PostgreSQL ledger and commerce API integration tests
         env:
           SOCTHINK_BILLING_TEST_ISOLATED: "1"

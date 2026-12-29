@@ -48,3 +48,8 @@ noindex buyout page; the Next/Rust boundary stays at zero new business routes.
 Source unit, TypeScript, existing
 Native boundary/transport/flags and digital-policy tests passed.
 Real customer payment remains unverified.
+
+
+## Production Rust runtime
+
+The existing catalogue API remains on loopback port 37871. Commerce runs as a separate systemd process on 127.0.0.1:37872 with a dedicated service identity, no catalogue-file access, its own HMAC/key-ring environment file, and the existing restricted billing DB role. The installer refuses pre-existing state and rolls back an unsuccessful install. All activation flags remain OFF by default. See ops/payment/PRODUCTION_ACTIVATION.md.
