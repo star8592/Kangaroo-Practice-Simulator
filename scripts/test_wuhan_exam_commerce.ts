@@ -11,6 +11,10 @@ assert.equal(wuhanProductSaleReady(WUHAN_EXAM_PRODUCT_ID,product,{}),false);
 assert.equal(wuhanProductSaleReady(WUHAN_EXAM_PRODUCT_ID,product,enabled),true);
 assert.equal(wuhanProductSaleReady(WUHAN_EXAM_PRODUCT_ID,product,globalItemsOnly),false,
   "global item-sales switch must not enable the Wuhan SKU by itself");
+const seed=fs.readFileSync("ops/payment/seed_wuhan_exam_buyout_draft.sql","utf8");
+assert.ok(seed.includes("3990,'CNY',false,false,false,true)"),
+  "draft SKU must be disabled and access-restricted until rights/delivery are explicitly verified");
+assert.ok(seed.includes("ON CONFLICT(id) DO NOTHING"), "draft seed must preserve an existing product row");
 const checkout=fs.readFileSync("src/app/api/payments/wechat/checkout/route.ts","utf8");
 assert.ok(checkout.includes('(!wuhanReserved && process.env.SOCTHINK_ITEM_ACCESS_ENFORCED!=="1")'),
   "Wuhan checkout must bypass only the global item flag after exact Wuhan-specific approval");
