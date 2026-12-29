@@ -157,3 +157,16 @@ Rust `CommerceStore::issue_for_external_order` 增加按渠道订单号实时签
 - 本机 PostgreSQL 服务处于运行状态，但当前执行身份没有同名数据库角色，且本轮没有取得隔离测试库连接凭据。因此没有创建/修改数据库，也没有触碰生产账本。
 
 **下一道真实验收门槛：**提供或建立专用本机 `*_ci` PostgreSQL 数据库和最小权限连接身份，执行被忽略的两项 Rust 集成测试；随后再实现独立测试账本通道。正式签发、兑换、撤权开关继续保持关闭。浏览器测试桩、Rust 单元测试和公共质量门禁不得替代该验收。
+
+## 14. 2026-12-30 独立 PostgreSQL 真实集成验收
+
+本轮首次在 Z890 本机临时目录启动独立 PostgreSQL 18 实例（仅监听 `127.0.0.1`，独立数据库 `socthink_commerce_ci`），并启动本工作区构建的 Rust Commerce API。测试结束后 Rust API 与 PostgreSQL 均已正常停止；未使用系统 PostgreSQL 5432、Docker、生产数据库或生产密钥。
+
+验收结果：
+
+- `npm run test:billing-ledger`：PASS。覆盖支付账本、退款、用户隔离、并发额度、管理员身份核验、付款凭证声明、加密存储、按外部订单幂等签发与重放恢复。
+- Rust `postgres_batch_redeem_external_order_idempotency_and_revoke`：PASS。真实 PostgreSQL 验证按单幂等、商品错配拒绝、兑换账号绑定、重复兑换、跨账号拒绝、权益撤销及卡密撤销。
+- Rust `postgres_resource_issue_and_redeem_require_approved_intact_asset`：PASS。真实 PostgreSQL 验证私有资源文件签发前/兑换前 SHA-256 校验、篡改拒绝与恢复后兑换。
+- PostgreSQL 集成测试使用一次性本地密钥与测试账号；临时集群停止后不保留测试数据库。
+
+说明：本机临时数据库为 PostgreSQL 18；仓库 GitHub CI 服务容器配置为 PostgreSQL 16。当前验收证明本地真实数据库链路可用，但版本差异仍需由 CI 的 PostgreSQL 16 作最终兼容性确认。小红书商家类目准入、真实平台订单、平台券码履约权限及真实客户支付仍未验收；这些外部门槛不因内部集成测试通过而自动解除。
