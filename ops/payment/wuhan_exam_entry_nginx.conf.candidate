@@ -3,7 +3,7 @@
 # Existing non-Wuhan simulator links and other app routes remain unchanged.
 location = /english/pronunciation/app/exam-simulator {
     auth_request /_socthink_wuhan_exam_entry_auth;
-    error_page 401 403 =302 /assessments/english-speaking/wuhan-buyout;
+    error_page 401 403 = @socthink_wuhan_buyout_redirect;
     root /var/www/socthink-english-public/current;
     try_files /english/pronunciation/app/index.html =404;
     add_header Cache-Control "private, no-store" always;
@@ -19,4 +19,10 @@ location = /_socthink_wuhan_exam_entry_auth {
     proxy_set_header Cookie $http_cookie;
     proxy_set_header X-Socthink-Exam-Original-Uri $request_uri;
     proxy_set_header X-Forwarded-Proto https;
+}
+
+# Explicit external redirect; an internal error_page rewrite with =302 does
+# not reliably emit Location on all Nginx versions.
+location @socthink_wuhan_buyout_redirect {
+    return 302 /assessments/english-speaking/wuhan-buyout;
 }
