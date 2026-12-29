@@ -163,11 +163,13 @@ jobs:
         run: npm ci
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
-      - name: Build Rust catalog and commerce service
-        run: cargo build --manifest-path backend/socthink-core/Cargo.toml --bin socthink-catalog-api
-      - name: Start isolated Rust commerce API
+      - name: Build dedicated Rust Commerce service
+        run: cargo build --manifest-path backend/socthink-core/Cargo.toml --bin socthink-commerce-api
+      - name: Start isolated Rust Commerce API (loopback only)
         env:
           SOCTHINK_BILLING_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_billing_ci
+          SOCTHINK_COMMERCE_REQUIRED: "1"
+          SOCTHINK_RUST_BIND: 127.0.0.1:37872
         run: |
           export SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY="$(printf '3%.0s' {1..64})"
           export SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1="$(printf '1%.0s' {1..64})"
@@ -176,12 +178,12 @@ jobs:
           export SOCTHINK_ACTIVATION_ISSUANCE_ENABLED=1
           export SOCTHINK_ACTIVATION_REDEMPTION_ENABLED=1
           export SOCTHINK_ACTIVATION_REVOCATION_ENABLED=1
-          SOCTHINK_CATALOG_SNAPSHOT="$GITHUB_WORKSPACE/backend/socthink-core/tests/fixtures/catalog.json"           SOCTHINK_RUST_BIND=127.0.0.1:37871           nohup backend/socthink-core/target/debug/socthink-catalog-api >"$RUNNER_TEMP/rust-commerce-api.log" 2>&1 &
+          nohup backend/socthink-core/target/debug/socthink-commerce-api >"$RUNNER_TEMP/rust-commerce-api.log" 2>&1 &
           for i in $(seq 1 40); do
-            if curl -fsS http://127.0.0.1:37871/healthz; then break; fi
+            if curl -fsS http://127.0.0.1:37872/internal/commerce/healthz; then break; fi
             sleep 0.5
           done
-          curl -fsS http://127.0.0.1:37871/healthz
+          curl -fsS http://127.0.0.1:37872/internal/commerce/healthz
       - name: Activation vault and route contract tests
         run: |
           npm run test:activation-vault && npm run test:xhs-activation-route && npm run test:xhs-virtual-coupon
