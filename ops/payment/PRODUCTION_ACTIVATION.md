@@ -172,7 +172,7 @@ GitHub、`public/` 或临时容器层内。
 The coordinated production release has now been applied and independently checked:
 
 - Main application SHA: 66f63b120b808fdb57e50e1c10741a9d95075729. The production /api/release endpoint reports the same gitSha and deployedSha.
-- AccentLab release: /var/www/socthink-english-public/releases/r20261229T193720Z-accent-df5806f2; current points to this immutable release. Its build, teacher/auth guards, recording evidence, replay detection, microphone diagnostics, and classroom bridge contracts passed before atomic publication.
+- AccentLab release: /var/www/socthink-english-public/releases/r20261229T200637Z-accent-4d3bd90d; current points to this immutable release, built from merged AccentLab main SHA 4d3bd90dabe443797c4fdabaa8c3292861cdf00d. It retains the latest async-score frontend and persistent-inference integration and includes diagnostic own-recording playback behind recordingPreview=1. The published bundle contains data-own-recording-playback and recordingPreview; the Rust scoring API reports connected with 9 catalog items and the OpenPronounce scorer health endpoint returns 200.
 - Dedicated Rust Commerce service is active on 127.0.0.1:37872; its database-ping health endpoint returns 200. Existing Catalog API remains on 127.0.0.1:37871.
 - Commerce migrations 021/022 exist in the production billing DB. A fresh encrypted billing backup and isolated restore were subsequently verified with 17 tables; the production backup timer remains enabled.
 - The exact Wuhan SKU is active at CNY 39.90, rights_approved=true, delivery_verified=true, and access_restricted=true. The only entitlement key is exam / english-speaking:wuhan-2027. No Wuhan order or paid entitlement existed at the time of this receipt.
@@ -180,6 +180,7 @@ The coordinated production release has now been applied and independently checke
 - The unauthenticated checkout API test returned 401 and the production order count for this SKU remained zero. No real payment was initiated or charged. WeChat Native product, settlement/reconciliation and web checkout flags were already enabled globally; the Wuhan-specific flag and SKU are the only new product scope.
 - The WeChat reconciliation timer is enabled; an immediate run completed successfully with zero pending orders scanned.
 - Activation-code issuance, redemption and revocation remain OFF. The encrypted key backup has local restore verification, but the off-host Z890 replica is not yet configured; do not enable activation-code issuance until that recovery gap is closed.
+- The AccentLab recording-preview code is published, but this is not proof of microphone capture on the student's physical device. A real-device recording must contain audible samples before the score path can be considered verified.
 - This is a live product/checkout-entry release, not LIVE_PAYMENT_E2E_VERIFIED. The first real buyer checkout, WeChat settlement callback/official reconciliation, paid entitlement and actual simulator entry must still be confirmed without test charges.
 
 The Nginx candidate now uses a named redirect location so the 401/403 auth gate emits a real Location header; the production config has been updated and nginx -t plus live redirect checks passed.
