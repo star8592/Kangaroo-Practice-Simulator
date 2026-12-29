@@ -42,6 +42,9 @@ jobs:
       - name: Consistent portal commerce and account surface
         run: npm run test:portal-commerce
 
+      - name: Wuhan buyout SKU and fail-closed delivery contract
+        run: npm run test:wuhan-exam-commerce
+
       - name: WeChat payment readiness uses real runtime flags
         run: python3 scripts/test_payment_readiness.py
 
@@ -166,3 +169,15 @@ jobs:
           SOCTHINK_BILLING_TEST_ISOLATED: "1"
           SOCTHINK_BILLING_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_billing_ci
         run: npm run test:billing-ledger
+      - name: Wuhan buyout and entitlement lifecycle (isolated PostgreSQL)
+        env:
+          SOCTHINK_BILLING_TEST_ISOLATED: "1"
+          SOCTHINK_BILLING_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_billing_ci
+        run: |
+          node - <<'JS'
+          const {Client}=require('pg');
+          (async()=>{const c=new Client({connectionString:process.env.SOCTHINK_BILLING_DATABASE_URL});
+          await c.connect();try{await c.query('CREATE DATABASE socthink_wuhan_ci');}finally{await c.end();}})()
+          .catch(e=>{console.error(e);process.exit(1)});
+          JS
+          SOCTHINK_BILLING_DATABASE_URL=postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_wuhan_ci npm run test:wuhan-exam-billing-pg
