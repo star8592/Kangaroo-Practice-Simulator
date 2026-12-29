@@ -34,4 +34,16 @@ CREATE INDEX IF NOT EXISTS commerce_activation_codes_batch_idx
 CREATE INDEX IF NOT EXISTS commerce_activation_codes_redeemed_owner_idx
   ON commerce_activation_codes(redeemed_by_parent_id, redeemed_at DESC)
   WHERE state='redeemed';
+
+-- The dedicated production billing role is created by the earlier billing
+-- bootstrap. New tables are not covered by its historical GRANT ALL TABLES,
+-- so explicitly grant only the CRUD rights required by CommerceStore.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='socthink_billing') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE
+      ON commerce_activation_batches, commerce_activation_codes
+      TO socthink_billing;
+  END IF;
+END $$;
 COMMIT;

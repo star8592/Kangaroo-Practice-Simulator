@@ -143,7 +143,7 @@ GitHub、`public/` 或临时容器层内。
 
 ## 2026-12-29：外部渠道逐单卡密履约补充
 
-- 最新激活码 schema 顺序增加 021_commerce_activation_codes.sql、022_activation_order_evidence.sql。只允许在专用 billing PostgreSQL 完成备份、恢复演练及 migration diff 审核后执行。
+- 最新激活码 schema 顺序增加 021_commerce_activation_codes.sql、022_activation_order_evidence.sql。021 同时为既有 socthink_billing 角色显式授予两张新表的最小 CRUD 权限（仅当该角色存在）；CI 会验证该权限。只允许在专用 billing PostgreSQL 完成备份、恢复演练及 migration diff 审核后执行。
 - 管理员工作台：/admin/commerce/activation；浏览器入口 POST /api/admin/commerce/issue-code、POST /api/admin/commerce/revoke-code 与 POST /api/activation/redeem 仅作为认证网关，所有卡密和账本业务逻辑由 Rust Commerce API 执行。
 - Rust Commerce API 必须配置 SOCTHINK_BILLING_DATABASE_URL、SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY、SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1..V4、SOCTHINK_ACTIVATION_LOOKUP_KEY_V1..V4 与 SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION；SOCTHINK_RUST_BIND 必须为 loopback。所有密钥互相独立，存放于受控 Secret Manager，禁止写入 .env.example、仓库、工单或 shell history。密钥轮换保留历史版本直到对应卡密全部过期或撤销。
 - SOCTHINK_ACTIVATION_ISSUANCE_ENABLED、SOCTHINK_ACTIVATION_REDEMPTION_ENABLED、SOCTHINK_ACTIVATION_REVOCATION_ENABLED 均默认关闭。启用前必须完成隔离 PostgreSQL 集成测试、真实管理员登录、买家兑换和退款撤权验收。

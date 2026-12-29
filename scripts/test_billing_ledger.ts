@@ -82,6 +82,12 @@ async function run() {
   await db.query(fs.readFileSync("ops/db/021_commerce_activation_codes.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/022_activation_order_evidence.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/022_activation_order_evidence.sql","utf8"));
+  const commerceRoleAccess=await db.query<{read:boolean;insert:boolean;update:boolean;erase:boolean}>(
+    "SELECT has_table_privilege('socthink_billing','commerce_activation_batches','SELECT') AS read,"+
+    "has_table_privilege('socthink_billing','commerce_activation_batches','INSERT') AS insert,"+
+    "has_table_privilege('socthink_billing','commerce_activation_batches','UPDATE') AS update,"+
+    "has_table_privilege('socthink_billing','commerce_activation_batches','DELETE') AS erase");
+  assert.deepEqual(commerceRoleAccess.rows[0],{read:true,insert:true,update:true,erase:true});
   const orgRoleAccess=await db.query<{
     read:boolean;insert:boolean;update:boolean;erase:boolean}>(
     "SELECT has_table_privilege('socthink_billing','billing_organization_entitlements','SELECT') AS read,"+
