@@ -149,3 +149,9 @@ GitHub、`public/` 或临时容器层内。
 - 资源型 SKU 还必须为 Rust 服务配置 SOCTHINK_DIGITAL_FILES_DIR，并保证 socthink-catalog 服务身份对私有内容寻址目录只有读取权限；签发与兑换均逐次验证文件大小及 SHA-256。考试型 SKU 不依赖该文件根目录。
 - SOCTHINK_ACTIVATION_ISSUANCE_ENABLED、SOCTHINK_ACTIVATION_REDEMPTION_ENABLED、SOCTHINK_ACTIVATION_REVOCATION_ENABLED 均默认关闭。启用前必须完成隔离 PostgreSQL 集成测试、真实管理员登录、买家兑换和退款撤权验收。
 - 逐单签发当前采用管理员人工核验付款与退款的过渡流程，不是支付平台自动对账，不会自动向小红书买家发送消息。小红书类目/卡券权限未获书面或后台证据前，渠道不得开放。
+
+## Wuhan 2027 buyout SKU
+
+- Product ID: wuhan_2027_speaking_buyout_v1; entitlement: exam / english-speaking:wuhan-2027; price: CNY 39.90.
+- Keep the draft SKU disabled until the static app build is published, the protected route and WeChat checkout are tested, and rights_approved, delivery_verified, access_restricted are independently verified.
+- The Rust activation-code issue/redeem flow and direct WeChat checkout must converge on this exact content ID; do not create a second product or entitlement namespace.

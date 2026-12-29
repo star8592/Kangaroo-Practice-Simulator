@@ -576,8 +576,10 @@ mod tests {
         let url = std::env::var("SOCTHINK_COMMERCE_TEST_DATABASE_URL")
             .expect("isolated commerce test database URL is required");
         let store = CommerceStore::connect(&url).await.unwrap();
-        let product_id = "commerce-test-product";
-        sqlx::query("INSERT INTO billing_products(id,amount_minor,currency,enabled,product_kind,content_kind,content_id,rights_approved,delivery_verified,access_restricted,title_zh) VALUES($1,3990,'CNY',true,'item','exam','wuhan-english-listening','true','true','true','武汉英语听说机考训练') ON CONFLICT(id) DO UPDATE SET amount_minor=3990,currency='CNY',enabled=true,product_kind='item',content_kind='exam',content_id='wuhan-english-listening',title_zh='武汉英语听说机考训练',rights_approved=true,delivery_verified=true,access_restricted=true")
+        // Use the exact production Wuhan buyout SKU/content mapping so card
+        // redemption is proven to grant the same entitlement as direct WeChat.
+        let product_id = "wuhan_2027_speaking_buyout_v1";
+        sqlx::query("INSERT INTO billing_products(id,amount_minor,currency,enabled,product_kind,content_kind,content_id,rights_approved,delivery_verified,access_restricted,title_zh) VALUES($1,3990,'CNY',true,'item','exam','english-speaking:wuhan-2027',true,true,true,'武汉2027中考英语听说机考模拟软件') ON CONFLICT(id) DO UPDATE SET amount_minor=3990,currency='CNY',enabled=true,product_kind='item',content_kind='exam',content_id='english-speaking:wuhan-2027',title_zh='武汉2027中考英语听说机考模拟软件',rights_approved=true,delivery_verified=true,access_restricted=true")
             .bind(product_id).execute(&store.pool).await.unwrap();
         let vault = CodeVault::new([11; 32], [22; 32]).unwrap();
         let (external_code_id, external_code, replayed) = store
@@ -652,16 +654,21 @@ mod tests {
             store.redeem(&vault, &codes[0], "par_other_account").await,
             Err(CommerceError::AlreadyUsed)
         ));
-        let owner: String = sqlx::query(
-            "SELECT payer_parent_id FROM billing_item_entitlements WHERE source_order_id=$1",
+        let entitlement: (String,String,String) = sqlx::query_as(
+            "SELECT payer_parent_id,content_kind,content_id FROM billing_item_entitlements WHERE source_order_id=$1",
         )
         .bind(&order)
         .fetch_one(&store.pool)
         .await
-        .unwrap()
-        .try_get("payer_parent_id")
         .unwrap();
-        assert_eq!(owner, "par_test_account");
+        assert_eq!(
+            entitlement,
+            (
+                "par_test_account".to_string(),
+                "exam".to_string(),
+                "english-speaking:wuhan-2027".to_string()
+            )
+        );
         let sale: (i64, String, String, String) = sqlx::query_as(
             "SELECT price_minor,currency,content_id,title_snapshot FROM billing_orders WHERE id=$1",
         )
@@ -674,8 +681,8 @@ mod tests {
             (
                 3990,
                 "CNY".to_string(),
-                "wuhan-english-listening".to_string(),
-                "武汉英语听说机考训练".to_string()
+                "english-speaking:wuhan-2027".to_string(),
+                "武汉2027中考英语听说机考模拟软件".to_string()
             )
         );
         let code_id: String = sqlx::query_scalar(
