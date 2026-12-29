@@ -44,10 +44,12 @@ async function run(){
   assert.equal((await guard(owner.id)).status,204);
   await assert.rejects(make,BillingConflictError);
   await db.query("UPDATE billing_products SET enabled=true,rights_approved=true,delivery_verified=true,access_restricted=true WHERE id=$1",[WUHAN_EXAM_PRODUCT_ID]);
-  process.env.SOCTHINK_ITEM_ACCESS_ENFORCED="1";
+  delete process.env.SOCTHINK_ITEM_ACCESS_ENFORCED;
   delete process.env.SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED;
   await assert.rejects(make,BillingConflictError);
   process.env.SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED="1";
+  assert.equal(process.env.SOCTHINK_ITEM_ACCESS_ENFORCED,undefined,
+    "Wuhan purchase must not activate global item sales");
   assert.equal((await guard()).status,401);
   assert.equal((await guard(owner.id)).status,403);
   assert.equal((await guard(undefined,"beijing-2026")).status,204);

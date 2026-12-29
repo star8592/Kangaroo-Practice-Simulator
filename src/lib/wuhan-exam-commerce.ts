@@ -24,7 +24,9 @@ export type WuhanProductRow={
   rights_approved:unknown;delivery_verified:unknown;access_restricted:unknown;
 };
 export function wuhanProductSaleReady(id:unknown,p:WuhanProductRow,env:Readonly<Record<string,string|undefined>>=process.env):boolean {
-  return wuhanExamDeliveryEnforced(env) && env.SOCTHINK_ITEM_ACCESS_ENFORCED==="1" &&
+  // Wuhan has its own rollout switch. Do not turn on the global item-sale
+  // switch here: that would also expose every other approved resource SKU.
+  return wuhanExamDeliveryEnforced(env) &&
     id===WUHAN_EXAM_PRODUCT_ID && p.product_kind==="item" &&
     isWuhanExamItem(p.content_kind,p.content_id) &&
     Number(p.amount_minor)===WUHAN_EXAM_PRICE_MINOR && p.currency==="CNY" &&

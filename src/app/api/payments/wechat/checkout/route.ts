@@ -77,7 +77,7 @@ export async function POST(req:NextRequest) {
     if(wuhanReserved&&!wuhanProductSaleReady(productId,p))
       return reply({error:"武汉听说考试尚未开放购买"},409);
     if(p.product_kind==="item"){
-      if(process.env.SOCTHINK_ITEM_ACCESS_ENFORCED!=="1" ||
+      if((!wuhanReserved && process.env.SOCTHINK_ITEM_ACCESS_ENFORCED!=="1") ||
          !p.rights_approved || !p.delivery_verified || !p.access_restricted ||
          !p.content_id || !p.title_zh ||
          (p.content_kind!=="exam" && p.content_kind!=="resource" && p.content_kind!=="report"))
