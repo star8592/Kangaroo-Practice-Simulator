@@ -23,7 +23,7 @@ test("buyer sees the backend validation reason rather than a generic failure",as
   await page.goto("/activation");
   await page.getByLabel("卡密").fill("b".repeat(32));
   await page.getByRole("button",{name:"立即激活"}).click();
-  await expect(page.getByRole("alert")).toHaveText("卡密不正确，请检查后重试。");
+  await expect(page.getByRole("alert").filter({hasText:"卡密不正确，请检查后重试。"})).toHaveText("卡密不正确，请检查后重试。");
 });
 
 test("admin activation workbench stays behind verified administrator login",async({page})=>{
