@@ -166,3 +166,19 @@ GitHub、`public/` 或临时容器层内。
 - 021/022 数据迁移必须先通过 ops/payment/apply_commerce_migrations.sh --check，再由获授权运维人员运行 sudo bash ops/payment/apply_commerce_migrations.sh --apply APPLY_SOCTHINK_COMMERCE_MIGRATIONS。脚本先启动现有加密账本备份服务并要求隔离恢复验证成功，再以事务执行 021/022 并验证表、列和 DB role 权限；不写入武汉 SKU。
 - 运行时安装不执行数据库迁移、不写入武汉 SKU、不启用卡密签发/兑换/撤权、不打开武汉销售或考试强制鉴权。上述所有开关初始值均为 0。
 - 只有确认 socthink-commerce.service 启动日志出现 SOCTHINK_COMMERCE_API_READY，且 127.0.0.1:37872/internal/commerce/healthz 可用，才可进入后续管理员签发与买家兑换验收。
+
+## Production deployment record — 2026-12-30
+
+The Wuhan 2027 one-time buyout is live on the coordinated release:
+
+- Main Next.js release: `66f63b120b808fdb57e50e1c10741a9d95075729`.
+- AccentLab static release: `r20261229T195530Z-accent-31be3a11` (source commit `31be3a117c779a1d78886999cb88349bbee70a49`).
+- Rust catalog and Commerce binaries were published from the exact main-branch CI artifact; Commerce API is loopback-only on `127.0.0.1:37872` and its database health check passes.
+- PostgreSQL migrations 021/022 are applied. The production billing role retains runtime grants and is not the schema owner.
+- Nginx protects the Wuhan 2027 exam entry with `auth_request`; unauthenticated exam entry redirects to the public buyout page.
+- SKU `wuhan_2027_speaking_buyout_v1` is enabled at CNY 39.90, one-time, with `rights_approved=true`, `delivery_verified=true`, and `access_restricted=true`.
+- `SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED=1` is stored in `/etc/socthink-math-commerce.env`. The global `SOCTHINK_ITEM_ACCESS_ENFORCED=1` setting and the 13 unrelated enabled resource SKUs were left unchanged.
+- The direct WeChat Native checkout page and payment QR generation are live. CI covers payment settlement, entitlement grant, idempotency, cross-account isolation and refund revocation. No operator-initiated real payment was made during deployment.
+- Rust activation-code issuance/redemption/revocation flags remain OFF. The dedicated Commerce service is healthy, but an off-host replica of its private key ring has not been configured; do not enable unattended Xiaohongshu code delivery until key escrow and restore are verified.
+
+Emergency pause: run `ops/payment/rollback_wuhan_exam_buyout.sh --check` followed by `--apply DISABLE_WUHAN_BUYOUT`. The script refuses to pause while a Wuhan payment order is pending, disables only the Wuhan SKU and its enforcement flag, preserves existing entitlements, and leaves global item access unchanged.

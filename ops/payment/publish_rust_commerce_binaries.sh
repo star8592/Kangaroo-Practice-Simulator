@@ -10,6 +10,8 @@ fi
 ARTIFACT_DIR="$(cd "$1" && pwd)"
 EXPECTED_SHA="$2"
 REMOTE=root@socthink.cn
+SSH_CONFIG="$HOME/.ssh/config"
+[[ -f "$SSH_CONFIG" ]] || { echo "SSH_CONFIG_MISSING"; exit 1; }
 [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "INVALID_SHA"; exit 2; }
 for file in socthink-catalog-api socthink-commerce-api sha256sum.txt source_sha.txt; do
   [[ -f "$ARTIFACT_DIR/$file" ]] || { echo "ARTIFACT_FILE_MISSING $file"; exit 1; }
@@ -18,11 +20,11 @@ done
 (cd "$ARTIFACT_DIR" && sha256sum -c sha256sum.txt)
 
 REMOTE_INCOMING="/opt/socthink-catalog/incoming/$EXPECTED_SHA"
-ssh -o BatchMode=yes -o ConnectTimeout=10 "$REMOTE" "install -d -o root -g root -m 0700 '$REMOTE_INCOMING'"
-scp -p "$ARTIFACT_DIR/socthink-catalog-api" "$ARTIFACT_DIR/socthink-commerce-api" \
+ssh -F "$SSH_CONFIG" -o BatchMode=yes -o ConnectTimeout=10 "$REMOTE" "install -d -o root -g root -m 0700 '$REMOTE_INCOMING'"
+scp -F "$SSH_CONFIG" -p "$ARTIFACT_DIR/socthink-catalog-api" "$ARTIFACT_DIR/socthink-commerce-api" \
   "$ARTIFACT_DIR/sha256sum.txt" "$ARTIFACT_DIR/source_sha.txt" "$REMOTE:$REMOTE_INCOMING/"
 
-ssh -o BatchMode=yes -o ConnectTimeout=10 "$REMOTE" bash -s -- "$EXPECTED_SHA" <<'REMOTE'
+ssh -F "$SSH_CONFIG" -o BatchMode=yes -o ConnectTimeout=10 "$REMOTE" bash -s -- "$EXPECTED_SHA" <<'REMOTE'
 set -Eeuo pipefail
 SHA="$1"
 ROOT=/opt/socthink-catalog
