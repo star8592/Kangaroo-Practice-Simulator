@@ -191,11 +191,13 @@ jobs:
       - name: PostgreSQL ledger and commerce API integration tests
         env:
           SOCTHINK_BILLING_TEST_ISOLATED: "1"
+          SOCTHINK_RUST_COMMERCE_INTERNAL_URL: http://127.0.0.1:37872
           SOCTHINK_BILLING_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_billing_ci
         run: npm run test:billing-ledger
       - name: Wuhan buyout and entitlement lifecycle (isolated PostgreSQL)
         env:
           SOCTHINK_BILLING_TEST_ISOLATED: "1"
+          SOCTHINK_RUST_COMMERCE_INTERNAL_URL: http://127.0.0.1:37872
           SOCTHINK_BILLING_ADMIN_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_billing_ci
           SOCTHINK_BILLING_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_wuhan_ci
         run: |

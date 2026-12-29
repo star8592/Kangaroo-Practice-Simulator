@@ -9,7 +9,7 @@ export async function proxyCommerceRust(path:string,payload:Record<string,unknow
   if(!/^[a-f0-9]{64}$/i.test(rawKey))return {status:503,body:{error:"COMMERCE_INTERNAL_AUTH_UNAVAILABLE"}};
   let base:URL;
   try{
-    base=new URL(process.env.SOCTHINK_RUST_COMMERCE_INTERNAL_URL||"http://127.0.0.1:37871");
+    base=new URL(process.env.SOCTHINK_RUST_COMMERCE_INTERNAL_URL||"http://127.0.0.1:37872");
     if(base.protocol!=="http:"||!["127.0.0.1","localhost","[::1]","::1"].includes(base.hostname)||
       base.username||base.password||base.search||base.hash||!(base.pathname==="/"||base.pathname===""))
       throw new Error("not a loopback URL");
