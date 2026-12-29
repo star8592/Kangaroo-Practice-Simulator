@@ -192,4 +192,8 @@ jobs:
       - name: Rust commerce PostgreSQL integration tests
         env:
           SOCTHINK_COMMERCE_TEST_DATABASE_URL: postgres://postgres:ci_only_password@127.0.0.1:5432/socthink_billing_ci
-        run: cargo test --manifest-path backend/socthink-core/Cargo.toml postgres_batch_redeem_external_order_idempotency_and_revoke -- --ignored
+          SOCTHINK_DIGITAL_FILES_DIR: ${{ runner.temp }}/socthink-commerce-private-assets
+        run: |
+          mkdir -p "$SOCTHINK_DIGITAL_FILES_DIR"
+          cargo test --manifest-path backend/socthink-core/Cargo.toml postgres_batch_redeem_external_order_idempotency_and_revoke -- --ignored
+          cargo test --manifest-path backend/socthink-core/Cargo.toml postgres_resource_issue_and_redeem_require_approved_intact_asset -- --ignored

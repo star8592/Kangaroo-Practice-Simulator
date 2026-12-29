@@ -24,4 +24,5 @@ aes-gcm = "0.10.3"
 hmac = "0.12.1"
 sha2 = "0.10.9"
 hex = "0.4.3"
+libc = "0.2"
 sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio-rustls", "postgres", "chrono"] }

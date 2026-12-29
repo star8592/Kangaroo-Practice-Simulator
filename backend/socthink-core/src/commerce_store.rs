@@ -3,8 +3,15 @@
 //! Batch export is a one-time secret operation; never log returned plaintext codes.
 use crate::commerce::{CodeVault, SealedCode};
 use aes_gcm::aead::rand_core::RngCore;
-use sqlx::{PgPool, Row, postgres::PgPoolOptions};
-use std::time::Duration;
+use sha2::{Digest, Sha256};
+use sqlx::{PgConnection, PgPool, Row, postgres::PgPoolOptions};
+use std::{
+    fs::{self, OpenOptions},
+    io::Read,
+    os::unix::fs::OpenOptionsExt,
+    path::Path,
+    time::Duration,
+};
 
 #[derive(Debug)]
 pub enum CommerceError {
@@ -27,6 +34,195 @@ fn new_id(prefix: &str) -> Result<String, CommerceError> {
         .map_err(|_| CommerceError::CorruptCode)?;
     Ok(format!("{prefix}_{}", hex::encode(b)))
 }
+#[derive(Clone, Debug)]
+struct SaleSnapshot {
+    price_minor: i64,
+    currency: String,
+    content_kind: String,
+    content_id: String,
+    title: String,
+    resource_sha256: Option<String>,
+    resource_size_bytes: Option<i64>,
+    resource_file_name: Option<String>,
+    resource_mime_type: Option<String>,
+}
+
+fn verify_private_resource_file(
+    root: &Path,
+    sha256: &str,
+    size_bytes: i64,
+    file_name: &str,
+    mime_type: &str,
+) -> Result<(), CommerceError> {
+    const MAX_BYTES: i64 = 100 * 1024 * 1024;
+    const MIME_TYPES: &[&str] = &[
+        "application/pdf",
+        "application/zip",
+        "application/octet-stream",
+        "text/plain",
+        "text/csv",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ];
+    if !root.is_absolute()
+        || !root.exists()
+        || !sha256.bytes().all(|b| b.is_ascii_hexdigit())
+        || sha256.len() != 64
+        || size_bytes < 1
+        || size_bytes > MAX_BYTES
+        || file_name.trim().is_empty()
+        || file_name.len() > 180
+        || file_name.contains('/')
+        || file_name.contains(char::from(92))
+        || file_name.chars().any(char::is_control)
+        || !MIME_TYPES.contains(&mime_type)
+    {
+        return Err(CommerceError::InvalidProduct);
+    }
+    let root = fs::canonicalize(root).map_err(|_| CommerceError::InvalidProduct)?;
+    let cwd = fs::canonicalize(std::env::current_dir().map_err(|_| CommerceError::InvalidProduct)?)
+        .map_err(|_| CommerceError::InvalidProduct)?;
+    if root == cwd || root.starts_with(cwd.join("public")) {
+        return Err(CommerceError::InvalidProduct);
+    }
+    let prefix = root.join(&sha256[..2]);
+    let prefix_meta = fs::symlink_metadata(&prefix).map_err(|_| CommerceError::InvalidProduct)?;
+    if !prefix_meta.is_dir() || prefix_meta.file_type().is_symlink() {
+        return Err(CommerceError::InvalidProduct);
+    }
+    let path = prefix.join(format!("{sha256}.bin"));
+    let mut file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK)
+        .open(path)
+        .map_err(|_| CommerceError::InvalidProduct)?;
+    let metadata = file.metadata().map_err(|_| CommerceError::InvalidProduct)?;
+    if !metadata.is_file() || metadata.len() != size_bytes as u64 {
+        return Err(CommerceError::InvalidProduct);
+    }
+    let mut hash = Sha256::new();
+    let mut chunk = [0u8; 1024 * 1024];
+    let mut read_total = 0i64;
+    loop {
+        let count = file
+            .read(&mut chunk)
+            .map_err(|_| CommerceError::InvalidProduct)?;
+        if count == 0 {
+            break;
+        }
+        read_total += count as i64;
+        if read_total > MAX_BYTES || read_total > size_bytes {
+            return Err(CommerceError::InvalidProduct);
+        }
+        hash.update(&chunk[..count]);
+    }
+    if read_total != size_bytes || hex::encode(hash.finalize()) != sha256 {
+        return Err(CommerceError::InvalidProduct);
+    }
+    Ok(())
+}
+
+impl SaleSnapshot {
+    fn verify_resource(&self) -> Result<(), CommerceError> {
+        if self.content_kind == "exam" {
+            if self.resource_sha256.is_some()
+                || self.resource_size_bytes.is_some()
+                || self.resource_file_name.is_some()
+                || self.resource_mime_type.is_some()
+            {
+                return Err(CommerceError::InvalidProduct);
+            }
+            return Ok(());
+        }
+        if self.content_kind != "resource" {
+            return Err(CommerceError::InvalidProduct);
+        }
+        let root = std::env::var("SOCTHINK_DIGITAL_FILES_DIR")
+            .map_err(|_| CommerceError::InvalidProduct)?;
+        verify_private_resource_file(
+            Path::new(&root),
+            self.resource_sha256
+                .as_deref()
+                .ok_or(CommerceError::InvalidProduct)?,
+            self.resource_size_bytes
+                .ok_or(CommerceError::InvalidProduct)?,
+            self.resource_file_name
+                .as_deref()
+                .ok_or(CommerceError::InvalidProduct)?,
+            self.resource_mime_type
+                .as_deref()
+                .ok_or(CommerceError::InvalidProduct)?,
+        )
+    }
+}
+
+async fn load_sale_snapshot(
+    connection: &mut PgConnection,
+    product_id: &str,
+) -> Result<SaleSnapshot, CommerceError> {
+    let product = sqlx::query(
+        "SELECT enabled,product_kind,content_kind,content_id,amount_minor,currency,title_zh,rights_approved,delivery_verified,access_restricted FROM billing_products WHERE id=$1 FOR SHARE"
+    )
+    .bind(product_id).fetch_optional(&mut *connection).await?.ok_or(CommerceError::InvalidProduct)?;
+    let enabled: bool = product.try_get("enabled")?;
+    let kind: String = product.try_get("product_kind")?;
+    let content_kind: Option<String> = product.try_get("content_kind")?;
+    let content_id: Option<String> = product.try_get("content_id")?;
+    let price_minor: i64 = product.try_get("amount_minor")?;
+    let currency: String = product.try_get("currency")?;
+    let title: Option<String> = product.try_get("title_zh")?;
+    let rights: bool = product.try_get("rights_approved")?;
+    let delivery: bool = product.try_get("delivery_verified")?;
+    let restricted: bool = product.try_get("access_restricted")?;
+    let content_kind = content_kind.ok_or(CommerceError::InvalidProduct)?;
+    let content_id = content_id
+        .filter(|v| !v.trim().is_empty())
+        .ok_or(CommerceError::InvalidProduct)?;
+    let title = title
+        .filter(|v| !v.trim().is_empty())
+        .ok_or(CommerceError::InvalidProduct)?;
+    if !enabled
+        || kind != "item"
+        || !matches!(content_kind.as_str(), "exam" | "resource")
+        || !rights
+        || !delivery
+        || !restricted
+        || price_minor <= 0
+        || currency.len() != 3
+        || !currency.bytes().all(|b| b.is_ascii_uppercase())
+    {
+        return Err(CommerceError::InvalidProduct);
+    }
+    let (resource_sha256, resource_size_bytes, resource_file_name, resource_mime_type) =
+        if content_kind == "resource" {
+            let asset = sqlx::query(
+                "SELECT sha256,size_bytes,file_name,mime_type FROM billing_resource_assets WHERE resource_id=$1 AND rights_approved=true AND delivery_verified=true FOR SHARE"
+            ).bind(&content_id).fetch_optional(&mut *connection).await?.ok_or(CommerceError::InvalidProduct)?;
+            (
+                Some(String::from(asset.try_get::<String, _>("sha256")?.trim())),
+                Some(asset.try_get("size_bytes")?),
+                Some(asset.try_get("file_name")?),
+                Some(asset.try_get("mime_type")?),
+            )
+        } else {
+            (None, None, None, None)
+        };
+    let snapshot = SaleSnapshot {
+        price_minor,
+        currency,
+        content_kind,
+        content_id,
+        title,
+        resource_sha256,
+        resource_size_bytes,
+        resource_file_name,
+        resource_mime_type,
+    };
+    snapshot.verify_resource()?;
+    Ok(snapshot)
+}
+
 fn sealed_from_bytes(lookup: Vec<u8>, ciphertext: Vec<u8>) -> Result<SealedCode, CommerceError> {
     if lookup.len() != 32 || ciphertext.len() != 60 {
         return Err(CommerceError::CorruptCode);
@@ -76,27 +272,7 @@ impl CommerceStore {
         }
         let batch_id = new_id("batch")?;
         let mut tx = self.pool.begin().await?;
-        let product=sqlx::query("SELECT enabled, product_kind, content_kind, content_id, amount_minor, currency, rights_approved, delivery_verified, access_restricted FROM billing_products WHERE id=$1 FOR SHARE")
-            .bind(product_id).fetch_optional(&mut *tx).await?.ok_or(CommerceError::InvalidProduct)?;
-        let enabled: bool = product.try_get("enabled")?;
-        let kind: String = product.try_get("product_kind")?;
-        let content_kind: Option<String> = product.try_get("content_kind")?;
-        let content_id: Option<String> = product.try_get("content_id")?;
-        let _: i64 = product.try_get("amount_minor")?;
-        let _: String = product.try_get("currency")?;
-        let rights: bool = product.try_get("rights_approved")?;
-        let delivery: bool = product.try_get("delivery_verified")?;
-        let restricted: bool = product.try_get("access_restricted")?;
-        if !enabled
-            || kind != "item"
-            || !matches!(content_kind.as_deref(), Some("exam" | "resource"))
-            || content_id.as_deref().unwrap_or("").is_empty()
-            || !rights
-            || !delivery
-            || !restricted
-        {
-            return Err(CommerceError::InvalidProduct);
-        }
+        let snapshot = load_sale_snapshot(&mut *tx, product_id).await?;
         sqlx::query("INSERT INTO commerce_activation_batches(id,product_id,channel,quantity,created_by) VALUES($1,$2,$3,$4,$5)")
             .bind(&batch_id).bind(product_id).bind(channel).bind(quantity).bind(created_by)
             .execute(&mut *tx).await?;
@@ -106,10 +282,14 @@ impl CommerceStore {
             let (plain, sealed) = vault
                 .issue_with_version(&id, key_version)
                 .map_err(|_| CommerceError::CorruptCode)?;
-            sqlx::query("INSERT INTO commerce_activation_codes(id,product_id,channel,lookup_digest,sealed_code,key_version,batch_id) VALUES($1,$2,$3,$4,$5,$6,$7)")
+            sqlx::query("INSERT INTO commerce_activation_codes(id,product_id,channel,lookup_digest,sealed_code,key_version,price_minor,currency,content_kind,content_id,title_snapshot,resource_sha256,resource_size_bytes,resource_file_name,resource_mime_type,batch_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)")
                 .bind(&id).bind(product_id).bind(channel).bind(sealed.lookup.to_vec())
-                .bind(&sealed.ciphertext).bind(key_version).bind(&batch_id)
-                .execute(&mut *tx).await?;
+                .bind(&sealed.ciphertext).bind(key_version)
+                .bind(snapshot.price_minor).bind(&snapshot.currency).bind(&snapshot.content_kind)
+                .bind(&snapshot.content_id).bind(&snapshot.title)
+                .bind(&snapshot.resource_sha256).bind(snapshot.resource_size_bytes)
+                .bind(&snapshot.resource_file_name).bind(&snapshot.resource_mime_type)
+                .bind(&batch_id).execute(&mut *tx).await?;
             codes.push(plain);
         }
         tx.commit().await?;
@@ -163,25 +343,7 @@ impl CommerceStore {
             tx.commit().await?;
             return Ok((id, code, true));
         }
-        let product=sqlx::query("SELECT enabled, product_kind, content_kind, content_id, rights_approved, delivery_verified, access_restricted FROM billing_products WHERE id=$1 FOR SHARE")
-            .bind(product_id).fetch_optional(&mut *tx).await?.ok_or(CommerceError::InvalidProduct)?;
-        let enabled: bool = product.try_get("enabled")?;
-        let kind: String = product.try_get("product_kind")?;
-        let content_kind: Option<String> = product.try_get("content_kind")?;
-        let content_id: Option<String> = product.try_get("content_id")?;
-        let rights: bool = product.try_get("rights_approved")?;
-        let delivery: bool = product.try_get("delivery_verified")?;
-        let restricted: bool = product.try_get("access_restricted")?;
-        if !enabled
-            || kind != "item"
-            || !matches!(content_kind.as_deref(), Some("exam" | "resource"))
-            || content_id.as_deref().unwrap_or("").is_empty()
-            || !rights
-            || !delivery
-            || !restricted
-        {
-            return Err(CommerceError::InvalidProduct);
-        }
+        let snapshot = load_sale_snapshot(&mut *tx, product_id).await?;
         let batch_id = new_id("batch")?;
         let code_id = new_id("ac")?;
         let (plain, sealed) = vault
@@ -190,10 +352,14 @@ impl CommerceStore {
         sqlx::query("INSERT INTO commerce_activation_batches(id,product_id,channel,quantity,created_by,external_order_id,payment_evidence) VALUES($1,$2,$3,1,$4,$5,$6)")
             .bind(&batch_id).bind(product_id).bind(channel).bind(created_by).bind(external_order_id).bind(payment_evidence)
             .execute(&mut *tx).await?;
-        sqlx::query("INSERT INTO commerce_activation_codes(id,product_id,channel,external_order_id,lookup_digest,sealed_code,key_version,batch_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)")
+        sqlx::query("INSERT INTO commerce_activation_codes(id,product_id,channel,external_order_id,lookup_digest,sealed_code,key_version,price_minor,currency,content_kind,content_id,title_snapshot,resource_sha256,resource_size_bytes,resource_file_name,resource_mime_type,batch_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)")
             .bind(&code_id).bind(product_id).bind(channel).bind(external_order_id)
-            .bind(sealed.lookup.to_vec()).bind(&sealed.ciphertext).bind(key_version).bind(&batch_id)
-            .execute(&mut *tx).await?;
+            .bind(sealed.lookup.to_vec()).bind(&sealed.ciphertext).bind(key_version)
+            .bind(snapshot.price_minor).bind(&snapshot.currency).bind(&snapshot.content_kind)
+            .bind(&snapshot.content_id).bind(&snapshot.title)
+            .bind(&snapshot.resource_sha256).bind(snapshot.resource_size_bytes)
+            .bind(&snapshot.resource_file_name).bind(&snapshot.resource_mime_type)
+            .bind(&batch_id).execute(&mut *tx).await?;
         tx.commit().await?;
         Ok((code_id, plain, false))
     }
@@ -214,7 +380,7 @@ impl CommerceStore {
             .map_err(|_| CommerceError::InvalidCode)?;
         let digest_bytes: Vec<Vec<u8>> = digests.iter().map(|d| d.to_vec()).collect();
         let mut tx = self.pool.begin().await?;
-        let row=sqlx::query("SELECT id,product_id,sealed_code,lookup_digest,state,source_order_id,redeemed_by_parent_id,key_version FROM commerce_activation_codes WHERE lookup_digest=ANY($1::bytea[]) FOR UPDATE")
+        let row=sqlx::query("SELECT id,product_id,sealed_code,lookup_digest,state,source_order_id,redeemed_by_parent_id,key_version,price_minor,currency,content_kind,content_id,title_snapshot,resource_sha256,resource_size_bytes,resource_file_name,resource_mime_type FROM commerce_activation_codes WHERE lookup_digest=ANY($1::bytea[]) FOR UPDATE")
             .bind(digest_bytes).fetch_optional(&mut *tx).await?.ok_or(CommerceError::InvalidCode)?;
         let id: String = row.try_get("id")?;
         let product_id: String = row.try_get("product_id")?;
@@ -235,20 +401,57 @@ impl CommerceStore {
         if recovered != code.to_ascii_lowercase() {
             return Err(CommerceError::InvalidCode);
         }
-        let product=sqlx::query("SELECT amount_minor,currency,content_kind,content_id,title_zh,enabled,rights_approved,delivery_verified,access_restricted FROM billing_products WHERE id=$1 FOR SHARE")
-            .bind(&product_id).fetch_optional(&mut *tx).await?.ok_or(CommerceError::InvalidProduct)?;
-        let amount: i64 = product.try_get("amount_minor")?;
-        let currency: String = product.try_get("currency")?;
-        let content_kind: String = product.try_get("content_kind")?;
-        let content_id: String = product.try_get("content_id")?;
-        let title: String = product.try_get("title_zh")?;
-        if !product.try_get::<bool, _>("enabled")?
-            || !product.try_get::<bool, _>("rights_approved")?
-            || !product.try_get::<bool, _>("delivery_verified")?
-            || !product.try_get::<bool, _>("access_restricted")?
+        // The voucher is the immutable sale record. The current SKU may have
+        // changed price/title/content mapping since the external payment.
+        let amount: i64 = row.try_get("price_minor")?;
+        let currency: String = row.try_get("currency")?;
+        let content_kind: String = row.try_get("content_kind")?;
+        let content_id: String = row.try_get("content_id")?;
+        let title: String = row.try_get("title_snapshot")?;
+        let resource_sha256: Option<String> = row.try_get("resource_sha256")?;
+        let resource_size_bytes: Option<i64> = row.try_get("resource_size_bytes")?;
+        let resource_file_name: Option<String> = row.try_get("resource_file_name")?;
+        let resource_mime_type: Option<String> = row.try_get("resource_mime_type")?;
+
+        // Current rights can be revoked, but mutable price/content fields never
+        // replace the paid snapshot.
+        let approval = sqlx::query(
+            "SELECT rights_approved,delivery_verified,access_restricted FROM billing_products WHERE id=$1 FOR SHARE"
+        ).bind(&product_id).fetch_optional(&mut *tx).await?.ok_or(CommerceError::InvalidProduct)?;
+        if !approval.try_get::<bool, _>("rights_approved")?
+            || !approval.try_get::<bool, _>("delivery_verified")?
+            || !approval.try_get::<bool, _>("access_restricted")?
         {
             return Err(CommerceError::InvalidProduct);
         }
+        let snapshot = SaleSnapshot {
+            price_minor: amount,
+            currency: currency.clone(),
+            content_kind: content_kind.clone(),
+            content_id: content_id.clone(),
+            title: title.clone(),
+            resource_sha256,
+            resource_size_bytes,
+            resource_file_name,
+            resource_mime_type,
+        };
+        if content_kind == "resource" {
+            let asset = sqlx::query(
+                "SELECT sha256,size_bytes,file_name,mime_type FROM billing_resource_assets WHERE resource_id=$1 AND rights_approved=true AND delivery_verified=true FOR SHARE"
+            ).bind(&content_id).fetch_optional(&mut *tx).await?.ok_or(CommerceError::InvalidProduct)?;
+            let current_sha: String = asset.try_get::<String, _>("sha256")?.trim().to_string();
+            let current_size: i64 = asset.try_get("size_bytes")?;
+            let current_name: String = asset.try_get("file_name")?;
+            let current_mime: String = asset.try_get("mime_type")?;
+            if snapshot.resource_sha256.as_deref() != Some(current_sha.as_str())
+                || snapshot.resource_size_bytes != Some(current_size)
+                || snapshot.resource_file_name.as_deref() != Some(current_name.as_str())
+                || snapshot.resource_mime_type.as_deref() != Some(current_mime.as_str())
+            {
+                return Err(CommerceError::InvalidProduct);
+            }
+        }
+        snapshot.verify_resource()?;
         let order_id = new_id("ord")?;
         sqlx::query("INSERT INTO billing_orders(id,payer_parent_id,product_id,price_minor,currency,provider,state,paid_at,product_kind,content_kind,content_id,title_snapshot) VALUES($1,$2,$3,$4,$5,'activation_code','paid',now(),'item',$6,$7,$8)")
             .bind(&order_id).bind(authenticated_parent_id).bind(&product_id).bind(amount).bind(&currency)
@@ -306,6 +509,67 @@ mod tests {
     use super::*;
     use crate::commerce::CodeVault;
 
+    #[test]
+    fn private_resource_requires_real_file_and_exact_sha256() {
+        use std::{fs, os::unix::fs::symlink};
+        let mut random = [0u8; 16];
+        aes_gcm::aead::OsRng.try_fill_bytes(&mut random).unwrap();
+        let root = std::env::temp_dir().join(format!("socthink-resource-{}", hex::encode(random)));
+        fs::create_dir_all(&root).unwrap();
+        let bytes = b"private approved resource fixture";
+        let digest = hex::encode(Sha256::digest(bytes));
+        let prefix = root.join(&digest[..2]);
+        fs::create_dir_all(&prefix).unwrap();
+        let file = prefix.join(format!("{digest}.bin"));
+        assert!(
+            verify_private_resource_file(
+                &root,
+                &digest,
+                bytes.len() as i64,
+                "fixture.pdf",
+                "application/pdf"
+            )
+            .is_err()
+        );
+        fs::write(&file, bytes).unwrap();
+        assert!(
+            verify_private_resource_file(
+                &root,
+                &digest,
+                bytes.len() as i64,
+                "fixture.pdf",
+                "application/pdf"
+            )
+            .is_ok()
+        );
+        fs::write(&file, b"tampered").unwrap();
+        assert!(
+            verify_private_resource_file(
+                &root,
+                &digest,
+                bytes.len() as i64,
+                "fixture.pdf",
+                "application/pdf"
+            )
+            .is_err()
+        );
+        fs::remove_file(&file).unwrap();
+        let outside = root.join("outside.bin");
+        fs::write(&outside, bytes).unwrap();
+        symlink(&outside, &file).unwrap();
+        assert!(
+            verify_private_resource_file(
+                &root,
+                &digest,
+                bytes.len() as i64,
+                "fixture.pdf",
+                "application/pdf"
+            )
+            .is_err()
+        );
+        fs::remove_dir_all(&root).unwrap();
+    }
+
     #[tokio::test]
     #[ignore = "requires an isolated PostgreSQL database via SOCTHINK_COMMERCE_TEST_DATABASE_URL"]
     async fn postgres_batch_redeem_external_order_idempotency_and_revoke() {
@@ -313,7 +577,7 @@ mod tests {
             .expect("isolated commerce test database URL is required");
         let store = CommerceStore::connect(&url).await.unwrap();
         let product_id = "commerce-test-product";
-        sqlx::query("INSERT INTO billing_products(id,amount_minor,currency,enabled,product_kind,content_kind,content_id,rights_approved,delivery_verified,access_restricted,title_zh) VALUES($1,3990,'CNY',true,'item','exam','wuhan-english-listening','true','true','true','武汉英语听说机考训练') ON CONFLICT(id) DO UPDATE SET enabled=true,rights_approved=true,delivery_verified=true,access_restricted=true")
+        sqlx::query("INSERT INTO billing_products(id,amount_minor,currency,enabled,product_kind,content_kind,content_id,rights_approved,delivery_verified,access_restricted,title_zh) VALUES($1,3990,'CNY',true,'item','exam','wuhan-english-listening','true','true','true','武汉英语听说机考训练') ON CONFLICT(id) DO UPDATE SET amount_minor=3990,currency='CNY',enabled=true,product_kind='item',content_kind='exam',content_id='wuhan-english-listening',title_zh='武汉英语听说机考训练',rights_approved=true,delivery_verified=true,access_restricted=true")
             .bind(product_id).execute(&store.pool).await.unwrap();
         let vault = CodeVault::new([11; 32], [22; 32]).unwrap();
         let (external_code_id, external_code, replayed) = store
@@ -370,6 +634,9 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(codes.len(), 2);
+        // Mutate the SKU after voucher issuance; redemption must preserve the paid snapshot.
+        sqlx::query("UPDATE billing_products SET amount_minor=4990,content_id='mutated-content',title_zh='已变更商品' WHERE id=$1")
+            .bind(product_id).execute(&store.pool).await.unwrap();
         let (order, replayed) = store
             .redeem(&vault, &codes[0], "par_test_account")
             .await
@@ -395,6 +662,22 @@ mod tests {
         .try_get("payer_parent_id")
         .unwrap();
         assert_eq!(owner, "par_test_account");
+        let sale: (i64, String, String, String) = sqlx::query_as(
+            "SELECT price_minor,currency,content_id,title_snapshot FROM billing_orders WHERE id=$1",
+        )
+        .bind(&order)
+        .fetch_one(&store.pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            sale,
+            (
+                3990,
+                "CNY".to_string(),
+                "wuhan-english-listening".to_string(),
+                "武汉英语听说机考训练".to_string()
+            )
+        );
         let code_id: String = sqlx::query_scalar(
             "SELECT id FROM commerce_activation_codes WHERE batch_id=$1 AND lookup_digest=$2",
         )
@@ -456,5 +739,87 @@ mod tests {
             .execute(&store.pool)
             .await
             .unwrap();
+    }
+
+    #[tokio::test]
+    #[ignore = "requires isolated PostgreSQL and SOCTHINK_DIGITAL_FILES_DIR"]
+    async fn postgres_resource_issue_and_redeem_require_approved_intact_asset() {
+        let url = std::env::var("SOCTHINK_COMMERCE_TEST_DATABASE_URL").unwrap();
+        let root = std::path::PathBuf::from(std::env::var("SOCTHINK_DIGITAL_FILES_DIR").unwrap());
+        let store = CommerceStore::connect(&url).await.unwrap();
+        let vault = CodeVault::new([31; 32], [32; 32]).unwrap();
+        let product_id = "commerce-resource-product";
+        let resource_id = "commerce-resource-test";
+        let order_ref = format!("xhs-resource-test-{}", new_id("run").unwrap());
+        let bytes = b"verified private commerce resource fixture";
+        let digest = hex::encode(Sha256::digest(bytes));
+        let prefix = root.join(&digest[..2]);
+        std::fs::create_dir_all(&prefix).unwrap();
+        let file = prefix.join(format!("{digest}.bin"));
+        std::fs::write(&file, b"tampered").unwrap();
+
+        sqlx::query("INSERT INTO billing_resource_assets(resource_id,sha256,size_bytes,file_name,mime_type,rights_approved,delivery_verified) VALUES($1,$2,$3,'wuhan-english-listening.pdf','application/pdf',true,true) ON CONFLICT(resource_id) DO UPDATE SET sha256=EXCLUDED.sha256,size_bytes=EXCLUDED.size_bytes,file_name=EXCLUDED.file_name,mime_type=EXCLUDED.mime_type,rights_approved=true,delivery_verified=true")
+            .bind(resource_id).bind(&digest).bind(bytes.len() as i64)
+            .execute(&store.pool).await.unwrap();
+        sqlx::query("INSERT INTO billing_products(id,amount_minor,currency,enabled,product_kind,content_kind,content_id,rights_approved,delivery_verified,access_restricted,title_zh) VALUES($1,990,'CNY',true,'item','resource',$2,true,true,true,'武汉英语听说配套资料') ON CONFLICT(id) DO UPDATE SET amount_minor=990,currency='CNY',enabled=true,product_kind='item',content_kind='resource',content_id=EXCLUDED.content_id,rights_approved=true,delivery_verified=true,access_restricted=true,title_zh='武汉英语听说配套资料'")
+            .bind(product_id).bind(resource_id).execute(&store.pool).await.unwrap();
+
+        assert!(matches!(
+            store
+                .issue_for_external_order(
+                    &vault,
+                    product_id,
+                    "xiaohongshu_personal",
+                    &order_ref,
+                    "operator-test",
+                    "resource-payment-evidence",
+                    1
+                )
+                .await,
+            Err(CommerceError::InvalidProduct)
+        ));
+        std::fs::write(&file, bytes).unwrap();
+        let (code_id, code, replayed) = store
+            .issue_for_external_order(
+                &vault,
+                product_id,
+                "xiaohongshu_personal",
+                &order_ref,
+                "operator-test",
+                "resource-payment-evidence",
+                1,
+            )
+            .await
+            .unwrap();
+        assert!(!replayed);
+
+        std::fs::write(&file, b"tampered after issue").unwrap();
+        assert!(matches!(
+            store.redeem(&vault, &code, "par_resource_test").await,
+            Err(CommerceError::InvalidProduct)
+        ));
+        std::fs::write(&file, bytes).unwrap();
+        let (order_id, replayed) = store
+            .redeem(&vault, &code, "par_resource_test")
+            .await
+            .unwrap();
+        assert!(!replayed);
+        let sale: (i64, String, String, String) = sqlx::query_as(
+            "SELECT price_minor,currency,content_id,title_snapshot FROM billing_orders WHERE id=$1",
+        )
+        .bind(&order_id)
+        .fetch_one(&store.pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            sale,
+            (
+                990,
+                "CNY".into(),
+                resource_id.into(),
+                "武汉英语听说配套资料".into()
+            )
+        );
+        let _ = code_id;
     }
 }

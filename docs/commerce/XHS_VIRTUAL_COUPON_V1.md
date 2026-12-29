@@ -143,4 +143,5 @@ Rust `CommerceStore::issue_for_external_order` 增加按渠道订单号实时签
 - 新增 022_activation_order_evidence.sql，记录外部订单号和人工核验凭证引用；该 migration 可重复执行。
 - Rust CommerceStore/CodeVault 负责 AES-256-GCM（随机 96-bit nonce、订单绑定 AAD）、HMAC-SHA256 检索摘要、版本化密钥、PostgreSQL 事务与权益写入；明文只在管理员签发响应中出现。Next.js 仅验证浏览器会话和同源请求，并通过 HMAC 签名的 loopback 请求转发给 Rust，不执行账本 SQL 或卡密加解密。必须配置 SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1..V4、SOCTHINK_ACTIVATION_LOOKUP_KEY_V1..V4、SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION 和独立的 SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY。不得复用开发测试密钥。
 - Rust 内部 API 只在 loopback 绑定且所有数据库、HMAC 与卡密密钥齐备时挂载；每个请求校验 60 秒有效期内的 HMAC（签名绑定路径与原始请求体）。签发、兑换、撤权开关在 Rust 与 Next 两侧均需启用。
+- 每张卡密在签发时固化价格、币种、内容类型/ID、标题及资源 SHA-256/大小/文件名/MIME 快照；兑换以该快照入账，不重新读取可变 SKU 价格或内容映射。资源型商品必须在签发和兑换时分别验证当前资源授权标记、元数据与私有内容寻址文件的实际 SHA-256；文件根目录由 Rust 服务的 SOCTHINK_DIGITAL_FILES_DIR 指定，禁止位于 public 或应用源码目录。
 - 账本集成测试覆盖管理员身份、同单幂等、商品错配拒绝、密文存储、买家兑换、同账号重试、跨账号拒绝、退款撤权及重复撤销。CI 使用独立 PostgreSQL 容器并启动真实 Rust HTTP 服务；生产开关仍保持关闭。

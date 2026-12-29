@@ -1420,6 +1420,7 @@ dependencies = [
  "chrono-tz",
  "hex",
  "hmac",
+ "libc",
  "serde",
  "serde_json",
  "sha2",
