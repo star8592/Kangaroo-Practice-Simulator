@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
 import {billingConfigured,billingPool,verifiedGrantsForParent} from "@/lib/billing-ledger";
 import {effectivePlan} from "@/lib/access-policy";
-import {WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_CONTENT_ID} from "@/lib/wuhan-exam-commerce";
+import {WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_CONTENT_ID,wuhanExamDeliveryEnforced} from "@/lib/wuhan-exam-commerce";
 
 /** Verified per-account monetary entitlements, not teacher management roles.
  * Paid orders/rights are authoritative. Other English modules remain closed
@@ -29,6 +29,10 @@ export async function GET(req:NextRequest){
       wuhanEntryGuard=true;
     }catch{return new NextResponse(null,{status:403,headers});}
   }
+  const wuhanEnforced=wuhanExamDeliveryEnforced();
+  // Before the paid rollout flag is enabled, preserve the historical public
+  // preview exactly: no account or billing database is required for entry.
+  if(wuhanEntryGuard&&!wuhanEnforced)return new NextResponse(null,{status:204,headers});
   const user=parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
   if(!user?.active||!(user.wechatId||user.wechatOpenId))
     return wuhanEntryGuard?new NextResponse(null,{status:401,headers}):json({code:"WECHAT_LOGIN_REQUIRED"},401);
@@ -55,7 +59,7 @@ export async function GET(req:NextRequest){
         // module ownership column. Never misattribute these to mathematics.
         platform:{
           items:items.rows.map(r=>({kind:r.content_kind,id:r.content_id})),
-          wuhanExam:{owned:wuhanOwned,buyUrl:WUHAN_EXAM_BUY_PAGE},
+          wuhanExam:{owned:wuhanOwned,enforced:wuhanEnforced,buyUrl:WUHAN_EXAM_BUY_PAGE},
         },
         math:{plan:effectivePlan({kind:"parent",accountId:user.id,grants:plans})},
         // Teacher grants never masquerade as paid module subscriptions.

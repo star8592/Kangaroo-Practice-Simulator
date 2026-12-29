@@ -39,6 +39,9 @@ async function run(){
   };
   assert.equal(await owned(),false);
   assert.equal(await owned(owner.id),false);
+  // Enforcement off means the preview remains available even to anonymous users.
+  assert.equal((await guard()).status,204);
+  assert.equal((await guard(owner.id)).status,204);
   await assert.rejects(make,BillingConflictError);
   await db.query("UPDATE billing_products SET enabled=true,rights_approved=true,delivery_verified=true,access_restricted=true WHERE id=$1",[WUHAN_EXAM_PRODUCT_ID]);
   process.env.SOCTHINK_ITEM_ACCESS_ENFORCED="1";
@@ -67,6 +70,7 @@ async function run(){
   assert.equal(await owned(),false);
   await assert.rejects(make,BillingConflictError);
   delete process.env.SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED;
+  assert.equal((await guard()).status,204); // pausing enforcement restores historical preview
   assert.equal(await owned(owner.id),true); // pausing new sales does not erase the paid owner
   assert.equal((await refundVerifiedOrder({...verified,eventId:"wuhan-ci-refund"})).revoked,true);
   assert.equal(await owned(owner.id),false);
