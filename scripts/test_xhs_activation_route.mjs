@@ -20,10 +20,13 @@ for(const term of [
   'paymentEvidence','proxyCommerceRust'
 ]) assert.ok(issueRoute.includes(term),`issue-code gateway missing invariant: ${term}`);
 const revokeRoute=readFileSync("src/app/api/admin/commerce/revoke-code/route.ts","utf8");
+const rustStore=readFileSync("backend/socthink-core/src/commerce_store.rs","utf8");
+assert.ok(rustStore.includes('external_order_id.as_deref() != Some(expected_external_order_id)'), 'revocation must bind to the exact original external order');
+assert.ok(rustStore.includes('refund_evidence={reason}'), 'refund evidence must be retained in the audit record');
 for(const term of [
   'platformAdminPrincipal(req.cookies)','sameOriginMutation(req)',
-  'SOCTHINK_ACTIVATION_REVOCATION_ENABLED!=="1"','refundVerified!==true',
-  'refundEvidence','proxyCommerceRust'
+  'SOCTHINK_ACTIVATION_REVOCATION_ENABLED!=="1"','refundVerified!==true','externalOrderId.length>200',
+  'refundEvidence','externalOrderId','proxyCommerceRust'
 ]) assert.ok(revokeRoute.includes(term),`revoke-code gateway missing invariant: ${term}`);
 for(const [file,source] of [
   ["issue-code",issueRoute],["revoke-code",revokeRoute]

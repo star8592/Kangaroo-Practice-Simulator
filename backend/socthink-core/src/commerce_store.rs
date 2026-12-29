@@ -20,6 +20,7 @@ pub enum CommerceError {
     InvalidBatch,
     InvalidCode,
     AlreadyUsed,
+    RefundOrderMismatch,
     CorruptCode,
 }
 impl From<sqlx::Error> for CommerceError {
@@ -473,15 +474,21 @@ impl CommerceStore {
     pub async fn revoke(
         &self,
         code_id: &str,
+        expected_external_order_id: &str,
         actor_id: &str,
         reason: &str,
-    ) -> Result<(), CommerceError> {
-        if actor_id.trim().is_empty() || reason.trim().is_empty() {
+    ) -> Result<bool, CommerceError> {
+        if actor_id.trim().is_empty()
+            || reason.trim().is_empty()
+            || expected_external_order_id.trim().is_empty()
+            || expected_external_order_id.len() > 200
+            || reason.len() > 500
+        {
             return Err(CommerceError::InvalidCode);
         }
         let mut tx = self.pool.begin().await?;
         let row = sqlx::query(
-            "SELECT state,source_order_id FROM commerce_activation_codes WHERE id=$1 FOR UPDATE",
+            "SELECT state,source_order_id,external_order_id FROM commerce_activation_codes WHERE id=$1 FOR UPDATE",
         )
         .bind(code_id)
         .fetch_optional(&mut *tx)
@@ -489,9 +496,13 @@ impl CommerceStore {
         .ok_or(CommerceError::InvalidCode)?;
         let state: String = row.try_get("state")?;
         let order: Option<String> = row.try_get("source_order_id")?;
+        let external_order_id: Option<String> = row.try_get("external_order_id")?;
+        if external_order_id.as_deref() != Some(expected_external_order_id) {
+            return Err(CommerceError::RefundOrderMismatch);
+        }
         if state == "revoked" {
             tx.commit().await?;
-            return Ok(());
+            return Ok(false);
         }
         if let Some(order_id) = order {
             sqlx::query("UPDATE billing_orders SET state='refunded',refunded_at=now() WHERE id=$1 AND state='paid'")
@@ -501,10 +512,12 @@ impl CommerceStore {
         }
         sqlx::query("UPDATE commerce_activation_codes SET state='revoked',revoked_at=now() WHERE id=$1 AND state IN ('issued','redeemed')")
             .bind(code_id).execute(&mut *tx).await?;
+        let audit_decision =
+            format!("external_order={expected_external_order_id};refund_evidence={reason}");
         sqlx::query("INSERT INTO billing_access_audit(actor_id,capability,resource_key,decision,policy_version) VALUES($1,'commerce.activation.revoke',$2,$3,'commerce-v1')")
-            .bind(actor_id).bind(code_id).bind(reason).execute(&mut *tx).await?;
+            .bind(actor_id).bind(code_id).bind(audit_decision).execute(&mut *tx).await?;
         tx.commit().await?;
-        Ok(())
+        Ok(true)
     }
 }
 
@@ -697,8 +710,26 @@ mod tests {
         .fetch_one(&store.pool)
         .await
         .unwrap();
+        sqlx::query("UPDATE commerce_activation_codes SET external_order_id='commerce-store-test-order' WHERE id=$1")
+            .bind(&code_id).execute(&store.pool).await.unwrap();
+        assert!(matches!(
+            store
+                .revoke(
+                    &code_id,
+                    "wrong-external-order",
+                    "operator-test",
+                    "verified test refund"
+                )
+                .await,
+            Err(CommerceError::RefundOrderMismatch)
+        ));
         store
-            .revoke(&code_id, "operator-test", "verified test refund")
+            .revoke(
+                &code_id,
+                "commerce-store-test-order",
+                "operator-test",
+                "verified test refund",
+            )
             .await
             .unwrap();
         let revoked: bool = sqlx::query_scalar(

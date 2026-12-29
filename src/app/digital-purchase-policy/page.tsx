@@ -30,8 +30,9 @@ export default function DigitalPurchasePolicyPage(){
           <h2 className="font-semibold">数字商品购买规则</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">{DIGITAL_SALES_POLICY_SHORT_ZH}</p>
           <p className="mt-2 text-sm text-slate-600">具体规则版本：{DIGITAL_SALES_POLICY_VERSION}。法定消费者权利不受本说明限制。</p>
+          <Link href="/digital-purchase-policy/v1" className="mt-2 inline-flex text-sm font-semibold text-blue-700 underline underline-offset-4">查看历史购买规则版本</Link>
         </div>
-        <p className="mt-6 text-xs leading-5 text-slate-400">提交售后申请不代表退款已经批准或到账。任何售后规则均不限制依法享有的消费者权利。</p>
+        <p className="mt-6 text-xs leading-5 text-slate-400">联系售后不代表退款已经批准或到账。任何售后规则均不限制依法享有的消费者权利。</p>
       </section>
     </div>
   </main>;

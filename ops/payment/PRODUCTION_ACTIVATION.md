@@ -184,3 +184,10 @@ The coordinated production release has now been applied and independently checke
 - This is a live product/checkout-entry release, not LIVE_PAYMENT_E2E_VERIFIED. The first real buyer checkout, WeChat settlement callback/official reconciliation, paid entitlement and actual simulator entry must still be confirmed without test charges.
 
 The Nginx candidate now uses a named redirect location so the 401/403 auth gate emits a real Location header; the production config has been updated and nginx -t plus live redirect checks passed.
+
+## 2026-12-30：售后入口与卡密退款撤权核对
+
+- 买家激活页保持单一输入框和单一激活动作；售后与退款说明通过独立页面 `/digital-purchase-policy` 进入。该页面是售后指引，不是普通用户自助退款表单，也不直接发起资金退款；依法必须处理的例外由人工售后核验。
+- 管理端卡密签发与退款撤权使用分离视图。退款撤权必须同时提交卡密 ID、签发时的原购买平台订单号、退款凭证号及管理员确认；Rust 在事务中锁定卡密记录，并要求原订单号逐字匹配，避免把其他订单的退款凭证用于撤销该卡密。
+- 撤权审计记录保留原购买订单号和退款凭证编号。首次撤销返回 `revoked=true`；重复请求返回 `revoked=false`，不重复执行权益撤销。订单号不匹配返回 `REFUND_ORDER_MISMATCH`。
+- 此能力仍是人工核验后的权益撤销，不是支付平台自动退款适配器。不得将管理员勾选确认视为支付机构已经自动验真；必须在原支付平台核实退款最终成功后才操作。

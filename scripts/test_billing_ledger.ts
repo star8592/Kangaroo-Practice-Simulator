@@ -786,7 +786,7 @@ async function run() {
     {method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
       "host":"localhost:3000","sec-fetch-site":"same-origin","cookie":SESSION_COOKIE+"="+adminToken},
       body:JSON.stringify(payload)});
-  const revoked=await revokeActivation(revokeRequest({codeId:firstBody.codeId,
+  const revoked=await revokeActivation(revokeRequest({codeId:firstBody.codeId,externalOrderId:"fixture-order-001",
     refundVerified:true,refundEvidence:"fixture-provider-refund-001"}));
   assert.equal(revoked.status,200);
   const rightsAfterRefund=await db.query<{state:string;revoked:boolean}>(
@@ -794,8 +794,10 @@ async function run() {
     [redeemedBody.orderId]);
   assert.equal(rightsAfterRefund.rows[0].state,"refunded");
   assert.equal(rightsAfterRefund.rows[0].revoked,true);
-  assert.equal((await revokeActivation(revokeRequest({codeId:firstBody.codeId,
+  assert.equal((await revokeActivation(revokeRequest({codeId:firstBody.codeId,externalOrderId:"fixture-order-001",
     refundVerified:true,refundEvidence:"fixture-provider-refund-001"}))).status,200);
+  assert.equal((await revokeActivation(revokeRequest({codeId:firstBody.codeId,externalOrderId:"wrong-order-id",
+    refundVerified:true,refundEvidence:"fixture-provider-refund-001"}))).status,409);
   assert.equal((await issueActivationCode(issueRequest(issuePayload))).status,409);
   await db.query("DELETE FROM billing_item_entitlements WHERE source_order_id=$1",[redeemedBody.orderId]);
   await db.query("DELETE FROM commerce_activation_codes WHERE id=$1",[firstBody.codeId]);

@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
 type IssueResult={ok?:boolean;code?:string;codeId?:string;replayed?:boolean;error?:string};
-type RevokeResult={ok?:boolean;revoked?:boolean;alreadyRevoked?:boolean;error?:string};
+type RevokeResult={ok?:boolean;revoked?:boolean;error?:string};
 const field="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-600 focus:ring-2 focus:ring-slate-200";
 const label="mb-1 block text-sm font-medium text-slate-700";
 export default function ActivationWorkbench({mode}:{mode:"issue"|"refund"}){
@@ -35,10 +35,13 @@ export default function ActivationWorkbench({mode}:{mode:"issue"|"refund"}){
     try{
       const response=await fetch("/api/admin/commerce/revoke-code",{method:"POST",
         headers:{"content-type":"application/json"},credentials:"same-origin",
-        body:JSON.stringify({codeId,refundEvidence,refundVerified})});
+        body:JSON.stringify({codeId,externalOrderId,refundEvidence,refundVerified})});
       const result=await response.json() as RevokeResult;
-      if(!response.ok||!result.ok)throw new Error(result.error||"撤销失败");
-      setMessage(result.alreadyRevoked?"该卡密此前已撤销。":"已撤销卡密，已兑换权益同步撤销。");
+      if(!response.ok||!result.ok){
+        if(result.error==="REFUND_ORDER_MISMATCH")throw new Error("原购买订单号与这张卡密的签发记录不一致，请核对后重试。");
+        throw new Error(result.error||"撤销失败");
+      }
+      setMessage(result.revoked?"已撤销卡密，已兑换权益同步撤销。":"该卡密此前已撤销，无需重复处理。");
     }catch(e){setIsError(true);setMessage(e instanceof Error?e.message:"撤销失败")}
     finally{setBusy(false)}
   }
@@ -46,17 +49,18 @@ export default function ActivationWorkbench({mode}:{mode:"issue"|"refund"}){
   if(mode==="refund")return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
     <div className="space-y-1">
       <h2 className="text-lg font-semibold text-slate-900">确认退款后撤销权益</h2>
-      <p className="text-sm leading-6 text-slate-600">请先在原支付平台完成退款并确认最终状态。这里不会向支付平台发起退款。</p>
+      <p className="text-sm leading-6 text-slate-600">请先在原购买平台完成退款并核对订单号、退款凭证。系统会再次核对卡密绑定的原订单；这里不会向支付平台发起退款。</p>
     </div>
     <div className="mt-5 grid gap-4">
-      <label className="block"><span className={label}>卡密编号</span><input className={field} value={codeId} onChange={e=>setCodeId(e.target.value)} placeholder="ac_…"/></label>
+      <label className="block"><span className={label}>卡密编号</span><input className={field} value={codeId} onChange={e=>setCodeId(e.target.value.trim())} placeholder="ac_…"/></label>
+      <label className="block"><span className={label}>原购买平台订单号</span><input className={field} value={externalOrderId} onChange={e=>setExternalOrderId(e.target.value)} placeholder="必须与签发时的订单号完全一致"/></label>
       <label className="block"><span className={label}>支付平台退款凭证号</span><input className={field} value={refundEvidence} onChange={e=>setRefundEvidence(e.target.value)} placeholder="退款单号或可审计凭证编号"/></label>
     </div>
     <label className="mt-4 flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-950">
       <input type="checkbox" className="mt-1" checked={refundVerified} onChange={e=>setRefundVerified(e.target.checked)}/>
       <span>我已核实支付平台退款成功，并确认退款单对应上述卡密。</span>
     </label>
-    <button disabled={busy||!/^ac_[a-f0-9]{32}$/.test(codeId.trim())||!refundEvidence.trim()||!refundVerified}
+    <button disabled={busy||!/^ac_[a-f0-9]{32}$/.test(codeId.trim())||!externalOrderId.trim()||!refundEvidence.trim()||!refundVerified}
       onClick={revoke} className="mt-4 rounded-lg border border-red-300 px-4 py-2.5 text-sm font-medium text-red-800 disabled:cursor-not-allowed disabled:opacity-40">
       {busy?"正在撤销…":"确认退款并撤销权益"}
     </button>

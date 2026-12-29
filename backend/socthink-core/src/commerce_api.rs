@@ -113,6 +113,7 @@ struct RedeemResponse {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RevokeRequest {
     code_id: String,
+    external_order_id: String,
     actor_id: String,
     reason: String,
 }
@@ -129,6 +130,7 @@ fn error_response(error: CommerceError) -> (StatusCode, Json<serde_json::Value>)
         CommerceError::InvalidBatch => (StatusCode::BAD_REQUEST, "INVALID_REQUEST"),
         CommerceError::InvalidCode => (StatusCode::NOT_FOUND, "INVALID_CODE"),
         CommerceError::AlreadyUsed => (StatusCode::CONFLICT, "CODE_ALREADY_USED"),
+        CommerceError::RefundOrderMismatch => (StatusCode::CONFLICT, "REFUND_ORDER_MISMATCH"),
         CommerceError::CorruptCode => (
             StatusCode::SERVICE_UNAVAILABLE,
             "COMMERCE_CRYPTO_UNAVAILABLE",
@@ -306,17 +308,15 @@ async fn revoke_code(
     };
     match state
         .store
-        .revoke(&input.code_id, &input.actor_id, &input.reason)
+        .revoke(
+            &input.code_id,
+            &input.external_order_id,
+            &input.actor_id,
+            &input.reason,
+        )
         .await
     {
-        Ok(()) => (
-            StatusCode::OK,
-            Json(OkResponse {
-                ok: true,
-                revoked: true,
-            }),
-        )
-            .into_response(),
+        Ok(revoked) => (StatusCode::OK, Json(OkResponse { ok: true, revoked })).into_response(),
         Err(error) => {
             let (status, body) = error_response(error);
             (status, body).into_response()
