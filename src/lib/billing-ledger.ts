@@ -1,3 +1,4 @@
+import {isWuhanExamReserved,wuhanProductSaleReady} from "./wuhan-exam-commerce";
 import crypto from "node:crypto";
 import { Pool, type PoolClient } from "pg";
 import type { AccessGrant } from "./access-policy";
@@ -112,6 +113,8 @@ export async function createBillingOrder(
     if(!product.rows[0])throw new BillingConflictError("Product unavailable");
     const id="ord_"+crypto.randomBytes(12).toString("hex");
     const p=product.rows[0];
+    if(isWuhanExamReserved(productId,p.content_id)&&!wuhanProductSaleReady(productId,p))
+      throw new BillingConflictError("Wuhan exam unavailable for sale");
     // Item sales require separate verified content rights and a working delivery target.
     if(p.product_kind==="item" && (!p.rights_approved || !p.delivery_verified ||
         !p.access_restricted || !p.content_kind || !p.content_id ||

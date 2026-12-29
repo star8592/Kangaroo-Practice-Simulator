@@ -1,0 +1,22 @@
+# Candidate for the existing socthink-english-live.conf server context.
+# Install only with the corresponding Next API + AccentLab exam release.
+# Existing non-Wuhan simulator links and other app routes remain unchanged.
+location = /english/pronunciation/app/exam-simulator {
+    auth_request /_socthink_wuhan_exam_entry_auth;
+    error_page 401 403 =302 /assessments/english-speaking/wuhan-buyout;
+    root /var/www/socthink-english-public/current;
+    try_files /english/pronunciation/app/index.html =404;
+    add_header Cache-Control "private, no-store" always;
+    add_header X-English-App "pronunciation" always;
+}
+location = /_socthink_wuhan_exam_entry_auth {
+    internal;
+    # Verified SOCTHINK Next upstream on 2026-12-29; recheck before release.
+    proxy_pass http://127.0.0.1:3000/api/assessments/english-speaking/wuhan/authorize-entry;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header Host $host;
+    proxy_set_header Cookie $http_cookie;
+    proxy_set_header X-Socthink-Exam-Original-Uri $request_uri;
+    proxy_set_header X-Forwarded-Proto https;
+}
