@@ -4,15 +4,19 @@ type IssueResult={ok?:boolean;code?:string;codeId?:string;replayed?:boolean;erro
 type RevokeResult={ok?:boolean;revoked?:boolean;error?:string};
 type LookupItem={codeId:string;productId:string;channel:string;externalOrderId:string|null;state:"issued"|"redeemed"|"revoked";priceMinor:number;currency:string;title:string;createdAt:string;redeemedAt:string|null;revokedAt:string|null;sourceOrderId:string|null;sourceOrderState:string|null};
 type LookupResult={ok?:boolean;items?:LookupItem[];error?:string};
+type TestIssueResult={ok?:boolean;code?:string;codeId?:string;expiresAt?:string;error?:string};
 const field="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-600 focus:ring-2 focus:ring-slate-200";
 const label="mb-1 block text-sm font-medium text-slate-700";
-export default function ActivationWorkbench({mode}:{mode:"issue"|"refund"}){
-  const [productId,setProductId]=useState("");
+export default function ActivationWorkbench({mode,testEnabled=false}:{mode:"issue"|"refund";testEnabled?:boolean}){
+  const [productId,setProductId]=useState("wuhan_2027_speaking_buyout_v1");
   const [channel,setChannel]=useState("xiaohongshu_personal");
   const [externalOrderId,setExternalOrderId]=useState("");
   const [paymentEvidence,setPaymentEvidence]=useState("");
   const [paymentVerified,setPaymentVerified]=useState(false);
   const [issued,setIssued]=useState<IssueResult|null>(null);
+  const [testIssued,setTestIssued]=useState<TestIssueResult|null>(null);
+  const [testBusy,setTestBusy]=useState(false);
+  const [testConfirmed,setTestConfirmed]=useState(false);
   const [codeId,setCodeId]=useState("");
   const [lookup,setLookup]=useState("");
   const [lookupItems,setLookupItems]=useState<LookupItem[]>([]);
@@ -34,6 +38,23 @@ export default function ActivationWorkbench({mode}:{mode:"issue"|"refund"}){
       setIssued(result);
     }catch(e){setIsError(true);setMessage(e instanceof Error?e.message:"签发失败")}
     finally{setBusy(false)}
+  }
+  async function issueTest(){
+    setTestBusy(true);setMessage("");setIsError(false);setTestIssued(null);
+    try{
+      const response=await fetch("/api/admin/commerce/issue-test-code",{method:"POST",
+        headers:{"content-type":"application/json"},credentials:"same-origin",
+        body:JSON.stringify({productId})});
+      const result=await response.json() as TestIssueResult;
+      if(!response.ok||!result.ok||!result.code||!result.codeId||!result.expiresAt){
+        const reason=result.error==="PARENT_LOGIN_REQUIRED"?"请先在同一浏览器登录待测试的家长账号。":
+          result.error==="PARENT_WECHAT_VERIFICATION_REQUIRED"?"当前家长账号尚未完成微信验证，无法通过考试访问权限校验。":
+          result.error||"管理员测试卡签发失败";
+        throw new Error(reason);
+      }
+      setTestIssued(result);
+    }catch(e){setIsError(true);setMessage(e instanceof Error?e.message:"管理员测试卡签发失败")}
+    finally{setTestBusy(false)}
   }
   async function findOrder(){
     setLookupBusy(true);setMessage("");setIsError(false);setLookupItems([]);
@@ -128,6 +149,27 @@ export default function ActivationWorkbench({mode}:{mode:"issue"|"refund"}){
         <span className="text-xs text-slate-600">卡密编号：{issued.codeId}</span>
       </div>
       <p className="mt-2 text-xs text-emerald-900">通过已确认的买家联系渠道交付，不要公开卡密。</p>
+    </div>}
+    {testEnabled&&<div className="mt-6 rounded-xl border border-dashed border-amber-400 bg-amber-50 p-4">
+      <h3 className="font-semibold text-amber-950">管理员免付款测试卡</h3>
+      <p className="mt-1 text-sm leading-6 text-amber-900">绑定当前已登录的家长账号；请先在同一浏览器登录待测试的家长账号。签发后10分钟内可激活，激活后提供60分钟临时测试权益。不会创建支付订单、不会计入营收，也不能转给其他账号。</p>
+      <label className="mt-3 flex items-start gap-2 text-sm text-amber-950">
+        <input type="checkbox" className="mt-1" checked={testConfirmed} onChange={e=>setTestConfirmed(e.target.checked)}/>
+        <span>我确认这是当前账号的临时测试，不用于销售或交付客户。</span>
+      </label>
+      <button disabled={testBusy||!productId.trim()||!testConfirmed||!!testIssued?.code} onClick={issueTest}
+        className="mt-3 rounded-lg border border-amber-700 px-4 py-2.5 text-sm font-semibold text-amber-950 disabled:cursor-not-allowed disabled:opacity-40">
+        {testBusy?"正在生成测试卡…":testIssued?.code?"本次测试卡已生成":"生成免付款测试卡"}
+      </button>
+      {testIssued?.code&&<div className="mt-3 rounded-lg border border-amber-300 bg-white p-3">
+        <p className="text-sm font-semibold text-amber-950">测试卡已生成（仅显示一次）</p>
+        <code className="mt-2 block break-all rounded-lg bg-amber-50 p-3 text-base tracking-wider text-slate-950">{testIssued.code}</code>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button onClick={()=>navigator.clipboard.writeText(testIssued.code||"")} className="rounded-lg border border-amber-700 px-3 py-2 text-sm font-medium text-amber-950">复制测试卡</button>
+          <span className="text-xs text-slate-600">卡密编号：{testIssued.codeId}</span>
+        </div>
+        <p className="mt-2 text-xs text-amber-900">请立即切换到当前家长账号打开 /activation 激活。测试卡有效至：{new Date(testIssued.expiresAt||"").toLocaleString("zh-CN")}。</p>
+      </div>}
     </div>}
   </section>;
 }

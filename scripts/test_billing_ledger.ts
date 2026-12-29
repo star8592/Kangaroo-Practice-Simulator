@@ -10,7 +10,7 @@ import {startPaidCareerSession,getPaidCareerSessionAvailability,claimPaidCareerR
  finishPaidCareerRound,restoreUnservedCareerSession,CareerCreditsRequired,CareerSessionUnavailable,CareerRoundUnavailable}
  from "../src/lib/career-service-ledger";
 import { billingPool,closeBillingPoolForTests,createBillingOrder,
-  settleVerifiedOrder,refundVerifiedOrder,consumeUsage,verifiedGrantsForParent,hasVerifiedItemEntitlement,
+  settleVerifiedOrder,refundVerifiedOrder,consumeUsage,verifiedGrantsForParent,hasVerifiedItemEntitlement,hasTemporaryTestItemEntitlement,
   verifiedParentsForStudent,linkVerifiedFamilyMember,closeVerifiedNativeOrder,BillingConflictError,
   
   BillingQuotaExceededError,recordVerifiedNativeNotification,
@@ -82,12 +82,22 @@ async function run() {
   await db.query(fs.readFileSync("ops/db/021_commerce_activation_codes.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/022_activation_order_evidence.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/022_activation_order_evidence.sql","utf8"));
+  await db.query(fs.readFileSync("ops/db/023_admin_test_activation_codes.sql","utf8"));
+  await db.query(fs.readFileSync("ops/db/023_admin_test_activation_codes.sql","utf8"));
   const commerceRoleAccess=await db.query<{read:boolean;insert:boolean;update:boolean;erase:boolean}>(
     "SELECT has_table_privilege('socthink_billing','commerce_activation_batches','SELECT') AS read,"+
     "has_table_privilege('socthink_billing','commerce_activation_batches','INSERT') AS insert,"+
     "has_table_privilege('socthink_billing','commerce_activation_batches','UPDATE') AS update,"+
     "has_table_privilege('socthink_billing','commerce_activation_batches','DELETE') AS erase");
   assert.deepEqual(commerceRoleAccess.rows[0],{read:true,insert:true,update:true,erase:true});
+  const testRoleAccess=await db.query<{read:boolean;insert:boolean;update:boolean;grant_read:boolean;grant_insert:boolean;grant_update:boolean}>(
+    "SELECT has_table_privilege('socthink_billing','commerce_activation_test_codes','SELECT') AS read,"+
+    "has_table_privilege('socthink_billing','commerce_activation_test_codes','INSERT') AS insert,"+
+    "has_table_privilege('socthink_billing','commerce_activation_test_codes','UPDATE') AS update,"+
+    "has_table_privilege('socthink_billing','billing_test_item_entitlements','SELECT') AS grant_read,"+
+    "has_table_privilege('socthink_billing','billing_test_item_entitlements','INSERT') AS grant_insert,"+
+    "has_table_privilege('socthink_billing','billing_test_item_entitlements','UPDATE') AS grant_update");
+  assert.deepEqual(testRoleAccess.rows[0],{read:true,insert:true,update:true,grant_read:true,grant_insert:true,grant_update:true});
   const orgRoleAccess=await db.query<{
     read:boolean;insert:boolean;update:boolean;erase:boolean}>(
     "SELECT has_table_privilege('socthink_billing','billing_organization_entitlements','SELECT') AS read,"+
@@ -103,7 +113,7 @@ async function run() {
   await assert.rejects(()=>createBillingOrder("par_noconsent","plus_month","wechat_native"),
     BillingConflictError);
   // The caller uses a throwaway database; no production fixture or customer data.
-  await db.query("TRUNCATE billing_usage_events,billing_usage_buckets,billing_family_links,billing_item_entitlements,billing_entitlements,billing_payment_events,billing_orders,billing_products,billing_resource_assets RESTART IDENTITY CASCADE");
+  await db.query("TRUNCATE billing_test_item_entitlements,commerce_activation_test_codes,billing_usage_events,billing_usage_buckets,billing_family_links,billing_item_entitlements,billing_entitlements,billing_payment_events,billing_orders,billing_products,billing_resource_assets RESTART IDENTITY CASCADE");
   assert.equal((await downloadResource(authed(owner.id),target)).status,403);
   assert.equal((await downloadResource(new NextRequest(downloadUrl,{headers:{
     ...Object.fromEntries(authed(owner.id).headers.entries()),
@@ -727,12 +737,19 @@ async function run() {
   const adminToken=createSessionToken(admin.id);
   process.env.SOCTHINK_ACTIVATION_ISSUANCE_ENABLED="1";
   process.env.SOCTHINK_ACTIVATION_CURRENT_KEY_VERSION="1";
-  process.env.SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1="11".repeat(32);
-  process.env.SOCTHINK_ACTIVATION_LOOKUP_KEY_V1="22".repeat(32);
-  process.env.SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY="33".repeat(32);
+  process.env.SOCTHINK_ACTIVATION_ENCRYPTION_KEY_V1 ||= "11".repeat(32);
+  process.env.SOCTHINK_ACTIVATION_LOOKUP_KEY_V1 ||= "22".repeat(32);
+  process.env.SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY ||= "33".repeat(32);
   const issueProduct="activation_issue_fixture";
   await db.query("INSERT INTO billing_products(id,tier,period,product_kind,content_kind,content_id,title_zh,amount_minor,currency,enabled,rights_approved,delivery_verified,access_restricted) VALUES($1,NULL,NULL,'item','exam','activation_issue_fixture_content','激活码集成测试',3990,'CNY',true,true,true,true)",[issueProduct]);
   const {POST:issueActivationCode}=await import("../src/app/api/admin/commerce/issue-code/route");
+  process.env.SOCTHINK_ACTIVATION_TEST_ENABLED="1";
+  const {POST:issueAdminTestCode}=await import("../src/app/api/admin/commerce/issue-test-code/route");
+  const issueTestRequest=()=>new NextRequest("http://localhost:3000/api/admin/commerce/issue-test-code",{
+    method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
+      "host":"localhost:3000","sec-fetch-site":"same-origin",
+      "cookie":SESSION_COOKIE+"="+adminToken+"; "+parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(owner.id)},
+    body:JSON.stringify({productId:issueProduct})});
   const issueRequest=(payload:Record<string,unknown>)=>new NextRequest(
     "http://localhost:3000/api/admin/commerce/issue-code",
     {method:"POST",headers:{
@@ -741,6 +758,43 @@ async function run() {
     },body:JSON.stringify(payload)});
   const issuePayload={productId:issueProduct,channel:"manual_transfer",externalOrderId:"fixture-order-001",
     paymentEvidence:"fixture-provider-transaction-001",paymentVerified:true};
+  const testOrdersBefore=await db.query<{n:string}>("SELECT count(*)::text AS n FROM billing_orders WHERE payer_parent_id=$1 AND product_id=$2",[owner.id,issueProduct]);
+  const testIssue=await issueAdminTestCode(issueTestRequest());
+  assert.equal(testIssue.status,201);
+  const testIssueBody=await testIssue.json() as {ok:boolean;code:string;codeId:string;expiresAt:string};
+  assert.equal(testIssueBody.ok,true);
+  assert.match(testIssueBody.code,/^[a-f0-9]{32}$/);
+  assert.match(testIssueBody.codeId,/^tac_[a-f0-9]{32}$/);
+  assert.ok(testIssueBody.expiresAt);
+  const {POST:redeemActivation}=await import("../src/app/api/activation/redeem/route");
+  const redeemTest=(parentId:string,token:string)=>new NextRequest("http://localhost:3000/api/activation/redeem",{
+    method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
+      cookie:parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(parentId)},
+    body:JSON.stringify({code:token})});
+  const wrongAccountTest=await redeemActivation(redeemTest(stranger.id,testIssueBody.code));
+  assert.equal(wrongAccountTest.status,403);
+  assert.equal((await wrongAccountTest.json() as {error:string}).error,"TEST_CODE_ACCOUNT_MISMATCH");
+  const testRedeem=await redeemActivation(redeemTest(owner.id,testIssueBody.code));
+  assert.equal(testRedeem.status,200);
+  const testRedeemBody=await testRedeem.json() as {ok:boolean;testMode:boolean;expiresAt:string;orderId:string;alreadyRedeemed:boolean};
+  assert.equal(testRedeemBody.ok,true);
+  assert.equal(testRedeemBody.testMode,true);
+  assert.ok(testRedeemBody.expiresAt);
+  assert.match(testRedeemBody.orderId,/^tent_[a-f0-9]{32}$/);
+  assert.equal(await hasVerifiedItemEntitlement(owner.id,"exam","activation_issue_fixture_content"),false,
+    "temporary test access must not appear as paid ownership");
+  assert.equal(await hasTemporaryTestItemEntitlement(owner.id,"exam","activation_issue_fixture_content"),true);
+  assert.equal(await canOpenItemExam("activation_issue_fixture_content",owner.id),true);
+  assert.equal(await canOpenItemExam("activation_issue_fixture_content",stranger.id),false);
+  const testReplay=await redeemActivation(redeemTest(owner.id,testIssueBody.code));
+  assert.equal(testReplay.status,200);
+  assert.equal((await testReplay.json() as {alreadyRedeemed:boolean}).alreadyRedeemed,true);
+  const testOrdersAfter=await db.query<{n:string}>("SELECT count(*)::text AS n FROM billing_orders WHERE payer_parent_id=$1 AND product_id=$2",[owner.id,issueProduct]);
+  assert.equal(testOrdersAfter.rows[0].n,testOrdersBefore.rows[0].n,"admin test activation must not create billing orders");
+  await db.query("UPDATE billing_test_item_entitlements SET granted_at=now()-interval '61 minutes',expires_at=now()-interval '1 minute' WHERE id=$1",[testRedeemBody.orderId]);
+  assert.equal(await hasTemporaryTestItemEntitlement(owner.id,"exam","activation_issue_fixture_content"),false,
+    "temporary test entitlement must stop granting access after expiry");
+  console.log("ADMIN_TEST_ACTIVATION=PASS (account-bound; no billing order; expires after 60 minutes)");
   const firstIssue=await issueActivationCode(issueRequest(issuePayload));
   assert.equal(firstIssue.status,201);
   const firstBody=await firstIssue.json() as {code:string;codeId:string;replayed:boolean};
@@ -790,7 +844,6 @@ async function run() {
   assert.equal(missingEvidence.status,400);
   // Complete the buyer activation and verified-refund revocation path on the same ledger.
   process.env.SOCTHINK_ACTIVATION_REDEMPTION_ENABLED="1";
-  const {POST:redeemActivation}=await import("../src/app/api/activation/redeem/route");
   const redeemRequest=(parentId:string)=>new NextRequest("http://localhost:3000/api/activation/redeem",{
     method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
       cookie:parentAuth.PARENT_SESSION_COOKIE+"="+parentAuth.createParentSessionToken(parentId)},
@@ -824,6 +877,8 @@ async function run() {
   assert.equal((await revokeActivation(revokeRequest({codeId:firstBody.codeId,externalOrderId:"wrong-order-id",
     refundVerified:true,refundEvidence:"fixture-provider-refund-001"}))).status,409);
   assert.equal((await issueActivationCode(issueRequest(issuePayload))).status,409);
+  await db.query("DELETE FROM billing_test_item_entitlements WHERE source_test_code_id=$1",[testIssueBody.codeId]);
+  await db.query("DELETE FROM commerce_activation_test_codes WHERE id=$1",[testIssueBody.codeId]);
   await db.query("DELETE FROM billing_item_entitlements WHERE source_order_id=$1",[redeemedBody.orderId]);
   await db.query("DELETE FROM commerce_activation_codes WHERE id=$1",[firstBody.codeId]);
   await db.query("DELETE FROM commerce_activation_batches WHERE external_order_id='fixture-order-001'");

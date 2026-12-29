@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PARENT_SESSION_COOKIE, parentFromSessionToken } from "./parent-auth";
-import { billingConfigured, billingPool, hasVerifiedItemEntitlement } from "./billing-ledger";
+import { billingConfigured, billingPool, hasVerifiedItemEntitlement, hasTemporaryTestItemEntitlement } from "./billing-ledger";
 
 /**
  * Server-side exam item gate. Existing exams remain free to an authenticated
- * user unless explicitly designated as a paid SKU. Never trust a client
+ * user unless explicitly designated as restricted; restricted exams require
+ * a paid entitlement or a short-lived admin test entitlement. Never trust a client
  * productId, accountId, paid flag, or a miniapp OpenID from another AppID.
  *
  * SOCTHINK_ITEM_ACCESS_ENFORCED is an activation LATCH, not a checkout toggle.
@@ -30,8 +31,9 @@ export async function canOpenItemExam(examId: string, verifiedBuyerId: string | 
           AND o.content_id=$1 AND o.state IN ('paid','refunded'))
     ) AS restricted`,[examId]);
   if (!res.rows[0]?.restricted) return true;
-  return verifiedBuyerId !== null &&
-    await hasVerifiedItemEntitlement(verifiedBuyerId,"exam",examId);
+  if(verifiedBuyerId===null)return false;
+  if(await hasVerifiedItemEntitlement(verifiedBuyerId,"exam",examId))return true;
+  return hasTemporaryTestItemEntitlement(verifiedBuyerId,"exam",examId);
 }
 
 export function verifiedBuyerIdForItem(req: NextRequest): string | null {

@@ -20,6 +20,6 @@ export default async function ActivationAdminPage({searchParams}:{searchParams:P
         ?<Link href="/admin/commerce/activation" className="inline-flex text-sm font-semibold text-blue-700 underline underline-offset-4">← 返回卡密签发</Link>
         :<Link href="/admin/commerce/activation?view=refund" className="inline-flex text-sm font-semibold text-blue-700 underline underline-offset-4">前往退款与权益撤销 →</Link>}
     </header>
-    <ActivationWorkbench mode={mode}/>
+    <ActivationWorkbench mode={mode} testEnabled={process.env.SOCTHINK_ACTIVATION_TEST_ENABLED==="1"}/>
   </div>;
 }

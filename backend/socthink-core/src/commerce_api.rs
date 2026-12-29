@@ -30,6 +30,7 @@ struct CommerceApiState {
     issuance_enabled: bool,
     redemption_enabled: bool,
     revocation_enabled: bool,
+    test_enabled: bool,
 }
 
 fn hex_key(name: &str) -> Result<[u8; 32], Box<dyn Error + Send + Sync>> {
@@ -98,6 +99,21 @@ struct IssueResponse {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct IssueTestRequest {
+    product_id: String,
+    test_parent_id: String,
+    actor_id: String,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct IssueTestResponse {
+    ok: bool,
+    code: String,
+    code_id: String,
+    expires_at: String,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RedeemRequest {
     code: String,
     parent_id: String,
@@ -108,6 +124,8 @@ struct RedeemResponse {
     ok: bool,
     order_id: String,
     already_redeemed: bool,
+    test_mode: bool,
+    expires_at: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -143,6 +161,10 @@ fn error_response(error: CommerceError) -> (StatusCode, Json<serde_json::Value>)
         CommerceError::InvalidCode => (StatusCode::NOT_FOUND, "INVALID_CODE"),
         CommerceError::AlreadyUsed => (StatusCode::CONFLICT, "CODE_ALREADY_USED"),
         CommerceError::RefundOrderMismatch => (StatusCode::CONFLICT, "REFUND_ORDER_MISMATCH"),
+        CommerceError::TestCodeExpired => (StatusCode::GONE, "TEST_CODE_EXPIRED"),
+        CommerceError::TestCodeAccountMismatch => {
+            (StatusCode::FORBIDDEN, "TEST_CODE_ACCOUNT_MISMATCH")
+        }
         CommerceError::CorruptCode => (
             StatusCode::SERVICE_UNAVAILABLE,
             "COMMERCE_CRYPTO_UNAVAILABLE",
@@ -251,6 +273,64 @@ async fn issue_code(
     }
 }
 
+async fn issue_test_code(
+    State(state): State<CommerceApiState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> impl IntoResponse {
+    const PATH: &str = "/internal/commerce/issue-test-code";
+    if !state.test_enabled {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"error":"TEST_ISSUANCE_NOT_ENABLED"})),
+        )
+            .into_response();
+    }
+    if !signed_request(&headers, PATH, &body, &state.hmac_key) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({"error":"INTERNAL_AUTH_REQUIRED"})),
+        )
+            .into_response();
+    }
+    let input: IssueTestRequest = match serde_json::from_slice(&body) {
+        Ok(value) => value,
+        Err(_) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({"error":"INVALID_REQUEST"})),
+            )
+                .into_response();
+        }
+    };
+    match state
+        .store
+        .issue_test_code(
+            &state.vault,
+            &input.product_id,
+            &input.test_parent_id,
+            &input.actor_id,
+            state.vault.current_version(),
+        )
+        .await
+    {
+        Ok((code_id, code, expires_at)) => (
+            StatusCode::CREATED,
+            Json(IssueTestResponse {
+                ok: true,
+                code,
+                code_id,
+                expires_at,
+            }),
+        )
+            .into_response(),
+        Err(error) => {
+            let (status, body) = error_response(error);
+            (status, body).into_response()
+        }
+    }
+}
+
 async fn redeem_code(
     State(state): State<CommerceApiState>,
     headers: HeaderMap,
@@ -274,6 +354,46 @@ async fn redeem_code(
                 .into_response();
         }
     };
+    if !state.test_enabled && !state.redemption_enabled {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"error":"REDEMPTION_NOT_ENABLED"})),
+        )
+            .into_response();
+    }
+    if state.test_enabled {
+        match state
+            .store
+            .redeem_test_code(&state.vault, &input.code, &input.parent_id)
+            .await
+        {
+            Ok(Some((entitlement_id, already_redeemed, expires_at))) => {
+                return (
+                    StatusCode::OK,
+                    Json(RedeemResponse {
+                        ok: true,
+                        order_id: entitlement_id,
+                        already_redeemed,
+                        test_mode: true,
+                        expires_at: Some(expires_at),
+                    }),
+                )
+                    .into_response();
+            }
+            Ok(None) => {}
+            Err(error) => {
+                let (status, body) = error_response(error);
+                return (status, body).into_response();
+            }
+        }
+    }
+    if !state.redemption_enabled {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"error":"REDEMPTION_NOT_ENABLED"})),
+        )
+            .into_response();
+    }
     match state
         .store
         .redeem(&state.vault, &input.code, &input.parent_id)
@@ -285,6 +405,8 @@ async fn redeem_code(
                 ok: true,
                 order_id,
                 already_redeemed,
+                test_mode: false,
+                expires_at: None,
             }),
         )
             .into_response(),
@@ -485,16 +607,19 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
             == Ok("1"),
         revocation_enabled: env::var("SOCTHINK_ACTIVATION_REVOCATION_ENABLED").as_deref()
             == Ok("1"),
+        test_enabled: env::var("SOCTHINK_ACTIVATION_TEST_ENABLED").as_deref() == Ok("1"),
     };
     eprintln!(
-        "SOCTHINK_COMMERCE_API_READY issuance={} redemption={} revocation={}",
+        "SOCTHINK_COMMERCE_API_READY issuance={} redemption={} revocation={} test={}",
         env::var("SOCTHINK_ACTIVATION_ISSUANCE_ENABLED").as_deref() == Ok("1"),
         env::var("SOCTHINK_ACTIVATION_REDEMPTION_ENABLED").as_deref() == Ok("1"),
         env::var("SOCTHINK_ACTIVATION_REVOCATION_ENABLED").as_deref() == Ok("1"),
+        env::var("SOCTHINK_ACTIVATION_TEST_ENABLED").as_deref() == Ok("1"),
     );
     Ok(Router::new()
         .route("/internal/commerce/healthz", get(healthz))
         .route("/internal/commerce/issue-code", post(issue_code))
+        .route("/internal/commerce/issue-test-code", post(issue_test_code))
         .route("/internal/commerce/redeem", post(redeem_code))
         .route("/internal/commerce/revoke-code", post(revoke_code))
         .route(
