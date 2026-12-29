@@ -5,6 +5,7 @@
 //! admitted by the Keai endpoints.
 
 pub mod grading;
+pub mod commerce;
 pub mod keai;
 
 use std::collections::HashSet;
