@@ -28,6 +28,7 @@ assert "openssl rand -hex 32" in installer
 assert "chmod 0600" in installer
 assert "INSTALL_SOCTHINK_COMMERCE_RUNTIME" in installer
 assert "COMMERCE_RUNTIME_ROLLED_BACK" in installer
+assert "SOCTHINK_RELEASE_ROOT" in installer and "NEXT_READY=0" in installer
 assert "systemctl disable --now socthink-commerce.service" in installer
 assert "SOCTHINK_COMMERCE_REQUIRED" in rust
 assert "return Err(reason.into())" in rust

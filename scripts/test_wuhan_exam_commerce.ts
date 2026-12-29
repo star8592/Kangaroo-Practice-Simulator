@@ -11,10 +11,23 @@ assert.equal(wuhanProductSaleReady(WUHAN_EXAM_PRODUCT_ID,product,{}),false);
 assert.equal(wuhanProductSaleReady(WUHAN_EXAM_PRODUCT_ID,product,enabled),true);
 assert.equal(wuhanProductSaleReady(WUHAN_EXAM_PRODUCT_ID,product,globalItemsOnly),false,
   "global item-sales switch must not enable the Wuhan SKU by itself");
+const activation=fs.readFileSync("ops/payment/activate_wuhan_exam_buyout.sql","utf8");
+assert.ok(activation.includes("WUHAN_BUYOUT_DRAFT_SKU_MISSING_OR_MISMATCHED") &&
+  activation.includes("WUHAN_BUYOUT_ACTIVATION_POSTCHECK_FAILED"),
+  "production activation must verify the exact SKU before and after the write");
+assert.ok(activation.includes("enabled=true") && activation.includes("rights_approved=true") &&
+  activation.includes("delivery_verified=true") && activation.includes("access_restricted=true"),
+  "activation must approve exact product rights/delivery while retaining item-level access control");
 const seed=fs.readFileSync("ops/payment/seed_wuhan_exam_buyout_draft.sql","utf8");
 assert.ok(seed.includes("3990,'CNY',false,false,false,true)"),
   "draft SKU must be disabled and access-restricted until rights/delivery are explicitly verified");
 assert.ok(seed.includes("ON CONFLICT(id) DO NOTHING"), "draft seed must preserve an existing product row");
+const nginx=fs.readFileSync("ops/payment/wuhan_exam_entry_nginx.conf.candidate","utf8");
+assert.ok(nginx.includes("error_page 401 403 = @socthink_wuhan_buyout_redirect;"),
+  "unpaid Wuhan access must issue an explicit external redirect");
+assert.ok(nginx.includes("location @socthink_wuhan_buyout_redirect") &&
+  nginx.includes("return 302 /assessments/english-speaking/wuhan-buyout;"),
+  "buyout redirect must carry a Location header rather than an internal 302 body");
 const checkout=fs.readFileSync("src/app/api/payments/wechat/checkout/route.ts","utf8");
 assert.ok(checkout.includes('(!wuhanReserved && process.env.SOCTHINK_ITEM_ACCESS_ENFORCED!=="1")'),
   "Wuhan checkout must bypass only the global item flag after exact Wuhan-specific approval");

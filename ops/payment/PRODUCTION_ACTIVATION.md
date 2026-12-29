@@ -166,3 +166,21 @@ GitHub、`public/` 或临时容器层内。
 - 021/022 数据迁移必须先通过 ops/payment/apply_commerce_migrations.sh --check，再由获授权运维人员运行 sudo bash ops/payment/apply_commerce_migrations.sh --apply APPLY_SOCTHINK_COMMERCE_MIGRATIONS。脚本先启动现有加密账本备份服务并要求隔离恢复验证成功，再以事务执行 021/022 并验证表、列和 DB role 权限；不写入武汉 SKU。
 - 运行时安装不执行数据库迁移、不写入武汉 SKU、不启用卡密签发/兑换/撤权、不打开武汉销售或考试强制鉴权。上述所有开关初始值均为 0。
 - 只有确认 socthink-commerce.service 启动日志出现 SOCTHINK_COMMERCE_API_READY，且 127.0.0.1:37872/internal/commerce/healthz 可用，才可进入后续管理员签发与买家兑换验收。
+
+## 2026-12-30 Wuhan 2027 production release receipt
+
+The coordinated production release has now been applied and independently checked:
+
+- Main application SHA: 66f63b120b808fdb57e50e1c10741a9d95075729. The production /api/release endpoint reports the same gitSha and deployedSha.
+- AccentLab release: /var/www/socthink-english-public/releases/r20261229T200637Z-accent-4d3bd90d; current points to this immutable release, built from merged AccentLab main SHA 4d3bd90dabe443797c4fdabaa8c3292861cdf00d. It retains the latest async-score frontend and persistent-inference integration and includes diagnostic own-recording playback behind recordingPreview=1. The published bundle contains data-own-recording-playback and recordingPreview; the Rust scoring API reports connected with 9 catalog items and the OpenPronounce scorer health endpoint returns 200.
+- Dedicated Rust Commerce service is active on 127.0.0.1:37872; its database-ping health endpoint returns 200. Existing Catalog API remains on 127.0.0.1:37871.
+- Commerce migrations 021/022 exist in the production billing DB. A fresh encrypted billing backup and isolated restore were subsequently verified with 17 tables; the production backup timer remains enabled.
+- The exact Wuhan SKU is active at CNY 39.90, rights_approved=true, delivery_verified=true, and access_restricted=true. The only entitlement key is exam / english-speaking:wuhan-2027. A later checkout has one pending order; it has no provider transaction ID, no payment event, and no item entitlement. It remains pending and was not manually closed.
+- SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED=1 is loaded by the Next service. Anonymous access to the Wuhan simulator returns a 302 with an explicit Location to the buyout page; a non-Wuhan simulator paper remains HTTP 200. The public buyout page displays CNY 39.90 and directs an unauthenticated buyer to WeChat login.
+- The unauthenticated checkout API test returned 401 and created no order. A later checkout created one pending order, but the database shows zero provider transaction IDs, zero payment events, and zero item-entitlement grants for it. No payment or refund was initiated by this deployment. WeChat Native product, settlement/reconciliation and web checkout flags were already enabled globally; the Wuhan-specific flag and SKU are the only new product scope.
+- The WeChat reconciliation timer is enabled; an immediate run completed successfully with zero pending orders scanned.
+- Activation-code issuance, redemption and revocation remain OFF. The encrypted key backup has local restore verification, but the off-host Z890 replica is not yet configured; do not enable activation-code issuance until that recovery gap is closed.
+- The AccentLab recording-preview code is published. A real Chromium test with a synthetic fake-microphone WAV produced a 39 KB MediaRecorder recording, 24/24 live signal frames (RMS 0.02346), and a playable 2.4-second preview; this verifies the browser capture/preview pipeline with synthetic input, not a student's physical microphone. A real-device recording must contain audible samples before the student's capture path can be considered verified.
+- This is a live product/checkout-entry release, not LIVE_PAYMENT_E2E_VERIFIED. The first real buyer checkout, WeChat settlement callback/official reconciliation, paid entitlement and actual simulator entry must still be confirmed without test charges.
+
+The Nginx candidate now uses a named redirect location so the 401/403 auth gate emits a real Location header; the production config has been updated and nginx -t plus live redirect checks passed.
