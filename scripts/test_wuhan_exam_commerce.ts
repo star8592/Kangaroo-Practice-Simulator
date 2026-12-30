@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {WUHAN_EXAM_PRODUCT_ID,WUHAN_EXAM_CONTENT_ID,WUHAN_EXAM_PRICE_MINOR,WUHAN_EXAM_TITLE,
- isWuhanExamReserved,wuhanProductSaleReady} from "../src/lib/wuhan-exam-commerce";
+ isWuhanExamReserved,wuhanProductSaleReady,isWuhanFreeFullEntry,WUHAN_FREE_FULL_SIMULATOR} from "../src/lib/wuhan-exam-commerce";
 const product={product_kind:"item",content_kind:"exam",content_id:WUHAN_EXAM_CONTENT_ID,
  amount_minor:WUHAN_EXAM_PRICE_MINOR,currency:"CNY",title_zh:WUHAN_EXAM_TITLE,
  rights_approved:true,delivery_verified:true,access_restricted:true};
@@ -9,6 +9,16 @@ const enabled={SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED:"1"};
 const globalItemsOnly={SOCTHINK_ITEM_ACCESS_ENFORCED:"1"};
 assert.equal(wuhanProductSaleReady(WUHAN_EXAM_PRODUCT_ID,product,{}),false);
 assert.equal(wuhanProductSaleReady(WUHAN_EXAM_PRODUCT_ID,product,enabled),true);
+const fullTrial="https://socthink.cn"+WUHAN_FREE_FULL_SIMULATOR;
+assert.equal(isWuhanFreeFullEntry(fullTrial,{}),false,"public full trial must remain disabled by default");
+assert.equal(isWuhanFreeFullEntry(fullTrial,{SOCTHINK_WUHAN_FULL_TRIAL_ENABLED:"1"}),true);
+for(const bad of [
+  fullTrial+"&extra=1",
+  fullTrial.replace("set=WH01","set=WH02"),
+  fullTrial.replace("mode=simulation","mode=practice"),
+  fullTrial.replace("access=full-trial","access=full-trial&access=full-trial"),
+  fullTrial.replace("/exam-simulator?","/exam-trial-wuhan?"),
+]) assert.equal(isWuhanFreeFullEntry(bad,{SOCTHINK_WUHAN_FULL_TRIAL_ENABLED:"1"}),false,bad);
 assert.equal(wuhanProductSaleReady(WUHAN_EXAM_PRODUCT_ID,product,globalItemsOnly),false,
   "global item-sales switch must not enable the Wuhan SKU by itself");
 const activation=fs.readFileSync("ops/payment/activate_wuhan_exam_buyout.sql","utf8");
