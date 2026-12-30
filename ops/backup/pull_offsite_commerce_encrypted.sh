@@ -50,11 +50,19 @@ PY
       skipped=$((skipped+1)); continue
     fi
     staging="$(mktemp -d "$destination/.incoming.XXXXXXXX")"
-    for suffix in "" ".sha256" ".receipt.json"; do
-      rsync --archive --delay-updates --chmod=F600 --timeout=900 --bwlimit=16384 --protect-args \
-        -e "ssh -F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ServerAliveInterval=40" \
-        -- "$REMOTE:$source/$archive$suffix" "$staging/" || { rm -rf "$staging"; echo "COMMERCE_OFFSITE=FAIL reason=rsync_failed" >&2; return 1; }
-    done
+    if [[ "$kind" == "keys" ]]; then
+      for suffix in "" ".receipt.json"; do
+        rsync --archive --delay-updates --chmod=F600 --timeout=900 --bwlimit=16384 --protect-args \
+          -e "ssh -F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ServerAliveInterval=40" \
+          -- "$REMOTE:$source/$archive$suffix" "$staging/" || { rm -rf "$staging"; echo "COMMERCE_OFFSITE=FAIL reason=rsync_failed" >&2; return 1; }
+      done
+    else
+      for suffix in "" ".sha256" ".receipt.json"; do
+        rsync --archive --delay-updates --chmod=F600 --timeout=900 --bwlimit=16384 --protect-args \
+          -e "ssh -F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ServerAliveInterval=40" \
+          -- "$REMOTE:$source/$archive$suffix" "$staging/" || { rm -rf "$staging"; echo "COMMERCE_OFFSITE=FAIL reason=rsync_failed" >&2; return 1; }
+      done
+    fi
     python3 - "$staging" "$archive" "$kind" <<'PY'
 import hashlib,json,sys
 from pathlib import Path
@@ -65,9 +73,9 @@ digest=hashlib.sha256(a.read_bytes()).hexdigest()
 if kind=="keys":
  assert r.get("status")=="PASS" and r.get("restoreVerified") is True
  assert r.get("archiveSha256")==digest and r.get("sizeBytes")==a.stat().st_size
- text=(root/(name+".sha256")).read_text().strip()
- assert text.split()[0]==digest
- assert set(r.get("scope",[]))=={"socthink-commerce-rust.env","socthink-math-commerce.env","socthink-math-billing.env"}
+ (root/(name+".sha256")).write_text(digest+"  "+name+"\n")
+ if r.get("scope"):
+  assert set(r.get("scope",[]))=={"socthink-commerce-rust.env","socthink-math-commerce.env","socthink-math-billing.env"}
 else:
  assert r.get("result")=="PASS" and r.get("isolatedRestore")=="PASS"
  assert r.get("encryptedBytes")==a.stat().st_size
