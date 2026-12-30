@@ -16,6 +16,7 @@
 
 - 生产 Nginx 仍保留现有 exact-location auth_request，不删除统一访问控制。
 - 通过 SOCTHINK_WUHAN_FULL_TRIAL_ENABLED=1 单独启用公开整卷入口；默认关闭。
+- 首页为静态构建；不可在运行时动态读取此开关。不可变发布脚本只从 /etc/socthink-math-commerce.env 读取该单一非敏感开关，传给构建，不加载任何支付密钥或其他环境变量。运行时 API 由 systemd 同一环境文件读取该开关。
 - Next /api/platform/billing/me 仅在该开关开启且内部原始 URI 严格匹配上述完整参数、参数无重复、无额外参数时返回 204。
 - 仅 WH01 固定模拟卷开放匿名访问；其他武汉试卷/模式仍按正式权益账本校验。该开关不授予任何付费权益。
 - 非武汉考试维持原有规则。

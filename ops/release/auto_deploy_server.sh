@@ -23,6 +23,14 @@ IMMUTABLE_DROPIN="$SERVICE_DROPIN_DIR/95-immutable-runtime.conf"
 IN_PLACE_DROPIN="$SERVICE_DROPIN_DIR/90-auto-deploy-runtime.conf"
 PREBUILT_DROPIN="$SERVICE_DROPIN_DIR/90-prebuilt-runtime.conf"
 
+# Read only the non-secret Wuhan public-trial rollout bit for the static home
+# page build. Never source the commerce environment file (it contains secrets).
+if grep -qx 'SOCTHINK_WUHAN_FULL_TRIAL_ENABLED=1' /etc/socthink-math-commerce.env 2>/dev/null; then
+  export SOCTHINK_WUHAN_FULL_TRIAL_ENABLED=1
+else
+  unset SOCTHINK_WUHAN_FULL_TRIAL_ENABLED || true
+fi
+
 log(){ printf '%s %s\n' "$(date -Iseconds)" "$*"; }
 
 write_debug(){
