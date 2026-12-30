@@ -1,6 +1,6 @@
 /** Fixed commercial scope for the Wuhan 2027 middle-school speaking exam.
  *  Existing exam item ledger is the sole entitlement authority.
- *  No link, browser flag, or successful checkout alone grants access.
+ *  No link, browser flag, or successful checkout alone grants paid access.
  */
 export const WUHAN_EXAM_PRODUCT_ID="wuhan_2027_speaking_buyout_v1";
 export const WUHAN_EXAM_CONTENT_ID="english-speaking:wuhan-2027";
@@ -9,6 +9,18 @@ export const WUHAN_EXAM_TITLE="武汉2027中考英语听说机考模拟软件";
 export const WUHAN_EXAM_PAGE="/assessments/english-speaking/wuhan/2027";
 export const WUHAN_EXAM_BUY_PAGE="/assessments/english-speaking/wuhan-buyout";
 export const WUHAN_EXAM_SIMULATOR="/english/pronunciation/app/exam-simulator?paper=wuhan-2027&mode=simulation&edition=city&version=W2";
+export const WUHAN_PUBLIC_FULL_TRIAL_QUERY={
+  paper:"wuhan-2027",mode:"simulation",edition:"city",version:"W2",set:"WH01",access:"full-trial",
+} as const;
+
+/** Only this exact, fixed WH01 simulation may bypass the paid entitlement gate. */
+export function isWuhanPublicFullTrialUri(uri:URL):boolean {
+  if(uri.pathname!=="/english/pronunciation/app/exam-simulator")return false;
+  const expected=Object.entries(WUHAN_PUBLIC_FULL_TRIAL_QUERY);
+  const actual=[...uri.searchParams.entries()];
+  return actual.length===expected.length&&expected.every(([key,value])=>
+    uri.searchParams.getAll(key).length===1&&uri.searchParams.get(key)===value);
+}
 export function isWuhanExamItem(kind:unknown,contentId:unknown):boolean {
   return kind==="exam" && contentId===WUHAN_EXAM_CONTENT_ID;
 }

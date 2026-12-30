@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
 import {billingConfigured,billingPool,hasVerifiedItemEntitlement,verifiedGrantsForParent} from "@/lib/billing-ledger";
 import {effectivePlan} from "@/lib/access-policy";
-import {WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_CONTENT_ID,wuhanExamDeliveryEnforced} from "@/lib/wuhan-exam-commerce";
+import {WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_CONTENT_ID,isWuhanPublicFullTrialUri,wuhanExamDeliveryEnforced} from "@/lib/wuhan-exam-commerce";
 
 /** Verified per-account monetary entitlements, not teacher management roles.
  * Paid orders/rights are authoritative. Other English modules remain closed
@@ -14,11 +14,12 @@ const headers={"Cache-Control":"private, no-store, max-age=0","Vary":"Cookie"};
 const json=(data:object,status=200)=>NextResponse.json(data,{status,headers});
 
 export async function GET(req:NextRequest){
-  // Reuse the established billing identity endpoint for the Wuhan candidate
-  // gate. Nginx sets this header only on its internal auth_request; the value
-  // is validated strictly and never controls which account is queried.
+  // Nginx sends this header only through its internal auth_request. The URL
+  // is never used to select an account; it only identifies a fixed public
+  // examination fixture. All other Wuhan simulator access remains ledger-gated.
   const originalExamUri=req.headers.get("x-socthink-exam-original-uri");
   let wuhanEntryGuard=false;
+  let publicFullTrial=false;
   if(originalExamUri!==null){
     try{
       const original=new URL(originalExamUri,"https://socthink.cn");
@@ -27,8 +28,15 @@ export async function GET(req:NextRequest){
          !original.searchParams.getAll("paper").includes("wuhan-2027"))
         return new NextResponse(null,{status:204,headers});
       wuhanEntryGuard=true;
+      publicFullTrial=isWuhanPublicFullTrialUri(original);
     }catch{return new NextResponse(null,{status:403,headers});}
   }
+
+  // A single public sample paper (WH01, 18 items, simulation mode) is
+  // intentionally free. Exact query matching prevents extra papers, modes,
+  // duplicate parameters, or arbitrary query flags from bypassing the ledger.
+  if(wuhanEntryGuard&&publicFullTrial)return new NextResponse(null,{status:204,headers});
+
   const wuhanEnforced=wuhanExamDeliveryEnforced();
   // Before the paid rollout flag is enabled, preserve the historical public
   // preview exactly: no account or billing database is required for entry.

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import styles from "./SocthinkPortal.module.css";
-import {regionByYear,regionPath,regionExamHref} from "@/lib/english-speaking-regions";
+import {regionByYear,regionPath} from "@/lib/english-speaking-regions";
 const wuhan=regionByYear("wuhan","2027")!;
+const FULL_FREE_EXAM="/english/pronunciation/app/exam-simulator?paper=wuhan-2027&mode=simulation&edition=city&version=W2&set=WH01&access=full-trial";
+const QUICK_TRIAL="/english/pronunciation/app/exam-trial-wuhan";
 
 // C and B customers have different journeys; disciplines remain shared.
 const AUDIENCES=[
@@ -47,10 +49,14 @@ export default function SocthinkPortal(){
    <div className={styles.examSpotlightCopy}>
     <span className={styles.examSpotlightTag}>2027 武汉中考 · 听说新考制</span>
     <h2 id="wuhan-spotlight-title">听说机考30分，提前练起来</h2>
-    <p>4月17—18日正式考试。四大题型原创限时模拟，考后查看原文证据、朗读错词及针对性复练建议。</p>
+    <p>四大题型原创训练与完整仿真考试。可先免费完成18项整卷模拟，也可逐题型快速体验。</p>
     <div className={styles.examSpotlightSkills}>{wuhan.skills.map(([name])=><span key={name}>{name}</span>)}</div>
-    <div className={styles.examSpotlightActions}><Link href={regionPath(wuhan)}>进入武汉2027专版 →</Link><Link href={regionExamHref(wuhan,wuhan.papers[0],"simulation")}>开始模拟考试</Link></div>
-    <small>依据长江日报2026年11月26日报道（武汉市政府门户转载）。本站原创训练，非官方试卷；开放口语语义评分仍待完善。</small>
+    <div className={styles.examSpotlightActions}>
+      <Link href={FULL_FREE_EXAM} data-testid="home-wuhan-full-free">免费完整模拟</Link>
+      <Link href={QUICK_TRIAL} data-testid="home-wuhan-four-type">四题型体验</Link>
+      <Link href="/assessments/english-speaking/wuhan-buyout" data-testid="home-wuhan-product">项目与购买</Link>
+    </div>
+    <small>完整免费模拟开放WH01一套18项试题；本站原创训练，非官方试卷。</small>
    </div>
    <div className={styles.examSpotlightVisual} aria-hidden="true">
     <span>英语听说机考</span><strong>30<span>分</span></strong><div>英语总分 120 · 笔试 90</div>

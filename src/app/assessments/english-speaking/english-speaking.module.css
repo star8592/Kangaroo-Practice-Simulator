@@ -20,3 +20,19 @@
 
 /* Keep the free try-out directly beside the commercial action. */
 .purchaseActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.purchaseActions>span{font-size:13px;color:#536959}.buyAction,.trialAction{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 17px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:800}.buyAction{background:#176b4b;color:#fff}.trialAction{border:1px solid #176b4b;background:#fff;color:#176b4b}.checkoutHeading{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}.checkoutHeading h2{margin:0}.checkoutHeading .trialAction{margin:0}@media(max-width:600px){.purchaseActions{align-items:stretch;flex-direction:column}.purchaseActions>*{width:100%;text-align:center;box-sizing:border-box}.checkoutHeading{align-items:stretch;flex-direction:column}.checkoutHeading .trialAction{width:100%;box-sizing:border-box}}
+
+/* Wuhan page: keep the two free exam paths and card activation visible before checkout. */
+.freeExamChoices{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin:24px 0 14px}
+.freeExamPrimary,.freeExamSecondary{min-width:0;padding:23px;border:1px solid #cfe2d2;border-radius:16px;background:#f2f8f1;display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.freeExamPrimary{background:#eaf5e9;border-color:#a9cfb2}
+.freeExamTag{font-size:12px;font-weight:800;letter-spacing:.03em;color:#32704a}
+.freeExamPrimary h2,.freeExamSecondary h2{margin:0;font-size:23px;color:#183d2d}
+.freeExamPrimary p,.freeExamSecondary p{margin:0 0 5px;color:#52685a;font-size:14px;line-height:1.7}
+.freeExamPrimary a,.freeExamSecondary a,.activationEntry a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 17px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:800}
+.freeExamPrimary a{background:#176b4b;color:#fff}
+.freeExamSecondary a{border:1px solid #176b4b;background:#fff;color:#176b4b}
+.activationEntry{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 24px;padding:17px 20px;border:1px solid #dce5dc;border-radius:14px;background:#fff}
+.activationEntry h2{margin:0 0 5px;font-size:18px;color:#20392c}
+.activationEntry p{margin:0;color:#586b5e;font-size:13px;line-height:1.6}
+.activationEntry a{flex-shrink:0;background:#20392c;color:#fff}
+@media(max-width:650px){.freeExamChoices{grid-template-columns:1fr}.freeExamPrimary,.freeExamSecondary{padding:19px}.activationEntry{align-items:stretch;flex-direction:column;padding:17px}.activationEntry a{width:100%;box-sizing:border-box}}

@@ -24,30 +24,39 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1})
   const response=await page.goto(`http://127.0.0.1:${port}/assessments/english-speaking/wuhan-buyout`,{waitUntil:'domcontentloaded',timeout:45000})
   assert.equal(response.status(),200)
-  const cta=page.locator('a[href="/english/pronunciation/app/exam-trial-wuhan"]')
-  await cta.waitFor({state:'visible'})
-  assert.match(await cta.innerText(),/免费测试/)
-  const desktop=await page.evaluate(()=>{
-    const a=document.querySelector('a[href="/english/pronunciation/app/exam-trial-wuhan"]')
-    const b=a.getBoundingClientRect()
-    return {text:a.innerText,top:b.top,bottom:b.bottom,width:b.width,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth}
-  })
-  assert(desktop.width>100 && desktop.bottom>desktop.top,desktop)
+  const full=page.locator('a[data-testid="wuhan-full-free-exam"]')
+  const quick=page.locator('a[data-testid="wuhan-four-type-trial"]')
+  const activation=page.locator('a[data-testid="wuhan-activation-link"]')
+  await full.waitFor({state:'visible'})
+  await quick.waitFor({state:'visible'})
+  await activation.waitFor({state:'visible'})
+  assert.match(await full.innerText(),/免费完整模拟/)
+  assert.match(await quick.innerText(),/四种题型/)
+  assert.match(await activation.innerText(),/卡密并激活/)
+  const hrefs={full:await full.getAttribute('href'),quick:await quick.getAttribute('href'),activation:await activation.getAttribute('href')}
+  assert.match(hrefs.full,/access=full-trial/)
+  assert.equal(hrefs.quick,'/english/pronunciation/app/exam-trial-wuhan')
+  assert.equal(hrefs.activation,'/activation')
+  const desktop=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,
+    freeCards:document.querySelector('[data-testid="wuhan-free-entry-choices"]')?.getBoundingClientRect().height,
+    activation:document.querySelector('[data-testid="wuhan-activation-entry"]')?.getBoundingClientRect().height}))
+  assert(desktop.freeCards>100&&desktop.activation>40,desktop)
   assert(desktop.scrollWidth<=desktop.viewport+1,desktop)
   await page.screenshot({path:'/tmp/wuhan-free-trial-buyout-desktop.png',fullPage:true})
   await page.setViewportSize({width:390,height:844})
   await page.reload({waitUntil:'domcontentloaded',timeout:45000})
-  await cta.waitFor({state:'visible'})
-  const mobile=await page.evaluate(()=>{
-    const a=document.querySelector('a[href="/english/pronunciation/app/exam-trial-wuhan"]')
-    const b=a.getBoundingClientRect()
-    return {top:b.top,bottom:b.bottom,width:b.width,left:b.left,right:b.right,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,parent:a.parentElement?.getBoundingClientRect().width,display:getComputedStyle(a).display,cssWidth:getComputedStyle(a).width}
-  })
+  await full.waitFor({state:'visible'});await quick.waitFor({state:'visible'});await activation.waitFor({state:'visible'})
+  const mobile=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,
+    free:document.querySelector('[data-testid="wuhan-free-entry-choices"]')?.getBoundingClientRect().toJSON(),
+    activation:document.querySelector('[data-testid="wuhan-activation-entry"]')?.getBoundingClientRect().toJSON()}))
   assert(mobile.scrollWidth<=mobile.viewport+1,mobile)
-  console.log('MOBILE_LAYOUT',JSON.stringify(mobile))
-  assert(mobile.width>=mobile.parent-42 && mobile.left>=0 && mobile.right<=390,mobile)
+  assert(mobile.free.width<=390&&mobile.free.height>100,mobile)
+  assert(mobile.activation.width<=390&&mobile.activation.height>40,mobile)
   await page.screenshot({path:'/tmp/wuhan-free-trial-buyout-mobile.png',fullPage:true})
-  console.log('WUHAN_FREE_TRIAL_BROWSER_PASS',JSON.stringify({desktop,mobile}))
+  await page.goto(`http://127.0.0.1:${port}/`,{waitUntil:'domcontentloaded'})
+  for(const testid of ['home-wuhan-full-free','home-wuhan-four-type','home-wuhan-product'])
+    await page.locator(`[data-testid="${testid}"]`).waitFor({state:'visible'})
+  console.log('WUHAN_FREE_TRIAL_BROWSER_PASS',JSON.stringify({hrefs,desktop,mobile,home:'three_entry_links_visible'}))
 } finally {
   if(browser) await browser.close()
   server.kill('SIGTERM')
