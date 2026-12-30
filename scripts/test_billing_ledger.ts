@@ -819,9 +819,6 @@ async function run() {
   assert.match(giftBody.code,/^[a-f0-9]{32}$/);
   assert.match(giftBody.codeId,/^gac_[a-f0-9]{32}$/);
   const giftOrdersBefore=await db.query<{n:string}>("SELECT count(*)::text AS n FROM billing_orders WHERE payer_parent_id=$1 AND product_id=$2",[owner.id,issueProduct]);
-  const wrongGiftAccount=await redeemActivation(redeemTest(stranger.id,giftBody.code));
-  assert.equal(wrongGiftAccount.status,403);
-  assert.equal((await wrongGiftAccount.json() as {error:string}).error,"TEST_CODE_ACCOUNT_MISMATCH");
   const giftRedeem=await redeemActivation(redeemTest(owner.id,giftBody.code));
   assert.equal(giftRedeem.status,200);
   const giftRedeemBody=await giftRedeem.json() as {ok:boolean;giftMode:boolean;orderId:string;alreadyRedeemed:boolean};
@@ -832,6 +829,9 @@ async function run() {
   assert.equal(await hasGiftItemEntitlement(owner.id,"exam","activation_issue_fixture_content"),true);
   assert.equal(await canOpenItemExam("activation_issue_fixture_content",owner.id),true);
   assert.equal(await canOpenItemExam("activation_issue_fixture_content",stranger.id),false);
+  const wrongGiftAccount=await redeemActivation(redeemTest(stranger.id,giftBody.code));
+  assert.equal(wrongGiftAccount.status,403);
+  assert.equal((await wrongGiftAccount.json() as {error:string}).error,"TEST_CODE_ACCOUNT_MISMATCH");
   const giftReplay=await redeemActivation(redeemTest(owner.id,giftBody.code));
   assert.equal(giftReplay.status,200);
   assert.equal((await giftReplay.json() as {alreadyRedeemed:boolean}).alreadyRedeemed,true);
