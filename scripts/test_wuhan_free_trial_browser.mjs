@@ -26,7 +26,7 @@ try {
   assert.equal(response.status(),200)
   const cta=page.locator('a[href="/english/pronunciation/app/exam-trial"]')
   await cta.waitFor({state:'visible'})
-  assert.equal(await cta.innerText(),'立即免费测试')
+  assert.match(await cta.innerText(),/免费测试/)
   const desktop=await page.evaluate(()=>{
     const a=document.querySelector('a[href="/english/pronunciation/app/exam-trial"]')
     const b=a.getBoundingClientRect()

@@ -17,3 +17,6 @@
 .freeTrial p{margin:0;color:#536959;font-size:14px;line-height:1.65}
 .freeTrial a{display:flex;align-items:center;justify-content:center;flex-shrink:0;min-height:44px;padding:10px 20px;border-radius:10px;background:#176b4b;color:#fff;text-decoration:none;font-weight:800}
 @media(max-width:600px){.freeTrial{align-items:stretch;flex-direction:column}.freeTrial a{width:100%}}
+
+/* Keep the free try-out directly beside the commercial action. */
+.purchaseActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.purchaseActions>span{font-size:13px;color:#536959}.buyAction,.trialAction{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 17px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:800}.buyAction{background:#176b4b;color:#fff}.trialAction{border:1px solid #176b4b;background:#fff;color:#176b4b}.checkoutHeading{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}.checkoutHeading h2{margin:0}.checkoutHeading .trialAction{margin:0}@media(max-width:600px){.purchaseActions{align-items:stretch;flex-direction:column}.purchaseActions>*{width:100%;text-align:center;box-sizing:border-box}.checkoutHeading{align-items:stretch;flex-direction:column}.checkoutHeading .trialAction{width:100%;box-sizing:border-box}}

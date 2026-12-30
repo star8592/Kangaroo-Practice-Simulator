@@ -29,19 +29,13 @@ export default async function WuhanBuyout(){
     <header className={styles.hero}><h1>{WUHAN_EXAM_TITLE}</h1>
       <p>四题型模拟考试与专项训练。绑定微信账号，一次购买，不自动续费。</p></header>
     <section className={styles.journey}>
-      <div className={styles.freeTrial}>
-        <div>
-          <h2>先免费体验，再决定是否购买</h2>
-          <p>无需登录、扫码或付款。先检测麦克风、试听自己的录音，再完成9题原创听说体验。</p>
-        </div>
-        <Link href="/english/pronunciation/app/exam-trial">立即免费测试</Link>
-      </div>
+      {(owned||failed||!offer)&&<div className={styles.purchaseActions}><span>购买前先体验</span><Link className={styles.trialAction} href="/english/pronunciation/app/exam-trial">免费测试 · 9题</Link></div>}
       {owned?<><h2>已购买</h2><p>当前微信账号已拥有此软件的使用权益。</p><div className={styles.heroLinks}><Link href={WUHAN_EXAM_SIMULATOR}>开始模拟考试</Link></div></>
         :failed?<p role="status">暂时无法查询权益或商品，请稍后重试；不会创建付款订单。</p>
         :!offer?<><h2>暂未开放购买</h2><p>支付与考试交付正在验收，暂不收款。</p><Link href={WUHAN_EXAM_PAGE}>返回武汉备考页</Link></>
-        :!loggedIn?<><h2>¥{(Number(offer.amount_minor)/100).toFixed(2)} · 一次购买</h2><Link href={"/login?next="+encodeURIComponent(WUHAN_EXAM_BUY_PAGE)}>{nativeCheckoutAllowed()?"微信登录后购买":"微信登录后查看购买资格"}</Link></>
-        :mayPay?<><h2>微信扫码购买</h2><NativeCheckoutPanel accountLoggedIn compact offerLabel="软件买断" successLabel="开始使用武汉听说考试" successHref={WUHAN_EXAM_BUY_PAGE} offers={[{kind:"item",id:WUHAN_EXAM_PRODUCT_ID,contentKind:"exam",contentId:WUHAN_EXAM_CONTENT_ID,titleZh:WUHAN_EXAM_TITLE,priceMinor:Number(offer.amount_minor),currency:"CNY"}]}/></>
-        :<p role="status">当前账号暂不能创建付款订单。</p>}
+        :!loggedIn?<><h2>¥{(Number(offer.amount_minor)/100).toFixed(2)} · 一次购买</h2><div className={styles.purchaseActions}><Link className={styles.buyAction} href={"/login?next="+encodeURIComponent(WUHAN_EXAM_BUY_PAGE)}>{nativeCheckoutAllowed()?"微信登录后购买":"微信登录后查看购买资格"}</Link><span>还没决定？</span><Link className={styles.trialAction} href="/english/pronunciation/app/exam-trial">先免费测试 · 9题</Link></div></>
+        :mayPay?<><div className={styles.checkoutHeading}><h2>微信扫码购买</h2><Link className={styles.trialAction} href="/english/pronunciation/app/exam-trial">先免费测试 · 9题</Link></div><NativeCheckoutPanel accountLoggedIn compact offerLabel="软件买断" successLabel="开始使用武汉听说考试" successHref={WUHAN_EXAM_BUY_PAGE} offers={[{kind:"item",id:WUHAN_EXAM_PRODUCT_ID,contentKind:"exam",contentId:WUHAN_EXAM_CONTENT_ID,titleZh:WUHAN_EXAM_TITLE,priceMinor:Number(offer.amount_minor),currency:"CNY"}]}/></>
+        :<div className={styles.purchaseActions}><p role="status">当前账号暂不能创建付款订单。</p><Link className={styles.trialAction} href="/english/pronunciation/app/exam-trial">先免费测试 · 9题</Link></div>}
       <p><Link href="/digital-purchase-policy">购买与售后规则</Link> · <Link href="/account">我的订单</Link></p>
     </section>
   </div>;
