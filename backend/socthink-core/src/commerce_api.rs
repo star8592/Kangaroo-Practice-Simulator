@@ -31,6 +31,7 @@ struct CommerceApiState {
     redemption_enabled: bool,
     revocation_enabled: bool,
     test_enabled: bool,
+    gift_enabled: bool,
 }
 
 fn hex_key(name: &str) -> Result<[u8; 32], Box<dyn Error + Send + Sync>> {
@@ -114,6 +115,26 @@ struct IssueTestResponse {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct IssueGiftRequest {
+    product_id: String,
+    actor_id: String,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct IssueGiftResponse {
+    ok: bool,
+    code: String,
+    code_id: String,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RevokeGiftRequest {
+    code_id: String,
+    actor_id: String,
+    reason: String,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RedeemRequest {
     code: String,
     parent_id: String,
@@ -125,6 +146,7 @@ struct RedeemResponse {
     order_id: String,
     already_redeemed: bool,
     test_mode: bool,
+    gift_mode: bool,
     expires_at: Option<String>,
 }
 #[derive(Deserialize)]
@@ -331,6 +353,105 @@ async fn issue_test_code(
     }
 }
 
+async fn issue_gift_code(
+    State(state): State<CommerceApiState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> impl IntoResponse {
+    const PATH: &str = "/internal/commerce/issue-gift-code";
+    if !state.gift_enabled {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"error":"GIFT_ISSUANCE_NOT_ENABLED"})),
+        )
+            .into_response();
+    }
+    if !signed_request(&headers, PATH, &body, &state.hmac_key) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({"error":"INTERNAL_AUTH_REQUIRED"})),
+        )
+            .into_response();
+    }
+    let input: IssueGiftRequest = match serde_json::from_slice(&body) {
+        Ok(value) => value,
+        Err(_) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({"error":"INVALID_REQUEST"})),
+            )
+                .into_response();
+        }
+    };
+    match state
+        .store
+        .issue_gift_code(
+            &state.vault,
+            &input.product_id,
+            &input.actor_id,
+            state.vault.current_version(),
+        )
+        .await
+    {
+        Ok((code_id, code)) => (
+            StatusCode::CREATED,
+            Json(IssueGiftResponse {
+                ok: true,
+                code,
+                code_id,
+            }),
+        )
+            .into_response(),
+        Err(error) => {
+            let (status, body) = error_response(error);
+            (status, body).into_response()
+        }
+    }
+}
+
+async fn revoke_gift_code(
+    State(state): State<CommerceApiState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> impl IntoResponse {
+    const PATH: &str = "/internal/commerce/revoke-gift-code";
+    if !state.gift_enabled || !state.revocation_enabled {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({"error":"GIFT_REVOCATION_NOT_ENABLED"})),
+        )
+            .into_response();
+    }
+    if !signed_request(&headers, PATH, &body, &state.hmac_key) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({"error":"INTERNAL_AUTH_REQUIRED"})),
+        )
+            .into_response();
+    }
+    let input: RevokeGiftRequest = match serde_json::from_slice(&body) {
+        Ok(value) => value,
+        Err(_) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({"error":"INVALID_REQUEST"})),
+            )
+                .into_response();
+        }
+    };
+    match state
+        .store
+        .revoke_gift_code(&input.code_id, &input.actor_id, &input.reason)
+        .await
+    {
+        Ok(revoked) => (StatusCode::OK, Json(OkResponse { ok: true, revoked })).into_response(),
+        Err(error) => {
+            let (status, body) = error_response(error);
+            (status, body).into_response()
+        }
+    }
+}
+
 async fn redeem_code(
     State(state): State<CommerceApiState>,
     headers: HeaderMap,
@@ -354,12 +475,39 @@ async fn redeem_code(
                 .into_response();
         }
     };
-    if !state.test_enabled && !state.redemption_enabled {
+    if !state.gift_enabled && !state.test_enabled && !state.redemption_enabled {
         return (
             StatusCode::SERVICE_UNAVAILABLE,
             Json(serde_json::json!({"error":"REDEMPTION_NOT_ENABLED"})),
         )
             .into_response();
+    }
+    if state.gift_enabled {
+        match state
+            .store
+            .redeem_gift_code(&state.vault, &input.code, &input.parent_id)
+            .await
+        {
+            Ok(Some((entitlement_id, already_redeemed))) => {
+                return (
+                    StatusCode::OK,
+                    Json(RedeemResponse {
+                        ok: true,
+                        order_id: entitlement_id,
+                        already_redeemed,
+                        test_mode: false,
+                        gift_mode: true,
+                        expires_at: None,
+                    }),
+                )
+                    .into_response();
+            }
+            Ok(None) => {}
+            Err(error) => {
+                let (status, body) = error_response(error);
+                return (status, body).into_response();
+            }
+        }
     }
     if state.test_enabled {
         match state
@@ -375,6 +523,7 @@ async fn redeem_code(
                         order_id: entitlement_id,
                         already_redeemed,
                         test_mode: true,
+                        gift_mode: false,
                         expires_at: Some(expires_at),
                     }),
                 )
@@ -406,6 +555,7 @@ async fn redeem_code(
                 order_id,
                 already_redeemed,
                 test_mode: false,
+                gift_mode: false,
                 expires_at: None,
             }),
         )
@@ -607,19 +757,26 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
             == Ok("1"),
         revocation_enabled: env::var("SOCTHINK_ACTIVATION_REVOCATION_ENABLED").as_deref()
             == Ok("1"),
+        gift_enabled: env::var("SOCTHINK_ACTIVATION_GIFT_ENABLED").as_deref() == Ok("1"),
         test_enabled: env::var("SOCTHINK_ACTIVATION_TEST_ENABLED").as_deref() == Ok("1"),
     };
     eprintln!(
-        "SOCTHINK_COMMERCE_API_READY issuance={} redemption={} revocation={} test={}",
+        "SOCTHINK_COMMERCE_API_READY issuance={} redemption={} revocation={} test={} gift={}",
         env::var("SOCTHINK_ACTIVATION_ISSUANCE_ENABLED").as_deref() == Ok("1"),
         env::var("SOCTHINK_ACTIVATION_REDEMPTION_ENABLED").as_deref() == Ok("1"),
         env::var("SOCTHINK_ACTIVATION_REVOCATION_ENABLED").as_deref() == Ok("1"),
         env::var("SOCTHINK_ACTIVATION_TEST_ENABLED").as_deref() == Ok("1"),
+        env::var("SOCTHINK_ACTIVATION_GIFT_ENABLED").as_deref() == Ok("1"),
     );
     Ok(Router::new()
         .route("/internal/commerce/healthz", get(healthz))
         .route("/internal/commerce/issue-code", post(issue_code))
         .route("/internal/commerce/issue-test-code", post(issue_test_code))
+        .route("/internal/commerce/issue-gift-code", post(issue_gift_code))
+        .route(
+            "/internal/commerce/revoke-gift-code",
+            post(revoke_gift_code),
+        )
         .route("/internal/commerce/redeem", post(redeem_code))
         .route("/internal/commerce/revoke-code", post(revoke_code))
         .route(

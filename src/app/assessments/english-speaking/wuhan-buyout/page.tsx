@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {cookies} from "next/headers";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
-import {billingConfigured,billingPool,hasVerifiedItemEntitlement} from "@/lib/billing-ledger";
+import {billingConfigured,billingPool,hasVerifiedItemEntitlement,hasGiftItemEntitlement} from "@/lib/billing-ledger";
 import {nativeCheckoutAllowed,nativeCheckoutAllowedForBuyer} from "@/lib/wechat-native-flags";
 import {WUHAN_EXAM_PRODUCT_ID,WUHAN_EXAM_CONTENT_ID,WUHAN_EXAM_TITLE,WUHAN_EXAM_PAGE,
   WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_SIMULATOR,wuhanProductSaleReady,type WuhanProductRow} from "@/lib/wuhan-exam-commerce";
@@ -16,7 +16,11 @@ export default async function WuhanBuyout(){
   let owned=false,offer:WuhanProductRow|undefined,failed=false;
   try {
     if(billingConfigured()){
-      if(loggedIn&&buyer)owned=await hasVerifiedItemEntitlement(buyer.id,"exam",WUHAN_EXAM_CONTENT_ID);
+      if(loggedIn&&buyer){
+        owned=await hasVerifiedItemEntitlement(buyer.id,"exam",WUHAN_EXAM_CONTENT_ID);
+        if(!owned&&process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED==="1")
+          owned=await hasGiftItemEntitlement(buyer.id,"exam",WUHAN_EXAM_CONTENT_ID);
+      }
       const r=await billingPool().query<WuhanProductRow>(
         "SELECT product_kind,content_kind,content_id,amount_minor,currency,title_zh,rights_approved,delivery_verified,access_restricted FROM billing_products WHERE id=$1 AND enabled=true",
         [WUHAN_EXAM_PRODUCT_ID]);

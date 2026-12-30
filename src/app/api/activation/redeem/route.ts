@@ -10,10 +10,11 @@ const reply=(body:Record<string,unknown>,status:number)=>NextResponse.json(body,
 /** Session/authentication gateway only. Rust owns voucher lookup, locking and entitlement writes. */
 export async function POST(req:NextRequest){
   if(process.env.SOCTHINK_ACTIVATION_REDEMPTION_ENABLED!=="1"&&
-    process.env.SOCTHINK_ACTIVATION_TEST_ENABLED!=="1")
+    process.env.SOCTHINK_ACTIVATION_TEST_ENABLED!=="1"&&process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED!=="1")
     return reply({error:"ACTIVATION_NOT_ENABLED"},503);
   const parent=parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
   if(!parent?.active)return reply({error:"LOGIN_REQUIRED"},401);
+  if(!(parent.wechatId||parent.wechatOpenId))return reply({error:"WECHAT_VERIFICATION_REQUIRED"},403);
   const origin=req.headers.get("origin");
   if(!origin||origin!==req.nextUrl.origin)return reply({error:"CROSS_SITE_REQUEST"},403);
   if(req.headers.get("sec-fetch-site")==="cross-site")return reply({error:"CROSS_SITE_REQUEST"},403);

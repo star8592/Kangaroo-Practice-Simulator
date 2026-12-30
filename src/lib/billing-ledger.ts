@@ -546,6 +546,20 @@ export async function hasTemporaryTestItemEntitlement(
     ) AS active`,[buyerId,contentId]);
   return r.rows[0]?.active===true;
 }
+export async function hasGiftItemEntitlement(
+  buyerId:string,contentKind:"exam",contentId:string,
+):Promise<boolean>{
+  if(!/^par_[a-zA-Z0-9_]+$/.test(buyerId) || contentKind!=="exam" ||
+     !contentId || contentId.length>200)
+    throw new BillingConflictError("Invalid temporary test entitlement lookup");
+  const r=await billingPool().query<{active:boolean}>(`
+    SELECT EXISTS (
+      SELECT 1 FROM billing_gift_item_entitlements t
+      WHERE t.payer_parent_id=$1 AND t.content_kind='exam' AND t.content_id=$2
+        AND t.revoked_at IS NULL
+    ) AS active`,[buyerId,contentId]);
+  return r.rows[0]?.active===true;
+}
 export async function verifiedParentsForStudent(studentId:string):Promise<string[]>{
   const x=await billingPool().query<{parent_id:string}>("SELECT parent_id FROM billing_family_links WHERE student_id=$1 AND status='active'",[studentId]);
   return x.rows.map(r=>r.parent_id);

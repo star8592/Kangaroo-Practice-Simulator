@@ -23,6 +23,7 @@ for flag in (
     "SOCTHINK_ACTIVATION_REDEMPTION_ENABLED=0",
     "SOCTHINK_ACTIVATION_REVOCATION_ENABLED=0",
     "SOCTHINK_ACTIVATION_TEST_ENABLED=0",
+    "SOCTHINK_ACTIVATION_GIFT_ENABLED=0",
 ):
     assert flag in installer, flag
 assert "openssl rand -hex 32" in installer
@@ -37,13 +38,16 @@ assert "127.0.0.1" in proxy and "37872" in installer
 assert "APPLY_SOCTHINK_COMMERCE_MIGRATIONS" in migration
 assert "BILLING_BACKUP=PASS ISOLATED_RESTORE=PASS" in migration
 assert "SKU_SEED=NOT_APPLIED" in migration
-assert "COMMERCE_MIGRATIONS_021_023=PASS" in migration
+assert "COMMERCE_MIGRATIONS_021_024=PASS" in migration
+assert "024_gift_activation_codes.sql" in migration
+assert "commerce_activation_gift_codes" in migration
+assert "billing_gift_item_entitlements" in migration
 assert "023_admin_test_activation_codes.sql" in migration
 assert "commerce_activation_test_codes" in migration
 assert "billing_test_item_entitlements" in migration
 assert 'runuser -u postgres -- psql -d "$BILLING_DB_NAME"' in migration
 assert "MIGRATION_EXECUTOR=postgres" in migration
-assert "COMMERCE_SCHEMA_021_023_NOT_READY" in installer
+assert "COMMERCE_SCHEMA_021_024_NOT_READY" in installer
 assert "commerce_activation_test_codes" in installer and "billing_test_item_entitlements" in installer
 assert "RUST_CATALOG_HEALTH_FAILED_ROLLED_BACK" in publisher
 assert "socthink-commerce-api" in publisher and "sha256sum -c" in publisher
@@ -52,6 +56,6 @@ assert "offHostReplica" in key_backup and "NOT_CONFIGURED" in key_backup
 assert 'backup_commerce_keys.sh' in installer
 assert "socthink-commerce-api" in unit
 assert "/internal/commerce/healthz" in installer
-assert "COMMERCE_SCHEMA_021_023_NOT_READY" in installer
+assert "COMMERCE_SCHEMA_021_024_NOT_READY" in installer
 assert "commerce_activation_batches" in installer and "payment_evidence" in installer
 print("COMMERCE_RUNTIME_INSTALL_CONTRACT=PASS")

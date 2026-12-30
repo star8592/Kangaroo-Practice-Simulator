@@ -26,9 +26,9 @@ check() {
   set -a
   . "$BILLING_ENV"
   set +a
-  schema_ready="$(psql "$SOCTHINK_BILLING_DATABASE_URL" -X -A -t -c "SELECT to_regclass('public.billing_products') IS NOT NULL AND to_regclass('public.billing_item_entitlements') IS NOT NULL AND to_regclass('public.commerce_activation_batches') IS NOT NULL AND to_regclass('public.commerce_activation_codes') IS NOT NULL AND to_regclass('public.commerce_activation_test_codes') IS NOT NULL AND to_regclass('public.billing_test_item_entitlements') IS NOT NULL AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='commerce_activation_batches' AND column_name='external_order_id') AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='commerce_activation_batches' AND column_name='payment_evidence')")"
+  schema_ready="$(psql "$SOCTHINK_BILLING_DATABASE_URL" -X -A -t -c "SELECT to_regclass('public.billing_products') IS NOT NULL AND to_regclass('public.billing_item_entitlements') IS NOT NULL AND to_regclass('public.commerce_activation_batches') IS NOT NULL AND to_regclass('public.commerce_activation_codes') IS NOT NULL AND to_regclass('public.commerce_activation_test_codes') IS NOT NULL AND to_regclass('public.billing_test_item_entitlements') IS NOT NULL AND to_regclass('public.commerce_activation_gift_codes') IS NOT NULL AND to_regclass('public.billing_gift_item_entitlements') IS NOT NULL AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='commerce_activation_batches' AND column_name='external_order_id') AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='commerce_activation_batches' AND column_name='payment_evidence')")"
   unset SOCTHINK_BILLING_DATABASE_URL
-  [[ "$schema_ready" == "t" ]] || { echo "COMMERCE_SCHEMA_021_023_NOT_READY"; return 1; }
+  [[ "$schema_ready" == "t" ]] || { echo "COMMERCE_SCHEMA_021_024_NOT_READY"; return 1; }
   echo "COMMERCE_RUNTIME_PREFLIGHT=PASS"
 }
 
@@ -74,7 +74,8 @@ hmac="$(openssl rand -hex 32)"
   printf 'SOCTHINK_ACTIVATION_ISSUANCE_ENABLED=0\n'
   printf 'SOCTHINK_ACTIVATION_REDEMPTION_ENABLED=0\n'
   printf 'SOCTHINK_ACTIVATION_REVOCATION_ENABLED=0\n'
-  printf 'SOCTHINK_ACTIVATION_TEST_ENABLED=0\n'
+  printf 'SOCTHINK_ACTIVATION_TEST_ENABLED=0
+SOCTHINK_ACTIVATION_GIFT_ENABLED=0\n'
 } > "$tmp_rust"
 {
   printf 'SOCTHINK_COMMERCE_INTERNAL_HMAC_KEY=%s\n' "$hmac"
@@ -82,7 +83,8 @@ hmac="$(openssl rand -hex 32)"
   printf 'SOCTHINK_ACTIVATION_ISSUANCE_ENABLED=0\n'
   printf 'SOCTHINK_ACTIVATION_REDEMPTION_ENABLED=0\n'
   printf 'SOCTHINK_ACTIVATION_REVOCATION_ENABLED=0\n'
-  printf 'SOCTHINK_ACTIVATION_TEST_ENABLED=0\n'
+  printf 'SOCTHINK_ACTIVATION_TEST_ENABLED=0
+SOCTHINK_ACTIVATION_GIFT_ENABLED=0\n'
 } > "$tmp_next"
 unset hmac
 chmod 0600 "$tmp_rust" "$tmp_next"
