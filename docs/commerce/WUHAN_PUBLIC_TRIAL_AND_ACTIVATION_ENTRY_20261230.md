@@ -15,8 +15,9 @@
 ## 访问控制
 
 - 生产 Nginx 仍保留现有 exact-location auth_request，不删除统一访问控制。
-- Next /api/platform/billing/me 仅对内部原始 URI 严格匹配上述完整参数、参数无重复、无额外参数时返回 204。
-- 仅 WH01 固定模拟卷开放匿名访问；其他武汉试卷/模式仍按正式权益账本校验。
+- 通过 SOCTHINK_WUHAN_FULL_TRIAL_ENABLED=1 单独启用公开整卷入口；默认关闭。
+- Next /api/platform/billing/me 仅在该开关开启且内部原始 URI 严格匹配上述完整参数、参数无重复、无额外参数时返回 204。
+- 仅 WH01 固定模拟卷开放匿名访问；其他武汉试卷/模式仍按正式权益账本校验。该开关不授予任何付费权益。
 - 非武汉考试维持原有规则。
 - 不能仅凭 URL、浏览器 localStorage 或前端按钮授予付费考试权益。
 
@@ -37,7 +38,7 @@
 - test_platform_billing_contract.mts：统一账本合同通过。
 - npx tsc --noEmit：通过。
 - npm run build：通过；Next 输出仅有既有动态文件追踪警告。
-- 生产只读检查：AccentLab 当前公网 JS 已包含 full-trial、免费完整模拟、18项、WH01；现有阻断点在 Nginx auth_request 所调用的权益 API，而非缺少前端考试实现。
+- 生产只读检查：AccentLab 当前公网 JS 已包含 full-trial、免费完整模拟、18项、WH01；线上原始阻断是统一 Nginx auth_request 所调用的权益 API 未放行，另有 SOCTHINK_WUHAN_FULL_TRIAL_ENABLED 发布开关未开启。
 
 ## 卡密后端当前边界（不可误报）
 

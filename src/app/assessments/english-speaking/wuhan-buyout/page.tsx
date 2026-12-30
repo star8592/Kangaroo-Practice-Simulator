@@ -4,12 +4,11 @@ import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
 import {billingConfigured,billingPool,hasVerifiedItemEntitlement} from "@/lib/billing-ledger";
 import {nativeCheckoutAllowed,nativeCheckoutAllowedForBuyer} from "@/lib/wechat-native-flags";
 import {WUHAN_EXAM_PRODUCT_ID,WUHAN_EXAM_CONTENT_ID,WUHAN_EXAM_TITLE,WUHAN_EXAM_PAGE,
-  WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_SIMULATOR,wuhanProductSaleReady,type WuhanProductRow} from "@/lib/wuhan-exam-commerce";
+  WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_SIMULATOR,WUHAN_FREE_FULL_SIMULATOR,wuhanFullTrialEnabled,wuhanProductSaleReady,type WuhanProductRow} from "@/lib/wuhan-exam-commerce";
 import NativeCheckoutPanel from "@/app/membership/NativeCheckoutPanel";
 import styles from "../english-speaking.module.css";
 export const dynamic="force-dynamic";
 export const metadata={title:WUHAN_EXAM_TITLE+" · 买断购买 | SOC THINK",robots:{index:false,follow:true}};
-const FULL_FREE_EXAM="/english/pronunciation/app/exam-simulator?paper=wuhan-2027&mode=simulation&edition=city&version=W2&set=WH01&access=full-trial";
 const QUICK_TRIAL="/english/pronunciation/app/exam-trial-wuhan";
 export default async function WuhanBuyout(){
   const jar=await cookies();
@@ -32,12 +31,12 @@ export default async function WuhanBuyout(){
       <p>四题型模拟考试与专项训练。先免费完成真实考试流程，再决定是否购买。</p></header>
 
     <section className={styles.freeExamChoices} aria-label="免费考试入口" data-testid="wuhan-free-entry-choices">
-      <article className={styles.freeExamPrimary}>
+      {wuhanFullTrialEnabled()&&<article className={styles.freeExamPrimary}>
         <span className={styles.freeExamTag}>免费开放 · 无需登录或付款</span>
         <h2>完整模拟考试</h2>
         <p>18项完整试题 · 四大题型 · 仿真考试流程 · 考后查看报告</p>
-        <Link href={FULL_FREE_EXAM} data-testid="wuhan-full-free-exam">立即开始免费完整模拟 →</Link>
-      </article>
+        <Link href={WUHAN_FREE_FULL_SIMULATOR} data-testid="wuhan-full-free-exam">立即开始免费完整模拟 →</Link>
+      </article>}
       <article className={styles.freeExamSecondary}>
         <span className={styles.freeExamTag}>快速熟悉题型</span>
         <h2>四题型快速体验</h2>

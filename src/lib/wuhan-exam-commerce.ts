@@ -9,17 +9,25 @@ export const WUHAN_EXAM_TITLE="武汉2027中考英语听说机考模拟软件";
 export const WUHAN_EXAM_PAGE="/assessments/english-speaking/wuhan/2027";
 export const WUHAN_EXAM_BUY_PAGE="/assessments/english-speaking/wuhan-buyout";
 export const WUHAN_EXAM_SIMULATOR="/english/pronunciation/app/exam-simulator?paper=wuhan-2027&mode=simulation&edition=city&version=W2";
-export const WUHAN_PUBLIC_FULL_TRIAL_QUERY={
-  paper:"wuhan-2027",mode:"simulation",edition:"city",version:"W2",set:"WH01",access:"full-trial",
-} as const;
+export const WUHAN_FREE_FULL_PAPER="WH01";
+export const WUHAN_FREE_FULL_SIMULATOR=WUHAN_EXAM_SIMULATOR+"&set="+WUHAN_FREE_FULL_PAPER+"&access=full-trial";
 
-/** Only this exact, fixed WH01 simulation may bypass the paid entitlement gate. */
-export function isWuhanPublicFullTrialUri(uri:URL):boolean {
-  if(uri.pathname!=="/english/pronunciation/app/exam-simulator")return false;
-  const expected=Object.entries(WUHAN_PUBLIC_FULL_TRIAL_QUERY);
-  const actual=[...uri.searchParams.entries()];
-  return actual.length===expected.length&&expected.every(([key,value])=>
-    uri.searchParams.getAll(key).length===1&&uri.searchParams.get(key)===value);
+/** Separate, explicit rollout switch. It does not create a paid entitlement. */
+export function wuhanFullTrialEnabled(env:Readonly<Record<string,string|undefined>>=process.env):boolean {
+  return env.SOCTHINK_WUHAN_FULL_TRIAL_ENABLED==="1";
+}
+
+/** Only the exact fixed WH01 simulation may bypass the paid entitlement gate. */
+export function isWuhanFreeFullEntry(uri:string,env:Readonly<Record<string,string|undefined>>=process.env):boolean {
+  if(!wuhanFullTrialEnabled(env))return false;
+  try {
+    const expected=new URL(WUHAN_FREE_FULL_SIMULATOR,"https://socthink.cn");
+    const actual=new URL(uri,"https://socthink.cn");
+    if(actual.origin!==expected.origin||actual.pathname!==expected.pathname||actual.hash||actual.username||actual.password)return false;
+    if(Array.from(actual.searchParams).length!==Array.from(expected.searchParams).length)return false;
+    return Array.from(expected.searchParams).every(([key,value])=>
+      actual.searchParams.getAll(key).length===1&&actual.searchParams.get(key)===value);
+  }catch{return false;}
 }
 export function isWuhanExamItem(kind:unknown,contentId:unknown):boolean {
   return kind==="exam" && contentId===WUHAN_EXAM_CONTENT_ID;

@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
 import {billingConfigured,billingPool,hasVerifiedItemEntitlement,verifiedGrantsForParent} from "@/lib/billing-ledger";
 import {effectivePlan} from "@/lib/access-policy";
-import {WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_CONTENT_ID,isWuhanPublicFullTrialUri,wuhanExamDeliveryEnforced} from "@/lib/wuhan-exam-commerce";
+import {WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_CONTENT_ID,isWuhanFreeFullEntry,wuhanExamDeliveryEnforced} from "@/lib/wuhan-exam-commerce";
 
 /** Verified per-account monetary entitlements, not teacher management roles.
  * Paid orders/rights are authoritative. Other English modules remain closed
@@ -28,7 +28,7 @@ export async function GET(req:NextRequest){
          !original.searchParams.getAll("paper").includes("wuhan-2027"))
         return new NextResponse(null,{status:204,headers});
       wuhanEntryGuard=true;
-      publicFullTrial=isWuhanPublicFullTrialUri(original);
+      publicFullTrial=isWuhanFreeFullEntry(originalExamUri);
     }catch{return new NextResponse(null,{status:403,headers});}
   }
 

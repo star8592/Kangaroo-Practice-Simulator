@@ -5,7 +5,7 @@ import fs from 'node:fs'
 
 const port=3098
 const server=spawn('node_modules/.bin/next',['start','-H','127.0.0.1','-p',String(port)],{
-  cwd:process.cwd(),env:{...process.env,PORT:String(port),HOSTNAME:'127.0.0.1'},
+  cwd:process.cwd(),env:{...process.env,PORT:String(port),HOSTNAME:'127.0.0.1',SOCTHINK_WUHAN_FULL_TRIAL_ENABLED:'1'},
   stdio:['ignore',fs.openSync('/tmp/wuhan-free-trial-next-server.log','w'),fs.openSync('/tmp/wuhan-free-trial-next-server.err','w')],
 })
 let browser
@@ -20,8 +20,21 @@ try {
     await new Promise(resolve=>setTimeout(resolve,500))
   }
   assert(ready,'Next candidate did not become ready')
-  browser=await chromium.launch({headless:true,executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']})
-  const page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1})
+  let page
+  let launchError
+  for(let attempt=0;attempt<3&&!page;attempt++){
+    try{
+      browser=await chromium.launch({headless:true,executablePath:'/usr/bin/google-chrome',timeout:60000,
+        args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote']})
+      page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1})
+    }catch(error){
+      launchError=error
+      if(browser)await browser.close().catch(()=>{})
+      browser=undefined
+      await new Promise(resolve=>setTimeout(resolve,750*(attempt+1)))
+    }
+  }
+  if(!page)throw launchError||new Error('isolated Chrome page unavailable after retries')
   const response=await page.goto(`http://127.0.0.1:${port}/assessments/english-speaking/wuhan-buyout`,{waitUntil:'domcontentloaded',timeout:45000})
   assert.equal(response.status(),200)
   const full=page.locator('a[data-testid="wuhan-full-free-exam"]')
@@ -53,12 +66,12 @@ try {
   assert(mobile.free.width<=390&&mobile.free.height>100,mobile)
   assert(mobile.activation.width<=390&&mobile.activation.height>40,mobile)
   await page.screenshot({path:'/tmp/wuhan-free-trial-buyout-mobile.png',fullPage:true})
-  await page.goto(`http://127.0.0.1:${port}/`,{waitUntil:'domcontentloaded'})
+  await page.goto(`http://127.0.0.1:${port}/`,{waitUntil:'domcontentloaded',timeout:45000})
   for(const testid of ['home-wuhan-full-free','home-wuhan-four-type','home-wuhan-product'])
     await page.locator(`[data-testid="${testid}"]`).waitFor({state:'visible'})
   console.log('WUHAN_FREE_TRIAL_BROWSER_PASS',JSON.stringify({hrefs,desktop,mobile,home:'three_entry_links_visible'}))
 } finally {
-  if(browser) await browser.close()
+  if(browser)await browser.close().catch(()=>{})
   server.kill('SIGTERM')
   await new Promise(resolve=>setTimeout(resolve,500))
 }
