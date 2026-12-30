@@ -20,6 +20,8 @@ const COMMERCE_PROXY_ROUTES=new Set([
  'src/app/api/admin/commerce/issue-test-code/route.ts',
  'src/app/api/admin/commerce/lookup-activation/route.ts',
  'src/app/api/admin/commerce/revoke-code/route.ts',
+ 'src/app/api/admin/commerce/issue-gift-code/route.ts',
+ 'src/app/api/admin/commerce/revoke-gift-code/route.ts',
 ]);
 function walk(dir){
  return fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>{
