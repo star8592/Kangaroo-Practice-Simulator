@@ -5,6 +5,7 @@ restore = Path("ops/backup/verify_offsite_commerce_restore_tpm.sh").read_text()
 service = Path("ops/backup/socthink-offsite-backup-pull.service").read_text()
 installer = Path("ops/backup/install_offsite_pull.sh").read_text()
 key_backup = Path("ops/payment/backup_commerce_keys.sh").read_text()
+general_pull = Path("ops/backup/pull_offsite_encrypted.sh").read_text()
 
 assert "/var/backups/socthink-math/commerce-keys" in pull
 assert "/var/backups/socthink-billing" in pull
@@ -20,4 +21,5 @@ assert "pull_offsite_commerce_encrypted.sh" in service
 assert "pull_offsite_commerce_encrypted.sh" in installer
 assert "verify_offsite_commerce_restore_tpm.sh" in installer
 assert "socthink-math-billing.env" in key_backup
+assert "sort -r | head -1" in general_pull
 print("OFFSITE_COMMERCE_BACKUP_CONTRACT=PASS")

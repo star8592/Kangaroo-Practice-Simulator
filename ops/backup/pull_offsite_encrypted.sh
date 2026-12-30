@@ -20,8 +20,9 @@ done
 exec 9>"$OUT/.pull.lock"
 flock -n 9 || { echo "OFFSITE_PULL=BLOCKED reason=already_running" >&2; exit 3; }
 SSH_ARGS=(-F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ServerAliveInterval=40)
+# Keep existing historical offsite snapshots; catch up only the newest source snapshot.
 REMOTE_RECEIPTS="$(ssh "${SSH_ARGS[@]}" "$REMOTE" \
-  'find /var/backups/socthink-math -maxdepth 1 -type f -name "socthink-*.tar.zst.gpg.receipt.json" -printf "%f\n" | sort')" || {
+  'find /var/backups/socthink-math -maxdepth 1 -type f -name "socthink-*.tar.zst.gpg.receipt.json" -printf "%f\n" | sort -r | head -1')" || {
   echo "OFFSITE_PULL=FAIL reason=remote_listing_failed" >&2; exit 1;
 }
 [[ -n "$REMOTE_RECEIPTS" ]] || { echo "OFFSITE_PULL=FAIL reason=no_completed_source_backup" >&2; exit 1; }
