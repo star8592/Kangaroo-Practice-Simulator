@@ -49,7 +49,10 @@ assert 'runuser -u postgres -- psql -d "$BILLING_DB_NAME"' in migration
 assert "MIGRATION_EXECUTOR=postgres" in migration
 assert "COMMERCE_SCHEMA_021_024_NOT_READY" in installer
 assert "commerce_activation_test_codes" in installer and "billing_test_item_entitlements" in installer
-assert "RUST_CATALOG_HEALTH_FAILED_ROLLED_BACK" in publisher
+assert "rollback RUST_CATALOG_HEALTH_FAILED" in publisher
+assert "rollback RUST_COMMERCE_HEALTH_FAILED" in publisher
+assert "systemctl restart socthink-commerce.service" in publisher
+assert "ROLLBACK_HEALTH_FAILED_OPERATOR_REQUIRED" in publisher
 assert "socthink-commerce-api" in publisher and "sha256sum -c" in publisher
 assert "COMMERCE_KEYS_BACKUP=PASS RESTORE=PASS" in key_backup
 assert "offHostReplica" in key_backup and "NOT_CONFIGURED" in key_backup

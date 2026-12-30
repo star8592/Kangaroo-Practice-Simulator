@@ -854,7 +854,18 @@ async function run() {
   assert.equal((await revokeGift(giftRevokeRequest("test gift revoke"))).status,200);
   await db.query("DELETE FROM billing_gift_item_entitlements WHERE source_gift_code_id=$1",[giftBody.codeId]);
   await db.query("DELETE FROM commerce_activation_gift_codes WHERE id=$1",[giftBody.codeId]);
-  console.log("ADMIN_GIFT_ACTIVATION=PASS (first-account-binding; permanent; replay-safe; no revenue; revocable)");
+  // Simultaneous first redemption by two different authenticated accounts.
+  const raceIssue=await issueGiftCode(giftIssueRequest());
+  assert.equal(raceIssue.status,201);
+  const raceCode=await raceIssue.json() as {code:string;codeId:string};
+  const competing=await Promise.all([owner.id,stranger.id].map(id=>redeemActivation(redeemTest(id,raceCode.code))));
+  assert.deepEqual(competing.map(r=>r.status).sort(),[200,403]);
+  const winner=competing[0].status===200?owner.id:stranger.id;
+  const raceRows=await db.query<{payer_parent_id:string}>("SELECT payer_parent_id FROM billing_gift_item_entitlements WHERE source_gift_code_id=$1",[raceCode.codeId]);
+  assert.deepEqual(raceRows.rows,[{payer_parent_id:winner}]);
+  await db.query("DELETE FROM billing_gift_item_entitlements WHERE source_gift_code_id=$1",[raceCode.codeId]);
+  await db.query("DELETE FROM commerce_activation_gift_codes WHERE id=$1",[raceCode.codeId]);
+  console.log("ADMIN_GIFT_ACTIVATION=PASS (first-account-binding; concurrent-single-winner; permanent; replay-safe; no revenue; revocable)");
   const firstIssue=await issueActivationCode(issueRequest(issuePayload));
   assert.equal(firstIssue.status,201);
   const firstBody=await firstIssue.json() as {code:string;codeId:string;replayed:boolean};
