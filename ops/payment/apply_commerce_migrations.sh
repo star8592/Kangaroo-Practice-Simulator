@@ -53,7 +53,7 @@ check
 # it into an isolated database and validates all current tables before success.
 systemctl start socthink-billing-backup.service
 [[ "$(systemctl show socthink-billing-backup.service -p Result --value)" == "success" ]] || { echo "FRESH_BACKUP_FAILED"; exit 1; }
-journalctl -u socthink-billing-backup.service --since "-10 minutes" --no-pager | grep -q 'BILLING_BACKUP=PASS ISOLATED_RESTORE=PASS' || { echo "BACKUP_RESTORE_EVIDENCE_MISSING"; exit 1; }
+journalctl -u socthink-billing-backup.service --since "-10 minutes" --no-pager | grep -F 'BILLING_BACKUP=PASS ISOLATED_RESTORE=PASS' >/dev/null || { echo "BACKUP_RESTORE_EVIDENCE_MISSING"; exit 1; }
 
 set -a
 . "$BILLING_ENV"
