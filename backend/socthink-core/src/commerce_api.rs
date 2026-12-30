@@ -123,6 +123,20 @@ struct OkResponse {
     revoked: bool,
 }
 
+fn feature_gate(enabled: bool, error: &'static str) -> Option<axum::response::Response> {
+    if enabled {
+        None
+    } else {
+        Some(
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(serde_json::json!({"error": error})),
+            )
+                .into_response(),
+        )
+    }
+}
+
 fn error_response(error: CommerceError) -> (StatusCode, Json<serde_json::Value>) {
     let (status, code) = match error {
         CommerceError::InvalidProduct => (StatusCode::CONFLICT, "PRODUCT_NOT_APPROVED_FOR_SALE"),
@@ -243,6 +257,9 @@ async fn redeem_code(
     body: Bytes,
 ) -> impl IntoResponse {
     const PATH: &str = "/internal/commerce/redeem";
+    if let Some(response) = feature_gate(state.redemption_enabled, "REDEMPTION_NOT_ENABLED") {
+        return response;
+    }
     if !signed_request(&headers, PATH, &body, &state.hmac_key) {
         return (
             StatusCode::UNAUTHORIZED,
@@ -287,6 +304,9 @@ async fn revoke_code(
     body: Bytes,
 ) -> impl IntoResponse {
     const PATH: &str = "/internal/commerce/revoke-code";
+    if let Some(response) = feature_gate(state.revocation_enabled, "REVOCATION_NOT_ENABLED") {
+        return response;
+    }
     if !signed_request(&headers, PATH, &body, &state.hmac_key) {
         return (
             StatusCode::UNAUTHORIZED,
@@ -455,6 +475,17 @@ pub async fn router_from_env() -> Result<Router, Box<dyn Error + Send + Sync>> {
 #[cfg(test)]
 mod runtime_mode_tests {
     use super::*;
+
+    #[test]
+    fn redemption_and_revocation_routes_fail_closed_independently() {
+        let redemption = feature_gate(false, "REDEMPTION_NOT_ENABLED").unwrap();
+        assert_eq!(redemption.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert!(feature_gate(true, "REDEMPTION_NOT_ENABLED").is_none());
+
+        let revocation = feature_gate(false, "REVOCATION_NOT_ENABLED").unwrap();
+        assert_eq!(revocation.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert!(feature_gate(true, "REVOCATION_NOT_ENABLED").is_none());
+    }
 
     #[test]
     fn dedicated_commerce_mode_fails_closed_but_shared_catalog_mode_remains_optional() {

@@ -53,3 +53,14 @@
 ## 发布要求
 
 按本仓库既有 local-CI immutable publisher 发布：目标分支 SHA 必须与 origin 分支一致；npm run verify:public 通过后才允许发布；自动部署脚本负责候选构建、独立端口 smoke、不可变版本切换、systemd 重启、失败回滚；最终必须核对公网 /api/release 的 deployedSha 与 gitSha 等于目标 SHA。未取得回执不得标记生产上线。
+
+
+## 卡密生产安全门禁（2026-12-30 复核）
+
+- Rust Commerce 服务已运行，loopback healthz 返回 200；生产 SKU wuhan_2027_speaking_buyout_v1 已启用，价格快照为 3990 CNY，内容映射为 english-speaking:wuhan-2027，权益、交付和访问限制审核标志均为 true。
+- 当前生产卡密表与批次表均为 0 条；这意味着尚无真实卡密发行，不能声称已有用户可兑换卡密。
+- 生产 Rust 环境的发行、兑换、撤权开关均为 0。Next.js 兑换和撤权入口也必须分别保持关闭。
+- Rust 内部 API 增加第二层独立门禁：即使 Next.js 配置误开，Rust 兑换接口仍必须检查 redemption flag，撤权接口仍必须检查 revocation flag。发行路径继续要求发行、兑换、撤权三项能力同时就绪。
+- 密钥备份必须包含 Rust 密钥环、Next.js 内部 HMAC 配置和账本数据库连接配置；归档应在临时目录独立解密并逐文件比对，再生成 SHA-256 回执。
+- 生产账本 PostgreSQL 备份已完成源端独立恢复验证（17 张表）；但现有 billing dump 和 commerce key archive 尚未复制到 Z890 异机灾备目录。
+- Z890 当前 TPM 设备对 Agent 运行用户不可访问，且尚无 GPG 私钥作为替代离线恢复凭据。因此不得把本地加密归档或单纯异机复制称为“可恢复灾备”。在获得受控 TPM 访问或配置独立离线恢复密钥并完成实际解密演练前，三个生产开关保持关闭。
