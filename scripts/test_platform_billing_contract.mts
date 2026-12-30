@@ -39,6 +39,19 @@ assert.equal((await result.json()).modules.length,5);
 const req=(cookie?:string)=>new NextRequest("https://socthink.cn/api/platform/billing/me",{
  headers:cookie?{cookie:PARENT_SESSION_COOKIE+"="+cookie}:{},
 });
+const auth=await import("../src/lib/auth");
+const admin=auth.createAdmin({username:"wuhan_preview_admin",name:"Preview QA",pin:"fixture-preview-pin"});
+const adminCookie=auth.SESSION_COOKIE+"="+auth.createSessionToken(admin.id);
+const preview=(cookie?:string)=>mine(new NextRequest("https://socthink.cn/api/platform/billing/me",{headers:{
+ "x-socthink-exam-original-uri":"/english/pronunciation/app/exam-simulator?paper=wuhan-2027",
+ ...(cookie?{cookie}:{}),
+}}));
+process.env.SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED="1";
+assert.equal((await preview(adminCookie)).status,204);
+assert.equal((await preview()).status,401);
+assert.equal((await preview(auth.SESSION_COOKIE+"=forged")).status,401);
+assert.equal((await mine(new NextRequest("https://socthink.cn/api/platform/billing/me",{headers:{cookie:adminCookie}}))).status,401);
+delete process.env.SOCTHINK_WUHAN_EXAM_DELIVERY_ENFORCED;
 const denied=await mine(req());
 assert.equal(denied.status,401);
 assert.equal(denied.headers.get("Cache-Control"),"private, no-store, max-age=0");
