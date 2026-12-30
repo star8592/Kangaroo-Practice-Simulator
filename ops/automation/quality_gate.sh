@@ -53,7 +53,7 @@ step "typescript" npx tsc --noEmit
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   step "diff whitespace" git diff --check
 fi
-step "candidate Web build" npx next build
+step "candidate Web build" npx next build --webpack
 step "Wuhan buyout free-trial CTA desktop/mobile browser smoke" node scripts/test_wuhan_free_trial_browser.mjs
 
 SHA="$(git rev-parse HEAD 2>/dev/null || cat .release/deployed_sha 2>/dev/null || printf unknown)"
