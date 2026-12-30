@@ -151,3 +151,30 @@ Rust `CommerceStore::issue_for_external_order` 增加按渠道订单号实时签
 - Rust 内部 API 只在 loopback 绑定且所有数据库、HMAC 与卡密密钥齐备时挂载；每个请求校验 60 秒有效期内的 HMAC（签名绑定路径与原始请求体）。签发、兑换、撤权开关在 Rust 与 Next 两侧均需启用。 缺少密钥或账本数据库不可用时，Commerce API 单独关闭，不得阻断现有 Rust Catalog 服务启动。
 - 每张卡密在签发时固化价格、币种、内容类型/ID、标题及资源 SHA-256/大小/文件名/MIME 快照；兑换以该快照入账，不重新读取可变 SKU 价格或内容映射。资源型商品必须在签发和兑换时分别验证当前资源授权标记、元数据与私有内容寻址文件的实际 SHA-256；文件根目录由 Rust 服务的 SOCTHINK_DIGITAL_FILES_DIR 指定，禁止位于 public 或应用源码目录。
 - 账本集成测试覆盖管理员身份、同单幂等、商品错配拒绝、密文存储、买家兑换、同账号重试、跨账号拒绝、退款撤权及重复撤销。CI 使用独立 PostgreSQL 容器并启动真实 Rust HTTP 服务；生产开关仍保持关闭。
+
+## 2026-12-30 本机隔离 PostgreSQL 集成验收补充
+
+本轮在 Z890 本机临时目录启动独立 PostgreSQL 18 实例（仅监听 `127.0.0.1:55439`，数据库 `socthink_commerce_ci`），并启动隔离 Rust Commerce API。验收后服务与临时数据库均已关闭、清理；未触碰生产数据库或生产密钥。
+
+- `npm run test:billing-ledger`：PASS，覆盖支付账本、退款、用户隔离、并发额度、管理员会话、付款凭证声明、加密存储、按外部订单幂等签发及重放恢复。
+- Rust `postgres_batch_redeem_external_order_idempotency_and_revoke`：PASS，真实 PostgreSQL 验证订单幂等、兑换账号绑定、重复兑换、跨账号拒绝、退款权益撤销和卡密撤销。
+- Rust `postgres_resource_issue_and_redeem_require_approved_intact_asset`：PASS，真实 PostgreSQL 验证私有资源 SHA-256 完整性及篡改拒绝。
+- 本轮还完成 `verify:public`、卡密路由契约、密钥保险库、门户商业化契约、桌面/移动端 6 项 Playwright 专项测试、Rust 单元测试与格式检查。
+
+注意：该轮 PostgreSQL 为 18；仓库 CI 服务容器为 16，需以最新 CI 的 PostgreSQL 16 结果作为兼容性验收。真实生产管理员登录、生产账本迁移、真实买家账号兑换和小红书平台实际履约授权仍未验收。测试结果不代表生产卡密开关可以开启。
+
+## 2026-12-30 生产管理员入口与 CI 最终验收
+
+- GitHub PR #484 对应 CI run `52612712365`：`quality`、`billing-ledger`、桌面 Chromium、移动 Chromium 及聚合 `Web browser click E2E (desktop + mobile)` 全部成功。PostgreSQL 16 容器中的账本集成、Wuhan 买断权益生命周期、Rust Commerce API 与两项 Rust PostgreSQL 集成测试均通过。
+- 生产 `/api/release` 当前报告 SHA `5f488d518c2b3b0d7331f5b4266ca4cd70523793`。生产 `socthink-commerce.service`、Next 主服务与账本备份 timer 均为 active；Rust Commerce 健康端点返回成功，绑定 `127.0.0.1:37872`。
+- 使用已登录的平台管理员浏览器会话，真实打开 `/admin/commerce/activation` 成功。当前工作台只有“按订单签发”和“核验退款撤权”两条正式操作，没有免付款测试按钮；签发表单要求外部订单号、付款凭证和人工已付款核验。
+- 生产 API 只读探测：管理员签发返回 `503 ISSUANCE_NOT_ENABLED`；买家兑换返回 `503 ACTIVATION_NOT_ENABLED`。生产 Rust 日志明确 `issuance=false redemption=false revocation=false`。`/activation` 页面可访问，但尚不能完成真实兑换。
+- 生产最近的 Commerce 密钥加密备份及源端解密恢复校验通过；源端回执仍标记 `offHostReplica=NOT_CONFIGURED`。本轮没有更改生产数据库、没有开启任何开关、没有签发生产卡密、没有发起真实付款或退款。Z890 的异地密文副本和 TPM 恢复凭证尚未完成；在密钥恢复闭环完成前，生产签发/兑换/撤权继续关闭。
+
+## 2026-12-30 Z890 密钥密文异地副本补充
+
+- 从生产 `/var/backups/socthink-math/commerce-keys/` 只读拉取两份生产卡密密钥加密归档及源端回执到 Z890 `/mnt/disk1/master_data/secure/socthink-backups/commerce-keys/`。
+- 两份归档均通过源端 `status=PASS`、`restoreVerified=true`、大小和 SHA-256 完全一致校验；副本及清单文件权限均为 0600，目录权限 0700；传输内容只有 GPG 密文和回执，未传输明文口令。
+- TPM 2.0 硬件被系统检测到，但当前 Zoria 远程执行 workload 对 `/dev/tpmrm0` 无读写权限（设备节点为 0660，沙箱打开返回 EACCES）；`systemd-creds encrypt --with-key=tpm2` 因此返回 PermissionDenied。未尝试提权、修改设备权限或绕过沙箱。
+- 全量 641 MB 最新站点备份异地传输因当前 SSH/rsync 吞吐受限而中断，未写入正式副本；未把未完成文件当作有效备份。完整数据集异地复制与 TPM 离线恢复演练仍待完成。
+- 生产服务、数据库、密钥文件、卡密开关均未修改；签发/兑换/撤权继续关闭。

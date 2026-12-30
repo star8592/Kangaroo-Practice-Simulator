@@ -1,3 +1,4 @@
+import {platformAdminPrincipal} from "@/lib/platform-admin-principal";
 import {NextRequest,NextResponse} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
 import {billingConfigured,billingPool,hasVerifiedItemEntitlement,verifiedGrantsForParent} from "@/lib/billing-ledger";
@@ -33,6 +34,8 @@ export async function GET(req:NextRequest){
   // Before the paid rollout flag is enabled, preserve the historical public
   // preview exactly: no account or billing database is required for entry.
   if(wuhanEntryGuard&&!wuhanEnforced)return new NextResponse(null,{status:204,headers});
+  if(wuhanEntryGuard && platformAdminPrincipal(req.cookies))
+    return new NextResponse(null,{status:204,headers});
   const user=parentFromSessionToken(req.cookies.get(PARENT_SESSION_COOKIE)?.value);
   if(!user?.active||!(user.wechatId||user.wechatOpenId))
     return wuhanEntryGuard?new NextResponse(null,{status:401,headers}):json({code:"WECHAT_LOGIN_REQUIRED"},401);
