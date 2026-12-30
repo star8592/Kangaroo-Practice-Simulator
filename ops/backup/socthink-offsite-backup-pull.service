@@ -10,6 +10,7 @@ WorkingDirectory=%h
 Environment=SOCTHINK_OFFSITE_DIR=/mnt/disk1/master_data/secure/socthink-backups
 ExecStart=/usr/bin/bash %h/.local/share/socthink-backup/bin/pull_offsite_encrypted.sh
 ExecStartPost=/usr/bin/python3 %h/.local/share/socthink-backup/bin/check_offsite_health.py /mnt/disk1/master_data/secure/socthink-backups
+ExecStartPost=/usr/bin/bash %h/.local/share/socthink-backup/bin/pull_offsite_commerce_encrypted.sh
 TimeoutStartSec=3600
 Nice=10
 IOSchedulingClass=best-effort
