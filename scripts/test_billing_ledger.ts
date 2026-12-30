@@ -831,7 +831,10 @@ async function run() {
   assert.equal(await canOpenItemExam("activation_issue_fixture_content",stranger.id),false);
   const wrongGiftAccount=await redeemActivation(redeemTest(stranger.id,giftBody.code));
   assert.equal(wrongGiftAccount.status,403);
-  assert.equal((await wrongGiftAccount.json() as {error:string}).error,"TEST_CODE_ACCOUNT_MISMATCH");
+  assert.equal((await wrongGiftAccount.json() as {error:string}).error,"GIFT_CODE_ACCOUNT_MISMATCH");
+  process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED="0";
+  assert.equal(await canOpenItemExam("activation_issue_fixture_content",owner.id),true,"pausing new gift codes must not revoke existing access");
+  process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED="1";
   const giftReplay=await redeemActivation(redeemTest(owner.id,giftBody.code));
   assert.equal(giftReplay.status,200);
   assert.equal((await giftReplay.json() as {alreadyRedeemed:boolean}).alreadyRedeemed,true);
@@ -845,6 +848,9 @@ async function run() {
     body:JSON.stringify({codeId:giftBody.codeId,reason})});
   assert.equal((await revokeGift(giftRevokeRequest("test gift revoke"))).status,200);
   assert.equal(await hasGiftItemEntitlement(owner.id,"exam","activation_issue_fixture_content"),false);
+  const revokedGift=await redeemActivation(redeemTest(owner.id,giftBody.code));
+  assert.equal(revokedGift.status,410);
+  assert.equal((await revokedGift.json() as {error:string}).error,"CODE_REVOKED");
   assert.equal((await revokeGift(giftRevokeRequest("test gift revoke"))).status,200);
   await db.query("DELETE FROM billing_gift_item_entitlements WHERE source_gift_code_id=$1",[giftBody.codeId]);
   await db.query("DELETE FROM commerce_activation_gift_codes WHERE id=$1",[giftBody.codeId]);

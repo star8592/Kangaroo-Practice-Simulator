@@ -98,7 +98,7 @@ export async function POST(req:NextRequest) {
       // For resources, createBillingOrder verifies rights and the exact
       // private SHA256 file bytes before an order can reach WeChat Pay.
       if(await hasVerifiedItemEntitlement(parent.id,p.content_kind,p.content_id) ||
-         (p.content_kind==="exam" && process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED==="1" &&
+         (p.content_kind==="exam" &&
           await hasGiftItemEntitlement(parent.id,"exam",p.content_id)))
         return reply({error:"已拥有该商品权益，请在我的账号中使用",code:"ALREADY_OWNED"},409);
     }

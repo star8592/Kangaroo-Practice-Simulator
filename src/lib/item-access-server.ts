@@ -33,7 +33,7 @@ export async function canOpenItemExam(examId: string, verifiedBuyerId: string | 
   if (!res.rows[0]?.restricted) return true;
   if(verifiedBuyerId===null)return false;
   if(await hasVerifiedItemEntitlement(verifiedBuyerId,"exam",examId))return true;
-  if(process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED==="1" && await hasGiftItemEntitlement(verifiedBuyerId,"exam",examId))return true;
+  if(await hasGiftItemEntitlement(verifiedBuyerId,"exam",examId))return true;
   return hasTemporaryTestItemEntitlement(verifiedBuyerId,"exam",examId);
 }
 

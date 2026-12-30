@@ -17,6 +17,8 @@ const messages:Record<string,string>={
   COMMERCE_CRYPTO_UNAVAILABLE:"卡密验证服务暂时不可用。",
   COMMERCE_DATABASE_UNAVAILABLE:"权益服务暂时不可用。",
   REDEMPTION_NOT_ENABLED:"激活服务正在准备中，请稍后再试。",
+  GIFT_CODE_ACCOUNT_MISMATCH:"这张卡密已绑定其他微信账号，请切换至首次激活的账号。",
+  WECHAT_VERIFICATION_REQUIRED:"请先使用微信登录或绑定微信账号。",
   TEST_CODE_EXPIRED:"管理员测试卡已过期，请重新生成。",
   TEST_CODE_ACCOUNT_MISMATCH:"这张测试卡只允许当前管理员账号激活，请切换到生成测试卡时使用的家长账号。",
   INTERNAL_AUTH_REQUIRED:"激活服务暂时不可用。",
@@ -29,6 +31,7 @@ export default function ActivationPage(){
   const [error,setError]=useState("");
   const [needsLogin,setNeedsLogin]=useState(false);
   const [activated,setActivated]=useState(false);
+  const [giftActivated,setGiftActivated]=useState(false);
   const [testExpiresAt,setTestExpiresAt]=useState<string|null>(null);
 
   async function submit(event:FormEvent<HTMLFormElement>){
@@ -50,6 +53,7 @@ export default function ActivationPage(){
       if(!response.ok){setError(messages[String(result.error||result.code||"")]||messages.ACTIVATION_UNAVAILABLE);return;}
       if(typeof result.orderId!=="string"){setError(messages.ACTIVATION_UNAVAILABLE);return;}
       setTestExpiresAt(result.testMode===true&&typeof result.expiresAt==="string"?result.expiresAt:null);
+      setGiftActivated(result.giftMode===true);
       setActivated(true);setCode("");
     }catch{setError(messages.ACTIVATION_UNAVAILABLE)}
     finally{setBusy(false)}
@@ -67,8 +71,8 @@ export default function ActivationPage(){
               <p className={styles.successTitle}>{testExpiresAt?"管理员测试激活成功":"激活成功"}</p>
               <p className={styles.successDescription}>{testExpiresAt
                 ?`这是临时测试权益，不产生订单或付款记录。有效至 ${new Date(testExpiresAt).toLocaleString("zh-CN")}。`
-                :"权益已到账，现在可以开始使用。"}</p>
-              <Link href="/account" className={styles.successLink}>进入我的账户</Link>
+                :giftActivated?"永久使用权益已到账，无需付款。":"权益已到账，现在可以开始使用。"}</p>
+              <Link href={giftActivated?"/assessments/english-speaking/wuhan-buyout":"/account"} className={styles.successLink}>{giftActivated?"查看考试使用权益":"进入我的账户"}</Link>
             </div>
           ):(
             <>

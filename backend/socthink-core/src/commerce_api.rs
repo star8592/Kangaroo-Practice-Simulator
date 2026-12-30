@@ -187,6 +187,8 @@ fn error_response(error: CommerceError) -> (StatusCode, Json<serde_json::Value>)
         CommerceError::TestCodeAccountMismatch => {
             (StatusCode::FORBIDDEN, "TEST_CODE_ACCOUNT_MISMATCH")
         }
+        CommerceError::GiftCodeAccountMismatch => (StatusCode::FORBIDDEN, "GIFT_CODE_ACCOUNT_MISMATCH"),
+        CommerceError::GiftCodeRevoked => (StatusCode::GONE, "CODE_REVOKED"),
         CommerceError::CorruptCode => (
             StatusCode::SERVICE_UNAVAILABLE,
             "COMMERCE_CRYPTO_UNAVAILABLE",

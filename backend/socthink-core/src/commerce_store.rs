@@ -23,6 +23,8 @@ pub enum CommerceError {
     RefundOrderMismatch,
     TestCodeExpired,
     TestCodeAccountMismatch,
+    GiftCodeAccountMismatch,
+    GiftCodeRevoked,
     CorruptCode,
 }
 impl From<sqlx::Error> for CommerceError {
@@ -496,7 +498,7 @@ impl CommerceStore {
             return Err(CommerceError::InvalidBatch);
         }
         let mut tx = self.pool.begin().await?;
-        let snapshot = load_sale_snapshot(&mut *tx, product_id).await?;
+        let snapshot = load_sale_snapshot(&mut tx, product_id).await?;
         if snapshot.content_kind != "exam" {
             return Err(CommerceError::InvalidProduct);
         }
@@ -564,7 +566,7 @@ impl CommerceStore {
             .as_deref()
             .is_some_and(|p| p != authenticated_parent_id)
         {
-            return Err(CommerceError::TestCodeAccountMismatch);
+            return Err(CommerceError::GiftCodeAccountMismatch);
         }
         let state: String = row.try_get("state")?;
         if state == "redeemed" {
@@ -578,11 +580,14 @@ impl CommerceStore {
                 return Err(CommerceError::CorruptCode);
             };
             if !existing.try_get::<bool, _>("active")? {
-                return Err(CommerceError::TestCodeExpired);
+                return Err(CommerceError::GiftCodeRevoked);
             }
             let entitlement_id: String = existing.try_get("id")?;
             tx.commit().await?;
             return Ok(Some((entitlement_id, true)));
+        }
+        if state == "revoked" {
+            return Err(CommerceError::GiftCodeRevoked);
         }
         if state != "issued" {
             return Err(CommerceError::AlreadyUsed);

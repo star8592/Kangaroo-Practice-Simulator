@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {PARENT_SESSION_COOKIE,parentFromSessionToken} from "@/lib/parent-auth";
-import {billingConfigured,billingPool,hasVerifiedItemEntitlement,hasGiftItemEntitlement,verifiedGrantsForParent} from "@/lib/billing-ledger";
+import {billingConfigured,billingPool,hasVerifiedItemEntitlement,hasGiftItemEntitlement,giftEntitlementSchemaAvailable,verifiedGrantsForParent} from "@/lib/billing-ledger";
 import {effectivePlan} from "@/lib/access-policy";
 import {WUHAN_EXAM_BUY_PAGE,WUHAN_EXAM_CONTENT_ID,wuhanExamDeliveryEnforced} from "@/lib/wuhan-exam-commerce";
 
@@ -39,7 +39,7 @@ export async function GET(req:NextRequest){
   if(!billingConfigured())
     return wuhanEntryGuard?new NextResponse(null,{status:503,headers}):json({code:"PLATFORM_BILLING_UNAVAILABLE"},503);
   try{
-    const giftEnabled=process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED==="1";
+    const giftEnabled=await giftEntitlementSchemaAvailable();
     const itemQuery="SELECT DISTINCT e.content_kind,e.content_id"+
       " FROM billing_item_entitlements e"+
       " JOIN billing_orders o ON o.id=e.source_order_id"+

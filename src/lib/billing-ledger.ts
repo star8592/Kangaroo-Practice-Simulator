@@ -546,12 +546,18 @@ export async function hasTemporaryTestItemEntitlement(
     ) AS active`,[buyerId,contentId]);
   return r.rows[0]?.active===true;
 }
+/** Schema capability, independent of the switch that pauses new gift issuance. */
+export async function giftEntitlementSchemaAvailable():Promise<boolean>{
+  const r=await billingPool().query<{available:boolean}>("SELECT to_regclass('billing_gift_item_entitlements') IS NOT NULL AS available");
+  return r.rows[0]?.available===true;
+}
 export async function hasGiftItemEntitlement(
   buyerId:string,contentKind:"exam",contentId:string,
 ):Promise<boolean>{
   if(!/^par_[a-zA-Z0-9_]+$/.test(buyerId) || contentKind!=="exam" ||
      !contentId || contentId.length>200)
-    throw new BillingConflictError("Invalid temporary test entitlement lookup");
+    throw new BillingConflictError("Invalid gift entitlement lookup");
+  if(!await giftEntitlementSchemaAvailable())return false;
   const r=await billingPool().query<{active:boolean}>(`
     SELECT EXISTS (
       SELECT 1 FROM billing_gift_item_entitlements t
