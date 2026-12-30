@@ -24,11 +24,11 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1})
   const response=await page.goto(`http://127.0.0.1:${port}/assessments/english-speaking/wuhan-buyout`,{waitUntil:'domcontentloaded',timeout:45000})
   assert.equal(response.status(),200)
-  const cta=page.locator('a[href="/english/pronunciation/app/exam-trial"]')
+  const cta=page.locator('a[href="/english/pronunciation/app/exam-trial-wuhan"]')
   await cta.waitFor({state:'visible'})
   assert.match(await cta.innerText(),/免费测试/)
   const desktop=await page.evaluate(()=>{
-    const a=document.querySelector('a[href="/english/pronunciation/app/exam-trial"]')
+    const a=document.querySelector('a[href="/english/pronunciation/app/exam-trial-wuhan"]')
     const b=a.getBoundingClientRect()
     return {text:a.innerText,top:b.top,bottom:b.bottom,width:b.width,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth}
   })
@@ -39,7 +39,7 @@ try {
   await page.reload({waitUntil:'domcontentloaded',timeout:45000})
   await cta.waitFor({state:'visible'})
   const mobile=await page.evaluate(()=>{
-    const a=document.querySelector('a[href="/english/pronunciation/app/exam-trial"]')
+    const a=document.querySelector('a[href="/english/pronunciation/app/exam-trial-wuhan"]')
     const b=a.getBoundingClientRect()
     return {top:b.top,bottom:b.bottom,width:b.width,left:b.left,right:b.right,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,parent:a.parentElement?.getBoundingClientRect().width,display:getComputedStyle(a).display,cssWidth:getComputedStyle(a).width}
   })

@@ -42,6 +42,7 @@ step "WeChat Native transport" npm run test:wechat-native-transport
 step "WeChat QR expiry" npm run test:native-qr-expiry
 step "Native checkout buyer scope" npm run test:wechat-native-flags
 step "Wuhan buyout page exposes free trial before WeChat checkout" node scripts/test_wuhan_free_trial_entry.mjs
+step "Wuhan buyout links to four-type dedicated free trial" node scripts/test_wuhan_buy_page_four_type_trial.mjs
 step "release smoke and rollback wiring" npm run test:engineering-contract
 
 step "operations widescreen navigation contract" node scripts/test_admin_wide_navigation_contract.mjs
