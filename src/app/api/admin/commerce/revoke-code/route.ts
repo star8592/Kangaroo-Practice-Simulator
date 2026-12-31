@@ -12,7 +12,7 @@ export async function POST(req:NextRequest){
   const principal=platformAdminPrincipal(req.cookies);
   if(!principal)return reply({error:"ADMIN_REQUIRED"},403);
   if(process.env.SOCTHINK_ACTIVATION_REVOCATION_ENABLED!=="1")return reply({error:"REVOCATION_NOT_ENABLED"},503);
-  if(!req.headers.get("origin")||req.headers.get("origin")!==req.nextUrl.origin||
+  if(!req.headers.get("origin")||
     !sameOriginMutation(req)||req.headers.get("sec-fetch-site")==="cross-site")return reply({error:"CROSS_SITE_REQUEST"},403);
   if(!req.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return reply({error:"JSON_REQUIRED"},415);
   if(Number(req.headers.get("content-length")||0)>4096)return reply({error:"REQUEST_TOO_LARGE"},413);
