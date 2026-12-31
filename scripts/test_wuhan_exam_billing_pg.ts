@@ -12,6 +12,8 @@ const url=new URL(process.env.SOCTHINK_BILLING_DATABASE_URL||"postgres://invalid
 if(process.env.SOCTHINK_BILLING_TEST_ISOLATED!=="1"||!["localhost","127.0.0.1"].includes(url.hostname)||!url.pathname.endsWith("_wuhan_ci"))
   throw new Error("isolated local Wuhan CI database required");
 async function run(){
+ const priorFullTrial=process.env.SOCTHINK_WUHAN_FULL_TRIAL_ENABLED;
+ process.env.SOCTHINK_WUHAN_FULL_TRIAL_ENABLED="1";
  const db=billingPool();
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"wuhan-buyer-ci-"));
  process.env.SOCTHINK_USER_DATA_DIR=tmp;
@@ -115,6 +117,10 @@ async function run(){
   );
   assert.equal(grants.rows[0].n,1);
   console.log("Wuhan isolated PostgreSQL buyout: disabled draft, no unpaid/underpaid grant, purchase, replay, identity isolation, duplicate order rejection, sale pause, refund revoke passed.");
- }finally{await closeBillingPoolForTests();fs.rmSync(tmp,{recursive:true,force:true});}
+ }finally{
+  if(priorFullTrial===undefined)delete process.env.SOCTHINK_WUHAN_FULL_TRIAL_ENABLED;
+  else process.env.SOCTHINK_WUHAN_FULL_TRIAL_ENABLED=priorFullTrial;
+  await closeBillingPoolForTests();fs.rmSync(tmp,{recursive:true,force:true});
+ }
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
