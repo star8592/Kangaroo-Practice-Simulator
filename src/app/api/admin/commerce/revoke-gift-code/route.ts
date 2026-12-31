@@ -10,7 +10,7 @@ export async function POST(req:NextRequest){
   if(process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED!=="1"||process.env.SOCTHINK_ACTIVATION_REVOCATION_ENABLED!=="1")return reply({error:"GIFT_REVOCATION_NOT_ENABLED"},503);
   const principal=platformAdminPrincipal(req.cookies);
   if(!principal)return reply({error:"ADMIN_REQUIRED"},403);
-  if(!req.headers.get("origin")||req.headers.get("origin")!==req.nextUrl.origin||!sameOriginMutation(req)||req.headers.get("sec-fetch-site")==="cross-site")return reply({error:"CROSS_SITE_REQUEST"},403);
+  if(!req.headers.get("origin")||!sameOriginMutation(req)||req.headers.get("sec-fetch-site")==="cross-site")return reply({error:"CROSS_SITE_REQUEST"},403);
   if(!req.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return reply({error:"JSON_REQUIRED"},415);
   let body:unknown;try{body=await req.json()}catch{return reply({error:"INVALID_REQUEST"},400)}
   if(!body||typeof body!=="object")return reply({error:"INVALID_REQUEST"},400);
