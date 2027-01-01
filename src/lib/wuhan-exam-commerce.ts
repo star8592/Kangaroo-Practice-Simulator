@@ -9,6 +9,11 @@ export const WUHAN_EXAM_TITLE="武汉2027中考英语听说机考模拟软件";
 export const WUHAN_EXAM_PAGE="/assessments/english-speaking/wuhan/2027";
 export const WUHAN_EXAM_BUY_PAGE="/assessments/english-speaking/wuhan-buyout";
 export const WUHAN_EXAM_SIMULATOR="/english/pronunciation/app/exam-simulator?paper=wuhan-2027&mode=simulation&edition=city&version=W2";
+export const WUHAN_FREE_FULL_PAPER="WH01";
+export const WUHAN_FREE_FULL_SIMULATOR=WUHAN_EXAM_SIMULATOR+"&set="+WUHAN_FREE_FULL_PAPER+"&access=full-trial";
+export function wuhanFullTrialEnabled(env:Readonly<Record<string,string|undefined>>=process.env):boolean {
+  return env.SOCTHINK_WUHAN_FULL_TRIAL_ENABLED==="1";
+}
 export function isWuhanExamItem(kind:unknown,contentId:unknown):boolean {
   return kind==="exam" && contentId===WUHAN_EXAM_CONTENT_ID;
 }
