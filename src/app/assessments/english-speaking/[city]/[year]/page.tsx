@@ -1,4 +1,4 @@
-import {WUHAN_EXAM_BUY_PAGE} from "@/lib/wuhan-exam-commerce";
+import {WUHAN_EXAM_BUY_PAGE,WUHAN_FREE_FULL_SIMULATOR,wuhanFullTrialEnabled} from "@/lib/wuhan-exam-commerce";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import type {Metadata} from "next";
@@ -20,7 +20,7 @@ export default async function RegionalExamPage({params}:Props){
   <header className={styles.hero}>
    <p className={styles.eyebrow}>SOC THINK · {r.cityName}专版 · {year}</p>
    <h1>{r.cityName}{year}中考英语听说备考</h1><p>{r.summary}</p>
-   <div className={styles.heroLinks}><Link href={regionExamHref(r,r.papers[0],"simulation")}>开始模拟考试</Link>{city==="wuhan"&&<Link href={WUHAN_EXAM_BUY_PAGE}>购买与使用</Link>}<a href="#skills">专项训练</a></div>
+   <div className={styles.heroLinks}>{city==="wuhan"&&<><Link href="/english/pronunciation/app/exam-trial-wuhan" data-testid="wuhan-four-type-free">四题型免费体验</Link>{wuhanFullTrialEnabled()&&<Link href={WUHAN_FREE_FULL_SIMULATOR} data-testid="wuhan-full-free-exam">免费完整模拟考试</Link>}</>}<Link href={regionExamHref(r,r.papers[0],"simulation")}>开始模拟考试</Link>{city==="wuhan"&&<Link href={WUHAN_EXAM_BUY_PAGE}>购买与使用</Link>}<a href="#skills">专项训练</a></div>
   </header>
   <section className={styles.journey} aria-label="地区考试规则">
    <h2>考试规则与备考范围</h2><p>{r.status}</p>
