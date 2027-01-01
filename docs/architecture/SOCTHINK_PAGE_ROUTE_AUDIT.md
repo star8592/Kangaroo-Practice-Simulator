@@ -1,6 +1,6 @@
 # SOC THINK 全站逐页路由归属审计（代码扫描台账）
 
-审计基线：2026-12-29；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**113 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 114 个），非实际商品、试卷或动态 URL 实例数**。
+审计基线：2027-01-01；源自 GitHub Next.js `src/app/**/page.tsx` 路由树，**124 个 Next.js 页面模板 + 1 个静态兼容 HTML 入口（共 125 个），非实际商品、试卷或动态 URL 实例数**。
 
 > **地位**：本表是 [《全站信息架构总纲》](SOCTHINK_SITE_ARCHITECTURE_MASTER.md) 的逐页实施台账，不是另一套页面注册表、CMS、路由或授权来源。内容归属仍以 `src/lib/site-architecture.ts` 和现有业务权威目录为准。
 
@@ -93,7 +93,18 @@
 | `/exam-planner` | 全部考试 | `/assessments` | 公开工具 | 考试中心 → 考试日程 |
 | `/exam/[examId]` | 全部考试 | `/competitions` | 受控考试 | 试卷目录按真实卷 ID 进入，服务端验权 |
 | `/login` | 账户与权益 | `/account` | 身份入口 | 受控路由/购买流程登录 |
-| `/math` | 全部考试 | `/` | 公开但不收录 | 课堂数学独立目录过渡入口；学生记录仍按既有鉴权 |
+| `/math` | 全部考试 | `/` | 一级业务公开目录 | SOC THINK 数学教学体系唯一总入口；小学至高中课程、训练、题库、作业、学情和互动学习统一收敛到此子目录 |
+| `/math/competitions` | 全部考试 | `/math` | 公开目录 | 数学门户 → 国际数学竞赛；保留原 ClassicMathShell 模拟考试能力 |
+| `/math/curriculum` | 全部考试 | `/math` | 公开内容 | 数学门户 → 课程体系；展示通用课程蓝图与G1—G12计算能力地图，不输出个性化试点记录 |
+| `/math/games` | 全部考试 | `/math` | 互动学习规划 noindex | 数学门户 → 游戏化体验皮肤；尚未完成接入的游戏不宣称已上线 |
+| `/math/homework` | 全部考试 | `/math` | 教学规划 noindex | 数学门户 → 课堂、课后、延迟复测与迁移作业设计；不展示虚构学生数据 |
+| `/math/learning` | 全部考试 | `/math` | 受控学习记录 noindex | 数学门户 → 个人数学学习报告；复用主站学生身份和报告权威 |
+| `/math/questions` | 全部考试 | `/math` | 公开目录 | 数学门户 → 中央题库、试卷资源与竞赛题库入口 |
+| `/math/questions/resources` | 全部考试 | `/math/questions` | 公开目录 | 数学题库中心 → Rust权威训练资源目录 |
+| `/math/teacher` | 全部考试 | `/math` | 教师工作台 noindex | 数学门户 → 主站统一教师工作空间；教师身份与班级权限不另建 |
+| `/math/training` | 全部考试 | `/math` | 公开目录 | 数学门户 → 数学训练中心 |
+| `/math/training/calculation` | 全部考试 | `/math/training` | 访客训练 | 训练中心 → 原有1—12年级计算训练；复用主站游客身份和ArithmeticDashboard |
+| `/math/training/guide` | 全部考试 | `/math/training` | 公开指南 | 训练中心 → 现有年级计算课程与训练指南 |
 | `/math-practice` | 全部考试 | `/assessments` | 公开指南 | 考试目录底部的分年级计算指南 |
 | `/marketplace/claim` | 全部考试 | `/assessments` | 受控权益 | 订单领取入口；未启用时仅显示明确状态，不签发或回显兑换券 |
 | `/membership` | 账户与权益 | `/account` | 权益流程 | 商城/账户/页脚购买与权益 |
