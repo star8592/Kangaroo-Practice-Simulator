@@ -36,4 +36,8 @@ for route in ("/math", "/math/curriculum", "/math/training/guide", "/math/questi
 for route in ("/math/homework", "/math/games", "/math/learning", "/math/teacher"):
     assert f'"{route}"' not in sitemap, f"unfinished/private math route must not be indexed: {route}"
 
+# Product routes must not import other route entrypoints directly.
+for page in APP.rglob("*.tsx"):
+    assert '@/app/' not in page.read_text(encoding="utf-8"), f"cross-route import: {page}"
+
 print(f"MATH_PORTAL_CONTRACT=PASS routes={len(REQUIRED)} public_privacy_boundary=PASS sitemap=PASS")
