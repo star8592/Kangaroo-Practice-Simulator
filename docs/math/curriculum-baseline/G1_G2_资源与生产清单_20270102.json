@@ -1,0 +1,140 @@
+{
+  "grades": [
+    {
+      "grade": "小学一年级",
+      "reference_files": [
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/人教版本/《作业帮》一年级上册数学人教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/人教版本/《作业帮》一年级下册数学人教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/上册数学/七彩练霸一年级上册数学苏教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/上册数学/七彩练霸一年级上册数学北师版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/上册数学/七彩练霸一年级上册数学北京课改版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/上册数学/七彩练霸一年级上册数学人教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/上册数学/七彩练霸一年级上册数学青岛六三制.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/上册数学/七彩练霸一年级上册数学青岛五四制.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/上册数学/七彩练霸一年级上册数学冀教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/下册数学/七彩练霸一年级下册数学苏教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/下册数学/七彩练霸一年级下册数学青岛版五四制.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/下册数学/七彩练霸一年级下册数学青岛六三制.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/下册数学/七彩练霸一年级下册数学北师版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/下册数学/七彩练霸一年级下册数学人教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/1年级/下册数学/七彩练霸一年级下册数学冀教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/1年级/《作业帮》一年级上册数学青岛版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/1年级/《作业帮》一年级上册数学西师版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/1年级/《作业帮》一年级上册数学苏教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/1年级/《作业帮》一年级下册数学西师版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/1年级/《作业帮》一年级下册数学北师版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/1年级/《作业帮》一年级上册数学北师版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/1年级/《作业帮》一年级下册数学苏教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/1年级/《作业帮》一年级下册数学青岛版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/1年级/《作业帮》一年级上册数学冀教版.pdf",
+        "teaching_resources/小学一年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/1年级/《作业帮》一年级下册数学冀教版.pdf"
+      ],
+      "verified_exam_questions": 0,
+      "tracks": [
+        {
+          "track": "school",
+          "semester": 1,
+          "status": "design_pending"
+        },
+        {
+          "track": "school",
+          "semester": 2,
+          "status": "design_pending"
+        },
+        {
+          "track": "school_olympiad",
+          "semester": 1,
+          "status": "design_pending"
+        },
+        {
+          "track": "school_olympiad",
+          "semester": 2,
+          "status": "design_pending"
+        },
+        {
+          "track": "olympiad",
+          "semester": 1,
+          "status": "design_pending"
+        },
+        {
+          "track": "olympiad",
+          "semester": 2,
+          "status": "design_pending"
+        }
+      ]
+    },
+    {
+      "grade": "小学二年级",
+      "reference_files": [
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/人教版本/《作业帮》二年级上册数学人教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/人教版本/《作业帮》二年级下册数学人教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/上册数学/七彩练霸二年级上册数学人教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/上册数学/七彩练霸二年级上册数学青岛五四制.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/上册数学/七彩练霸二年级上册数学苏教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/上册数学/七彩练霸二年级上册数学北京课改版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/上册数学/七彩练霸二年级上册数学青岛六三制.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/上册数学/七彩练霸二年级上册数学冀教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/上册数学/七彩练霸二年级上册数学北师版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/下册数学/七彩练霸二年级下册数学冀教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/下册数学/七彩练霸二年级下册数学苏教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/下册数学/七彩练霸二年级下册数学青岛版五四制.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/下册数学/七彩练霸二年级下册数学青岛版六三制.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/下册数学/七彩练霸二年级下册数学人教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《七彩练霸》/2年级/下册数学/七彩练霸二年级下册数学北师版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/2年级/《作业帮》二年级下册数学西师版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/2年级/《作业帮》二年级上册数学北师版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/2年级/《作业帮》二年级上册数学西师版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/2年级/《作业帮》二年级下册数学苏教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/2年级/《作业帮》二年级下册数学北师版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/2年级/《作业帮》二年级上册数学青岛版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/2年级/《作业帮》二年级下册数学青岛版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/2年级/《作业帮》二年级下册数学冀教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/2年级/《作业帮》二年级上册数学冀教版.pdf",
+        "teaching_resources/小学二年级/source_tree/小学1~6年级全套教辅《作业帮》+《七彩练霸》/小学1~6年级全套教辅《作业帮》/2年级/《作业帮》二年级上册数学苏教版.pdf"
+      ],
+      "verified_exam_questions": 0,
+      "tracks": [
+        {
+          "track": "school",
+          "semester": 1,
+          "status": "design_pending"
+        },
+        {
+          "track": "school",
+          "semester": 2,
+          "status": "design_pending"
+        },
+        {
+          "track": "school_olympiad",
+          "semester": 1,
+          "status": "design_pending"
+        },
+        {
+          "track": "school_olympiad",
+          "semester": 2,
+          "status": "design_pending"
+        },
+        {
+          "track": "olympiad",
+          "semester": 1,
+          "status": "design_pending"
+        },
+        {
+          "track": "olympiad",
+          "semester": 2,
+          "status": "design_pending"
+        }
+      ]
+    }
+  ],
+  "existing_g2_html": [
+    "teaching_resources/新诚成课程研发/V0.5/G2_L02_奇与偶_教师用书测评诊断_V0.5.html",
+    "teaching_resources/新诚成课程研发/V0.5/G2_L02_奇与偶_学生讲义作业测评_V0.5.html",
+    "teaching_resources/新诚成课程研发/V0.6/G2_L04_有趣的乘法_学生讲义作业测评_V0.6.html",
+    "teaching_resources/新诚成课程研发/V0.6/G2_L04_有趣的乘法_教师用书测评诊断_V0.6.html",
+    "teaching_resources/新诚成课程研发/V0.4/G2_L07_画图推理_学生讲义作业测评_V0.4.html",
+    "teaching_resources/新诚成课程研发/V0.4/G2_L07_画图推理_教师用书测评诊断_V0.4.html"
+  ],
+  "priority": "G1_G2",
+  "release_rule": "verified source and mathematical correctness; separate classroom and homework; visual and interaction acceptance"
+}
