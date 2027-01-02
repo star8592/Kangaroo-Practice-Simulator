@@ -62,6 +62,9 @@ jobs:
       - name: Organization-seat backup invocation regression
         run: python3 scripts/test_billing_org_installer.py
 
+      - name: Install Chromium for public browser smoke
+        run: npx playwright install --with-deps chromium
+
       - name: Public quality gate
         run: npm run verify:public
 
