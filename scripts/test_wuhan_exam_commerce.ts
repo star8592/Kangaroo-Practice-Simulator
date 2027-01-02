@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {WUHAN_EXAM_PRODUCT_ID,WUHAN_EXAM_CONTENT_ID,WUHAN_EXAM_PRICE_MINOR,WUHAN_EXAM_TITLE,
- isWuhanExamReserved,wuhanProductSaleReady,isWuhanFreeFullEntry,WUHAN_FREE_FULL_SIMULATOR} from "../src/lib/wuhan-exam-commerce";
+ isWuhanExamReserved,wuhanProductSaleReady,isWuhanFreeFullEntry,WUHAN_FREE_FULL_SIMULATOR,wuhanInventoryCycleOpen} from "../src/lib/wuhan-exam-commerce";
 const product={product_kind:"item",content_kind:"exam",content_id:WUHAN_EXAM_CONTENT_ID,
  amount_minor:WUHAN_EXAM_PRICE_MINOR,currency:"CNY",title_zh:WUHAN_EXAM_TITLE,
  rights_approved:true,delivery_verified:true,access_restricted:true};
@@ -50,3 +50,10 @@ assert.equal(isWuhanExamReserved("foreign_sku",WUHAN_EXAM_CONTENT_ID),true);
 assert.equal(isWuhanExamReserved(WUHAN_EXAM_PRODUCT_ID,"foreign_content"),true);
 assert.equal(isWuhanExamReserved("another_sku","another_exam"),false);
 console.log("Wuhan buyout: exact SKU, price, rights, delivery, access and disabled-default checks passed");
+
+const cycle={SOCTHINK_WUHAN_2027_CARD_ACCESS_END:"2027-07-01T00:00:00+08:00"};
+assert.equal(wuhanInventoryCycleOpen({},0),true);
+assert.equal(wuhanInventoryCycleOpen(cycle,Date.parse("2027-06-30T23:59:59+08:00")),true);
+assert.equal(wuhanInventoryCycleOpen(cycle,Date.parse(cycle.SOCTHINK_WUHAN_2027_CARD_ACCESS_END)),false);
+assert.equal(wuhanInventoryCycleOpen({SOCTHINK_WUHAN_2027_CARD_ACCESS_END:"invalid"}),false);
+console.log("Wuhan inventory cycle configuration checks passed");

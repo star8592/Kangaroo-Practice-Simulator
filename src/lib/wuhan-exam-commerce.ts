@@ -53,3 +53,11 @@ export function wuhanProductSaleReady(id:unknown,p:WuhanProductRow,env:Readonly<
     p.title_zh===WUHAN_EXAM_TITLE && p.rights_approved===true &&
     p.delivery_verified===true && p.access_restricted===true;
 }
+
+/** Official schedule is not fixed yet; set the exclusive ISO timestamp once announced. */
+export function wuhanInventoryCycleOpen(env:Readonly<Record<string,string|undefined>>=process.env, now=Date.now()):boolean {
+  const end=env.SOCTHINK_WUHAN_2027_CARD_ACCESS_END?.trim();
+  if(!end)return true;
+  const timestamp=Date.parse(end);
+  return Number.isFinite(timestamp)&&now<timestamp;
+}

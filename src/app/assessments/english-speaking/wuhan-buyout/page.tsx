@@ -50,7 +50,7 @@ export default async function WuhanBuyout(){
     </section>
 
     <section className={styles.activationEntry} aria-label="卡密激活入口" data-testid="wuhan-activation-entry">
-      <div><h2>已有卡密？</h2><p>微信登录后输入卡密，首次激活绑定当前账号。</p></div>
+      <div><h2>已有卡密？</h2><p>微信登录后输入卡密，首次激活绑定当前账号。卡密覆盖2027年武汉中考备考周期，截止以考试安排为准。</p></div>
       <Link href="/activation" data-testid="wuhan-activation-link">输入卡密并激活 →</Link>
     </section>
 

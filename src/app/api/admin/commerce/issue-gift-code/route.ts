@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {platformAdminPrincipal} from "@/lib/platform-admin-principal";
 import {sameOriginMutation} from "@/lib/site-owner-bootstrap";
+import {WUHAN_EXAM_PRODUCT_ID,wuhanInventoryCycleOpen} from "@/lib/wuhan-exam-commerce";
 import {proxyCommerceRust} from "@/lib/commerce-rust-proxy";
 
 export const runtime="nodejs";
@@ -23,6 +24,7 @@ export async function POST(req:NextRequest){
   const productId=typeof (body as Record<string,unknown>).productId==="string"
     ?((body as Record<string,unknown>).productId as string).trim():"";
   if(!/^[A-Za-z0-9_.-]{4,80}$/.test(productId))return reply({error:"INVALID_PRODUCT"},400);
+  if(productId===WUHAN_EXAM_PRODUCT_ID&&!wuhanInventoryCycleOpen())return reply({error:"PRODUCT_UNAVAILABLE"},409);
   const result=await proxyCommerceRust("/internal/commerce/issue-gift-code",{
     productId,actorId:principal.actorId
   });

@@ -1,4 +1,4 @@
-import {isWuhanExamReserved,wuhanProductSaleReady} from "./wuhan-exam-commerce";
+import {isWuhanExamReserved,wuhanProductSaleReady,isWuhanExamItem,wuhanInventoryCycleOpen} from "./wuhan-exam-commerce";
 import crypto from "node:crypto";
 import { Pool, type PoolClient } from "pg";
 import type { AccessGrant } from "./access-policy";
@@ -557,6 +557,7 @@ export async function hasGiftItemEntitlement(
   if(!/^par_[a-zA-Z0-9_]+$/.test(buyerId) || contentKind!=="exam" ||
      !contentId || contentId.length>200)
     throw new BillingConflictError("Invalid gift entitlement lookup");
+  if(isWuhanExamItem(contentKind,contentId)&&!wuhanInventoryCycleOpen())return false;
   if(!await giftEntitlementSchemaAvailable())return false;
   const r=await billingPool().query<{active:boolean}>(`
     SELECT EXISTS (

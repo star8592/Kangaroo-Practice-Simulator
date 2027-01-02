@@ -35,10 +35,10 @@ export default function GiftWorkbench(){
   finally{lock.current=false;setBusy(false)}
  }
  return <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
- <h2 className="text-lg font-semibold">赠送卡 · 永久买断</h2>
- <p className="text-sm text-slate-600">首次激活绑定客户账号，无需付款，不计销售收入。</p>
+ <h2 className="text-lg font-semibold">预签发卡密 · 库存／赠送</h2>
+ <p className="text-sm text-slate-600">首激绑定账号。武汉中考卡覆盖2027备考周期；可预存至小红书，站内制卡不登记付款，销售以小红书订单为准。</p>
  <label className="block text-sm">商品编号<input className="mt-1 block w-full rounded-lg border p-3" value={sku} onChange={e=>setSku(e.target.value)} disabled={busy}/></label>
- <button className="rounded-lg bg-slate-900 px-4 py-3 text-white disabled:opacity-40" disabled={busy||!sku.trim()} onClick={issue}>{busy?"签发中…":"生成赠送卡"}</button>
+ <button className="rounded-lg bg-slate-900 px-4 py-3 text-white disabled:opacity-40" disabled={busy||!sku.trim()} onClick={issue}>{busy?"签发中…":"生成卡密"}</button>
  {error&&<p role="alert" className="text-red-700">{error}</p>}
  {code&&<div className="space-y-2"><code className="block break-all rounded-lg bg-slate-100 p-3">{code}</code><button className="rounded-lg border px-3 py-2" onClick={()=>navigator.clipboard.writeText(code).catch(()=>setError("复制失败，请手动复制"))}>复制卡密</button><p className="break-all text-xs">卡密编号：{id}</p><a className="text-blue-700 underline" href="/activation">客户激活入口</a></div>}
  <div className="border-t pt-4 space-y-3">

@@ -70,7 +70,7 @@ export async function GET(req:NextRequest){
         // Existing mixed-platform report/resource/exam purchases have no
         // module ownership column. Never misattribute these to mathematics.
         platform:{
-          items:items.rows.map(r=>({kind:r.content_kind,id:r.content_id})),
+          items:items.rows.filter(r=>r.content_id!==WUHAN_EXAM_CONTENT_ID||wuhanOwned).map(r=>({kind:r.content_kind,id:r.content_id})),
           wuhanExam:{owned:wuhanOwned,enforced:wuhanEnforced,buyUrl:WUHAN_EXAM_BUY_PAGE},
         },
         math:{plan:effectivePlan({kind:"parent",accountId:user.id,grants:plans})},
