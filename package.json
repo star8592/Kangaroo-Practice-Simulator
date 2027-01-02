@@ -22,7 +22,7 @@
     "admin:create": "tsx scripts/create_admin.ts",
     "test:smoke": "python3 scripts/smoke_test.py",
     "test:brand": "python3 scripts/brand_audit.py",
-    "prebuild": "npm run test:rights && python3 scripts/brand_audit.py && npm run test:math-curriculum",
+    "prebuild": "npm run test:rights && python3 scripts/brand_audit.py && npm run test:math-curriculum && npm run test:math-portal",
     "test:maa": "tsx scripts/test_maa_scoring.ts",
     "test:maa-library": "python3 scripts/validate_maa_library.py",
     "test:competition-identity": "python3 scripts/test_competition_identity.py",
@@ -166,7 +166,8 @@
     "test:xhs-virtual-coupon": "node scripts/test_xhs_virtual_coupon_contract.mjs",
     "test:xhs-activation-route": "node scripts/test_xhs_activation_route.mjs",
     "test:activation-vault": "tsx scripts/test_activation_vault.ts",
-    "test:commerce-runtime-install": "python3 scripts/test_commerce_runtime_install.py"
+    "test:commerce-runtime-install": "python3 scripts/test_commerce_runtime_install.py",
+    "test:math-portal": "python3 scripts/test_math_portal_contract.py"
   },
   "dependencies": {
     "next": "16.4.5",

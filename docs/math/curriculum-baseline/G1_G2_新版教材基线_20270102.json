@@ -1,0 +1,260 @@
+{
+  "status": "provisional_pending_official_book_and_local_adoption_verification",
+  "edition": "人教版2022课标修订教材",
+  "sources": [
+    "https://www.wuhan.gov.cn/hdjl/rdhy/202608/t20260831_2841257.shtml",
+    "https://gudao.games/math/",
+    "https://www.yeyulingfeng.com/a/1326520.html",
+    "https://11aike.com/textbooks/pep/"
+  ],
+  "books": {
+    "G1S1": [
+      {
+        "id": "G1S1-01",
+        "title": "数学游戏",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S1-02",
+        "title": "5以内数的认识和加、减法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S1-03",
+        "title": "6～10的认识和加、减法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S1-04",
+        "title": "认识立体图形",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S1-05",
+        "title": "11～20的认识",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S1-06",
+        "title": "20以内的进位加法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S1-07",
+        "title": "复习与关联",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      }
+    ],
+    "G1S2": [
+      {
+        "id": "G1S2-01",
+        "title": "认识平面图形",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S2-02",
+        "title": "20以内的退位减法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S2-03",
+        "title": "100以内数的认识",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S2-04",
+        "title": "100以内的口算加、减法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S2-05",
+        "title": "100以内的笔算加、减法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S2-06",
+        "title": "数量间的加减关系",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S2-07",
+        "title": "欢乐购物街",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G1S2-08",
+        "title": "复习与关联",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      }
+    ],
+    "G2S1": [
+      {
+        "id": "G2S1-01",
+        "title": "分类与整理",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S1-02",
+        "title": "1～6的表内乘法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S1-03",
+        "title": "1～6的表内除法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S1-04",
+        "title": "校园小导游",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S1-05",
+        "title": "厘米和米",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S1-06",
+        "title": "身体上的尺子",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S1-07",
+        "title": "7～9的表内乘、除法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S1-08",
+        "title": "复习与关联",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      }
+    ],
+    "G2S2": [
+      {
+        "id": "G2S2-01",
+        "title": "时间在哪里",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S2-02",
+        "title": "有余数的除法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S2-03",
+        "title": "数量间的乘除关系",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S2-04",
+        "title": "万以内数的认识",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S2-05",
+        "title": "万以内的加法和减法",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S2-06",
+        "title": "数学连环画",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      },
+      {
+        "id": "G2S2-07",
+        "title": "复习与关联",
+        "school_track": "required_mapping",
+        "combined_track": "required_mapping",
+        "olympiad_track": "prerequisite_reference",
+        "verified_exam_ids": []
+      }
+    ]
+  }
+}

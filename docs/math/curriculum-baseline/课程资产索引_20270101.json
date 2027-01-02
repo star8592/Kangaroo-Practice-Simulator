@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "assets": [
+    {
+      "path": "V0.4/G2_L07_画图推理_学生讲义作业测评_V0.4.docx",
+      "bytes": 7947,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G2_L07_画图推理_学生讲义作业测评_V0.4.html",
+      "bytes": 3437,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G2_L07_画图推理_学生讲义作业测评_V0.4.odt",
+      "bytes": 9615,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G2_L07_画图推理_学生讲义作业测评_V0.4.pdf",
+      "bytes": 132193,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G2_L07_画图推理_教师用书测评诊断_V0.4.docx",
+      "bytes": 9350,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G2_L07_画图推理_教师用书测评诊断_V0.4.html",
+      "bytes": 4264,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G2_L07_画图推理_教师用书测评诊断_V0.4.odt",
+      "bytes": 10431,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G2_L07_画图推理_教师用书测评诊断_V0.4.pdf",
+      "bytes": 177301,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G3_L03_假设分组综合提高_学生讲义作业测评_V0.4.docx",
+      "bytes": 8166,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G3_L03_假设分组综合提高_学生讲义作业测评_V0.4.html",
+      "bytes": 3645,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G3_L03_假设分组综合提高_学生讲义作业测评_V0.4.odt",
+      "bytes": 9764,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G3_L03_假设分组综合提高_学生讲义作业测评_V0.4.pdf",
+      "bytes": 147953,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G3_L03_假设分组综合提高_教师用书测评诊断_V0.4.docx",
+      "bytes": 9585,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G3_L03_假设分组综合提高_教师用书测评诊断_V0.4.html",
+      "bytes": 4472,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G3_L03_假设分组综合提高_教师用书测评诊断_V0.4.odt",
+      "bytes": 10595,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.4/G3_L03_假设分组综合提高_教师用书测评诊断_V0.4.pdf",
+      "bytes": 191868,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G2_L02_奇与偶_学生讲义作业测评_V0.5.docx",
+      "bytes": 7829,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G2_L02_奇与偶_学生讲义作业测评_V0.5.html",
+      "bytes": 3102,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G2_L02_奇与偶_学生讲义作业测评_V0.5.odt",
+      "bytes": 9489,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G2_L02_奇与偶_学生讲义作业测评_V0.5.pdf",
+      "bytes": 133235,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G2_L02_奇与偶_教师用书测评诊断_V0.5.docx",
+      "bytes": 9036,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G2_L02_奇与偶_教师用书测评诊断_V0.5.html",
+      "bytes": 3558,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G2_L02_奇与偶_教师用书测评诊断_V0.5.odt",
+      "bytes": 10116,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G2_L02_奇与偶_教师用书测评诊断_V0.5.pdf",
+      "bytes": 169596,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G3_L23_基本盈亏_学生讲义作业测评_V0.5.docx",
+      "bytes": 7816,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G3_L23_基本盈亏_学生讲义作业测评_V0.5.html",
+      "bytes": 2911,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G3_L23_基本盈亏_学生讲义作业测评_V0.5.odt",
+      "bytes": 9477,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G3_L23_基本盈亏_学生讲义作业测评_V0.5.pdf",
+      "bytes": 126522,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G3_L23_基本盈亏_教师用书测评诊断_V0.5.docx",
+      "bytes": 9019,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G3_L23_基本盈亏_教师用书测评诊断_V0.5.html",
+      "bytes": 3386,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G3_L23_基本盈亏_教师用书测评诊断_V0.5.odt",
+      "bytes": 10097,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.5/G3_L23_基本盈亏_教师用书测评诊断_V0.5.pdf",
+      "bytes": 160430,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G2_L04_有趣的乘法_学生讲义作业测评_V0.6.docx",
+      "bytes": 7828,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G2_L04_有趣的乘法_学生讲义作业测评_V0.6.html",
+      "bytes": 3058,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G2_L04_有趣的乘法_学生讲义作业测评_V0.6.odt",
+      "bytes": 9512,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G2_L04_有趣的乘法_学生讲义作业测评_V0.6.pdf",
+      "bytes": 136061,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G2_L04_有趣的乘法_教师用书测评诊断_V0.6.docx",
+      "bytes": 9212,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G2_L04_有趣的乘法_教师用书测评诊断_V0.6.html",
+      "bytes": 3843,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G2_L04_有趣的乘法_教师用书测评诊断_V0.6.odt",
+      "bytes": 10301,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G2_L04_有趣的乘法_教师用书测评诊断_V0.6.pdf",
+      "bytes": 177949,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G3_L20_等差数列初步_学生讲义作业测评_V0.6.docx",
+      "bytes": 7792,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G3_L20_等差数列初步_学生讲义作业测评_V0.6.html",
+      "bytes": 3080,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G3_L20_等差数列初步_学生讲义作业测评_V0.6.odt",
+      "bytes": 9380,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G3_L20_等差数列初步_学生讲义作业测评_V0.6.pdf",
+      "bytes": 132120,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G3_L20_等差数列初步_教师用书测评诊断_V0.6.docx",
+      "bytes": 9192,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G3_L20_等差数列初步_教师用书测评诊断_V0.6.html",
+      "bytes": 3865,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G3_L20_等差数列初步_教师用书测评诊断_V0.6.odt",
+      "bytes": 10185,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/G3_L20_等差数列初步_教师用书测评诊断_V0.6.pdf",
+      "bytes": 176908,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/新诚成小学数学入班诊断测评_试行V0.1.docx",
+      "bytes": 8282,
+      "format": "docx",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/新诚成小学数学入班诊断测评_试行V0.1.html",
+      "bytes": 3562,
+      "format": "html",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/新诚成小学数学入班诊断测评_试行V0.1.odt",
+      "bytes": 9729,
+      "format": "odt",
+      "status": "existing_unreviewed"
+    },
+    {
+      "path": "V0.6/新诚成小学数学入班诊断测评_试行V0.1.pdf",
+      "bytes": 172453,
+      "format": "pdf",
+      "status": "existing_unreviewed"
+    }
+  ],
+  "school_papers_by_grade": {
+    "初中九年级": 49,
+    "小学六年级": 111,
+    "高中高二": 3
+  },
+  "question_verification": {
+    "pending": 992
+  },
+  "production_policy": {
+    "tracks": [
+      "school",
+      "school_olympiad",
+      "olympiad"
+    ],
+    "source_policy": "recent Wuhan exams preferred; classics allowed",
+    "unverified_questions": "not eligible as verified exam content"
+  }
+}

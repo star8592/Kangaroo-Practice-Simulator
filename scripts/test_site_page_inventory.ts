@@ -108,8 +108,9 @@ for(const privatePrefix of ["/admin","/student","/account","/parent","/report","
 for(const business of PRIMARY_BUSINESS_NAV){
  assert.equal(byRoute.get(business.href)?.parent,"/","Primary navigation lacks home as parent");
 }
-assert.ok(read("src/app/math/page.tsx").includes("index:false"),
-  "Classroom staging page must not be indexed on career website");
+assert.ok(read("src/app/math/page.tsx").includes('canonical:"/math"') &&
+  !read("src/app/math/page.tsx").includes("index:false"),
+  "The mathematics education portal must be a public indexable canonical route");
 for(const mathHub of ["/assessments","/competitions","/resources","/math-practice","/events","/exam-planner"]){
  assert.ok(!sitemap.includes('"'+mathHub+'"'),"School math portal leaked into career sitemap: "+mathHub);
 }
