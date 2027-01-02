@@ -54,6 +54,9 @@ async function run(){
   assert.equal((await guard()).status,401);
   assert.equal((await guard(owner.id)).status,403);
   // The exact, fixed WH01 public full simulation bypasses paid rights only.
+  delete process.env.SOCTHINK_WUHAN_FULL_TRIAL_ENABLED;
+  assert.equal((await billingMe(request(undefined,freeFull))).status,401);
+  process.env.SOCTHINK_WUHAN_FULL_TRIAL_ENABLED="1";
   assert.equal((await billingMe(request(undefined,freeFull))).status,204);
   assert.equal((await billingMe(request(stranger.id,freeFull))).status,204);
   for(const unsafe of [

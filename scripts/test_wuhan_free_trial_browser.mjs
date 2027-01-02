@@ -24,8 +24,8 @@ try {
   let launchError
   for(let attempt=0;attempt<3&&!page;attempt++){
     try{
-      browser=await chromium.launch({headless:true,executablePath:'/usr/bin/google-chrome',timeout:60000,
-        args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote']})
+      browser=await chromium.launch({headless:true,...(process.env.CI?{}:{executablePath:'/usr/bin/google-chrome'}),timeout:60000,
+        args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']})
       page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1})
     }catch(error){
       launchError=error
