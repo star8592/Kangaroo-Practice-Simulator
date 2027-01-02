@@ -1,0 +1,23 @@
+'use strict'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const page = fs.readFileSync('src/app/assessments/english-speaking/wuhan-buyout/page.tsx', 'utf8')
+const home = fs.readFileSync('src/components/SocthinkPortal.tsx', 'utf8')
+const css = fs.readFileSync('src/app/assessments/english-speaking/english-speaking.module.css', 'utf8')
+const full = page.indexOf('data-testid="wuhan-full-free-exam"')
+const quick = page.indexOf('data-testid="wuhan-four-type-trial"')
+const activation = page.indexOf('href="/activation"')
+const checkout = page.indexOf('<NativeCheckoutPanel')
+assert(full >= 0, 'full free exam CTA missing')
+assert(quick > full, 'four-type trial must be a separate second CTA')
+assert(activation > quick, 'activation entry must be visible after free entry choices')
+assert(checkout > activation, 'all free and activation entries must appear before checkout')
+assert(page.includes('data-testid="wuhan-activation-entry"'))
+assert(page.includes('微信登录后体验，无需付款'), 'free trial must state WeChat login is required but no payment is required')
+assert(home.includes('data-testid="home-wuhan-full-free"'))
+assert(home.includes('data-testid="home-wuhan-four-type"'))
+assert(home.includes('data-testid="home-wuhan-product"'))
+assert(home.includes('/activation')===false, 'homepage should route users through the Wuhan product page for activation')
+assert(css.includes('.freeExamChoices') && css.includes('.activationEntry'))
+assert(css.includes('@media(max-width:650px)'), 'entry cards must stack on mobile')
+console.log('WUHAN_DUAL_FREE_ENTRY_AND_ACTIVATION=PASS home_and_buy_page=true')

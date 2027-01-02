@@ -23,6 +23,8 @@ pub enum CommerceError {
     RefundOrderMismatch,
     TestCodeExpired,
     TestCodeAccountMismatch,
+    GiftCodeAccountMismatch,
+    GiftCodeRevoked,
     CorruptCode,
 }
 impl From<sqlx::Error> for CommerceError {
@@ -483,6 +485,219 @@ impl CommerceStore {
             .await?;
         tx.commit().await?;
         Ok(Some((entitlement_id, false, expires_at)))
+    }
+
+    pub async fn issue_gift_code(
+        &self,
+        vault: &CodeVault,
+        product_id: &str,
+        actor_id: &str,
+        key_version: i32,
+    ) -> Result<(String, String), CommerceError> {
+        if actor_id.trim().is_empty() || actor_id.len() > 200 || key_version < 1 {
+            return Err(CommerceError::InvalidBatch);
+        }
+        let mut tx = self.pool.begin().await?;
+        let snapshot = load_sale_snapshot(&mut tx, product_id).await?;
+        if snapshot.content_kind != "exam" {
+            return Err(CommerceError::InvalidProduct);
+        }
+        snapshot.verify_resource()?;
+        let code_id = new_id("gac")?;
+        let (plain, sealed) = vault
+            .issue_with_version(&code_id, key_version)
+            .map_err(|_| CommerceError::CorruptCode)?;
+        sqlx::query(
+            "INSERT INTO commerce_activation_gift_codes(id,product_id,created_by,lookup_digest,sealed_code,key_version,content_kind,content_id,title_snapshot,resource_sha256,resource_size_bytes,resource_file_name,resource_mime_type) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)"
+        )
+        .bind(&code_id)
+        .bind(product_id)
+        .bind(actor_id)
+        .bind(sealed.lookup.to_vec())
+        .bind(&sealed.ciphertext)
+        .bind(key_version)
+        .bind(&snapshot.content_kind)
+        .bind(&snapshot.content_id)
+        .bind(&snapshot.title)
+        .bind(&snapshot.resource_sha256)
+        .bind(snapshot.resource_size_bytes)
+        .bind(&snapshot.resource_file_name)
+        .bind(&snapshot.resource_mime_type)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("INSERT INTO billing_access_audit(actor_id,capability,resource_key,decision,policy_version) VALUES($1,'commerce.activation.gift.issue',$2,'zero_revenue_gift_code','commerce-gift-v1')")
+            .bind(actor_id)
+            .bind(&code_id)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok((code_id, plain))
+    }
+
+    /// Gift-code redemption binds the first authenticated account permanently.
+    /// It writes only to billing_gift_item_entitlements, never billing_orders.
+    pub async fn redeem_gift_code(
+        &self,
+        vault: &CodeVault,
+        code: &str,
+        authenticated_parent_id: &str,
+    ) -> Result<Option<(String, bool)>, CommerceError> {
+        if authenticated_parent_id.trim().is_empty() {
+            return Err(CommerceError::InvalidCode);
+        }
+        let digests = vault
+            .lookup_all(code)
+            .map_err(|_| CommerceError::InvalidCode)?;
+        let digest_bytes: Vec<Vec<u8>> = digests.iter().map(|d| d.to_vec()).collect();
+        let mut tx = self.pool.begin().await?;
+        let row = sqlx::query(
+            "SELECT id,product_id,lookup_digest,sealed_code,key_version,content_kind,content_id,title_snapshot,resource_sha256,resource_size_bytes,resource_file_name,resource_mime_type,state,redeemed_by_parent_id FROM commerce_activation_gift_codes WHERE lookup_digest=ANY($1::bytea[]) FOR UPDATE"
+        )
+        .bind(digest_bytes)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(row) = row else {
+            tx.rollback().await?;
+            return Ok(None);
+        };
+        let id: String = row.try_get("id")?;
+        let bound_parent: Option<String> = row.try_get("redeemed_by_parent_id")?;
+        if bound_parent
+            .as_deref()
+            .is_some_and(|p| p != authenticated_parent_id)
+        {
+            return Err(CommerceError::GiftCodeAccountMismatch);
+        }
+        let state: String = row.try_get("state")?;
+        if state == "redeemed" {
+            let existing = sqlx::query(
+                "SELECT id,revoked_at IS NULL AS active FROM billing_gift_item_entitlements WHERE source_gift_code_id=$1"
+            )
+            .bind(&id)
+            .fetch_optional(&mut *tx)
+            .await?;
+            let Some(existing) = existing else {
+                return Err(CommerceError::CorruptCode);
+            };
+            if !existing.try_get::<bool, _>("active")? {
+                return Err(CommerceError::GiftCodeRevoked);
+            }
+            let entitlement_id: String = existing.try_get("id")?;
+            tx.commit().await?;
+            return Ok(Some((entitlement_id, true)));
+        }
+        if state == "revoked" {
+            return Err(CommerceError::GiftCodeRevoked);
+        }
+        if state != "issued" {
+            return Err(CommerceError::AlreadyUsed);
+        }
+        let sealed = sealed_from_bytes(row.try_get("lookup_digest")?, row.try_get("sealed_code")?)?;
+        let key_version: i32 = row.try_get("key_version")?;
+        let recovered = vault
+            .recover_with_version(&id, &sealed, key_version)
+            .map_err(|_| CommerceError::CorruptCode)?;
+        if recovered != code.to_ascii_lowercase() {
+            return Err(CommerceError::InvalidCode);
+        }
+        let product_id: String = row.try_get("product_id")?;
+        let content_kind: String = row.try_get("content_kind")?;
+        if content_kind != "exam" {
+            return Err(CommerceError::InvalidProduct);
+        }
+        let content_id: String = row.try_get("content_id")?;
+        let title: String = row.try_get("title_snapshot")?;
+        let resource_sha256: Option<String> = row.try_get("resource_sha256")?;
+        let resource_size_bytes: Option<i64> = row.try_get("resource_size_bytes")?;
+        let resource_file_name: Option<String> = row.try_get("resource_file_name")?;
+        let resource_mime_type: Option<String> = row.try_get("resource_mime_type")?;
+        let approval = sqlx::query(
+            "SELECT rights_approved,delivery_verified,access_restricted FROM billing_products WHERE id=$1 FOR SHARE"
+        )
+        .bind(&product_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(CommerceError::InvalidProduct)?;
+        if !approval.try_get::<bool, _>("rights_approved")?
+            || !approval.try_get::<bool, _>("delivery_verified")?
+            || !approval.try_get::<bool, _>("access_restricted")?
+        {
+            return Err(CommerceError::InvalidProduct);
+        }
+        let snapshot = SaleSnapshot {
+            price_minor: 0,
+            currency: "CNY".to_string(),
+            content_kind: content_kind.clone(),
+            content_id: content_id.clone(),
+            title,
+            resource_sha256: resource_sha256.clone(),
+            resource_size_bytes,
+            resource_file_name: resource_file_name.clone(),
+            resource_mime_type: resource_mime_type.clone(),
+        };
+        snapshot.verify_resource()?;
+        let entitlement_id = new_id("gent")?;
+        sqlx::query(
+            "INSERT INTO billing_gift_item_entitlements(id,payer_parent_id,source_gift_code_id,content_kind,content_id) VALUES($1,$2,$3,$4,$5)"
+        )
+        .bind(&entitlement_id)
+        .bind(authenticated_parent_id)
+        .bind(&id)
+        .bind(&content_kind)
+        .bind(&content_id)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("UPDATE commerce_activation_gift_codes SET state='redeemed',redeemed_by_parent_id=$2,redeemed_at=now() WHERE id=$1 AND state='issued'")
+            .bind(&id)
+            .bind(authenticated_parent_id)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("INSERT INTO billing_access_audit(actor_id,capability,resource_key,decision,policy_version) VALUES($1,'commerce.activation.gift.redeem',$2,'permanent_gift_entitlement_granted','commerce-gift-v1')")
+            .bind(authenticated_parent_id)
+            .bind(&id)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(Some((entitlement_id, false)))
+    }
+
+    /// Revokes an admin-issued gift code and its permanent entitlement.
+    /// A reason is mandatory and audited; this never mutates paid orders.
+    pub async fn revoke_gift_code(
+        &self,
+        code_id: &str,
+        actor_id: &str,
+        reason: &str,
+    ) -> Result<bool, CommerceError> {
+        if code_id.trim().is_empty()
+            || code_id.len() > 200
+            || actor_id.trim().is_empty()
+            || actor_id.len() > 200
+            || reason.trim().is_empty()
+            || reason.len() > 500
+        {
+            return Err(CommerceError::InvalidCode);
+        }
+        let mut tx = self.pool.begin().await?;
+        let row =
+            sqlx::query("SELECT state FROM commerce_activation_gift_codes WHERE id=$1 FOR UPDATE")
+                .bind(code_id)
+                .fetch_optional(&mut *tx)
+                .await?
+                .ok_or(CommerceError::InvalidCode)?;
+        let state: String = row.try_get("state")?;
+        if state == "revoked" {
+            tx.commit().await?;
+            return Ok(false);
+        }
+        sqlx::query("UPDATE billing_gift_item_entitlements SET revoked_at=now() WHERE source_gift_code_id=$1 AND revoked_at IS NULL")
+            .bind(code_id).execute(&mut *tx).await?;
+        sqlx::query("UPDATE commerce_activation_gift_codes SET state='revoked',revoked_at=now() WHERE id=$1 AND state IN ('issued','redeemed')")
+            .bind(code_id).execute(&mut *tx).await?;
+        sqlx::query("INSERT INTO billing_access_audit(actor_id,capability,resource_key,decision,policy_version) VALUES($1,'commerce.activation.gift.revoke',$2,$3,'commerce-gift-v1')")
+            .bind(actor_id).bind(code_id).bind(format!("reason={reason}")).execute(&mut *tx).await?;
+        tx.commit().await?;
+        Ok(true)
     }
 
     /// Issues exactly one code for a verified external sales-channel order.

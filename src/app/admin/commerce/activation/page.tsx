@@ -2,6 +2,7 @@ import {cookies} from "next/headers";
 import Link from "next/link";
 import {redirect} from "next/navigation";
 import {platformAdminPrincipal} from "@/lib/platform-admin-principal";
+import GiftWorkbench from "./gift-workbench";
 import ActivationWorkbench from "./workbench";
 
 export const dynamic="force-dynamic";
@@ -20,6 +21,7 @@ export default async function ActivationAdminPage({searchParams}:{searchParams:P
         ?<Link href="/admin/commerce/activation" className="inline-flex text-sm font-semibold text-blue-700 underline underline-offset-4">← 返回卡密签发</Link>
         :<Link href="/admin/commerce/activation?view=refund" className="inline-flex text-sm font-semibold text-blue-700 underline underline-offset-4">前往退款与权益撤销 →</Link>}
     </header>
+    {mode==="issue"&&process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED==="1"&&<GiftWorkbench/>}
     <ActivationWorkbench mode={mode} testEnabled={process.env.SOCTHINK_ACTIVATION_TEST_ENABLED==="1"}/>
   </div>;
 }

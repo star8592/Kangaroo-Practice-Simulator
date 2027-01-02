@@ -10,7 +10,7 @@ import {startPaidCareerSession,getPaidCareerSessionAvailability,claimPaidCareerR
  finishPaidCareerRound,restoreUnservedCareerSession,CareerCreditsRequired,CareerSessionUnavailable,CareerRoundUnavailable}
  from "../src/lib/career-service-ledger";
 import { billingPool,closeBillingPoolForTests,createBillingOrder,
-  settleVerifiedOrder,refundVerifiedOrder,consumeUsage,verifiedGrantsForParent,hasVerifiedItemEntitlement,hasTemporaryTestItemEntitlement,
+  settleVerifiedOrder,refundVerifiedOrder,consumeUsage,verifiedGrantsForParent,hasVerifiedItemEntitlement,hasTemporaryTestItemEntitlement,hasGiftItemEntitlement,
   verifiedParentsForStudent,linkVerifiedFamilyMember,closeVerifiedNativeOrder,BillingConflictError,
   
   BillingQuotaExceededError,recordVerifiedNativeNotification,
@@ -84,6 +84,8 @@ async function run() {
   await db.query(fs.readFileSync("ops/db/022_activation_order_evidence.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/023_admin_test_activation_codes.sql","utf8"));
   await db.query(fs.readFileSync("ops/db/023_admin_test_activation_codes.sql","utf8"));
+  await db.query(fs.readFileSync("ops/db/024_gift_activation_codes.sql","utf8"));
+  await db.query(fs.readFileSync("ops/db/024_gift_activation_codes.sql","utf8"));
   const commerceRoleAccess=await db.query<{read:boolean;insert:boolean;update:boolean;erase:boolean}>(
     "SELECT has_table_privilege('socthink_billing','commerce_activation_batches','SELECT') AS read,"+
     "has_table_privilege('socthink_billing','commerce_activation_batches','INSERT') AS insert,"+
@@ -98,6 +100,14 @@ async function run() {
     "has_table_privilege('socthink_billing','billing_test_item_entitlements','INSERT') AS grant_insert,"+
     "has_table_privilege('socthink_billing','billing_test_item_entitlements','UPDATE') AS grant_update");
   assert.deepEqual(testRoleAccess.rows[0],{read:true,insert:true,update:true,grant_read:true,grant_insert:true,grant_update:true});
+  const giftRoleAccess=await db.query<{read:boolean;insert:boolean;update:boolean;grant_read:boolean;grant_insert:boolean;grant_update:boolean}>(
+    "SELECT has_table_privilege('socthink_billing','commerce_activation_gift_codes','SELECT') AS read,"+
+    "has_table_privilege('socthink_billing','commerce_activation_gift_codes','INSERT') AS insert,"+
+    "has_table_privilege('socthink_billing','commerce_activation_gift_codes','UPDATE') AS update,"+
+    "has_table_privilege('socthink_billing','billing_gift_item_entitlements','SELECT') AS grant_read,"+
+    "has_table_privilege('socthink_billing','billing_gift_item_entitlements','INSERT') AS grant_insert,"+
+    "has_table_privilege('socthink_billing','billing_gift_item_entitlements','UPDATE') AS grant_update");
+  assert.deepEqual(giftRoleAccess.rows[0],{read:true,insert:true,update:true,grant_read:true,grant_insert:true,grant_update:true});
   const orgRoleAccess=await db.query<{
     read:boolean;insert:boolean;update:boolean;erase:boolean}>(
     "SELECT has_table_privilege('socthink_billing','billing_organization_entitlements','SELECT') AS read,"+
@@ -113,7 +123,7 @@ async function run() {
   await assert.rejects(()=>createBillingOrder("par_noconsent","plus_month","wechat_native"),
     BillingConflictError);
   // The caller uses a throwaway database; no production fixture or customer data.
-  await db.query("TRUNCATE billing_test_item_entitlements,commerce_activation_test_codes,billing_usage_events,billing_usage_buckets,billing_family_links,billing_item_entitlements,billing_entitlements,billing_payment_events,billing_orders,billing_products,billing_resource_assets RESTART IDENTITY CASCADE");
+  await db.query("TRUNCATE billing_gift_item_entitlements,commerce_activation_gift_codes,billing_test_item_entitlements,commerce_activation_test_codes,billing_usage_events,billing_usage_buckets,billing_family_links,billing_item_entitlements,billing_entitlements,billing_payment_events,billing_orders,billing_products,billing_resource_assets RESTART IDENTITY CASCADE");
   assert.equal((await downloadResource(authed(owner.id),target)).status,403);
   assert.equal((await downloadResource(new NextRequest(downloadUrl,{headers:{
     ...Object.fromEntries(authed(owner.id).headers.entries()),
@@ -795,6 +805,67 @@ async function run() {
   assert.equal(await hasTemporaryTestItemEntitlement(owner.id,"exam","activation_issue_fixture_content"),false,
     "temporary test entitlement must stop granting access after expiry");
   console.log("ADMIN_TEST_ACTIVATION=PASS (account-bound; no billing order; expires after 60 minutes)");
+  // Permanent, zero-revenue gift path: first redemption binds the account.
+  process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED="1";
+  const {POST:issueGiftCode}=await import("../src/app/api/admin/commerce/issue-gift-code/route");
+  const giftIssueRequest=()=>new NextRequest("http://localhost:3000/api/admin/commerce/issue-gift-code",{
+    method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
+      "host":"localhost:3000","sec-fetch-site":"same-origin","cookie":SESSION_COOKIE+"="+adminToken},
+    body:JSON.stringify({productId:issueProduct})});
+  const giftIssue=await issueGiftCode(giftIssueRequest());
+  assert.equal(giftIssue.status,201);
+  const giftBody=await giftIssue.json() as {ok:boolean;code:string;codeId:string};
+  assert.equal(giftBody.ok,true);
+  assert.match(giftBody.code,/^[a-f0-9]{32}$/);
+  assert.match(giftBody.codeId,/^gac_[a-f0-9]{32}$/);
+  const giftOrdersBefore=await db.query<{n:string}>("SELECT count(*)::text AS n FROM billing_orders WHERE payer_parent_id=$1 AND product_id=$2",[owner.id,issueProduct]);
+  const giftRedeem=await redeemActivation(redeemTest(owner.id,giftBody.code));
+  assert.equal(giftRedeem.status,200);
+  const giftRedeemBody=await giftRedeem.json() as {ok:boolean;giftMode:boolean;orderId:string;alreadyRedeemed:boolean};
+  assert.equal(giftRedeemBody.ok,true);
+  assert.equal(giftRedeemBody.giftMode,true);
+  assert.match(giftRedeemBody.orderId,/^gent_[a-f0-9]{32}$/);
+  assert.equal(await hasVerifiedItemEntitlement(owner.id,"exam","activation_issue_fixture_content"),false);
+  assert.equal(await hasGiftItemEntitlement(owner.id,"exam","activation_issue_fixture_content"),true);
+  assert.equal(await canOpenItemExam("activation_issue_fixture_content",owner.id),true);
+  assert.equal(await canOpenItemExam("activation_issue_fixture_content",stranger.id),false);
+  const wrongGiftAccount=await redeemActivation(redeemTest(stranger.id,giftBody.code));
+  assert.equal(wrongGiftAccount.status,403);
+  assert.equal((await wrongGiftAccount.json() as {error:string}).error,"GIFT_CODE_ACCOUNT_MISMATCH");
+  process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED="0";
+  assert.equal(await canOpenItemExam("activation_issue_fixture_content",owner.id),true,"pausing new gift codes must not revoke existing access");
+  process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED="1";
+  const giftReplay=await redeemActivation(redeemTest(owner.id,giftBody.code));
+  assert.equal(giftReplay.status,200);
+  assert.equal((await giftReplay.json() as {alreadyRedeemed:boolean}).alreadyRedeemed,true);
+  const giftOrdersAfter=await db.query<{n:string}>("SELECT count(*)::text AS n FROM billing_orders WHERE payer_parent_id=$1 AND product_id=$2",[owner.id,issueProduct]);
+  assert.equal(giftOrdersAfter.rows[0].n,giftOrdersBefore.rows[0].n,"gift redemption must not create revenue orders");
+  process.env.SOCTHINK_ACTIVATION_REVOCATION_ENABLED="1";
+  const {POST:revokeGift}=await import("../src/app/api/admin/commerce/revoke-gift-code/route");
+  const giftRevokeRequest=(reason:string)=>new NextRequest("http://localhost:3000/api/admin/commerce/revoke-gift-code",{
+    method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000",
+      "host":"localhost:3000","sec-fetch-site":"same-origin","cookie":SESSION_COOKIE+"="+adminToken},
+    body:JSON.stringify({codeId:giftBody.codeId,reason})});
+  assert.equal((await revokeGift(giftRevokeRequest("test gift revoke"))).status,200);
+  assert.equal(await hasGiftItemEntitlement(owner.id,"exam","activation_issue_fixture_content"),false);
+  const revokedGift=await redeemActivation(redeemTest(owner.id,giftBody.code));
+  assert.equal(revokedGift.status,410);
+  assert.equal((await revokedGift.json() as {error:string}).error,"CODE_REVOKED");
+  assert.equal((await revokeGift(giftRevokeRequest("test gift revoke"))).status,200);
+  await db.query("DELETE FROM billing_gift_item_entitlements WHERE source_gift_code_id=$1",[giftBody.codeId]);
+  await db.query("DELETE FROM commerce_activation_gift_codes WHERE id=$1",[giftBody.codeId]);
+  // Simultaneous first redemption by two different authenticated accounts.
+  const raceIssue=await issueGiftCode(giftIssueRequest());
+  assert.equal(raceIssue.status,201);
+  const raceCode=await raceIssue.json() as {code:string;codeId:string};
+  const competing=await Promise.all([owner.id,stranger.id].map(id=>redeemActivation(redeemTest(id,raceCode.code))));
+  assert.deepEqual(competing.map(r=>r.status).sort(),[200,403]);
+  const winner=competing[0].status===200?owner.id:stranger.id;
+  const raceRows=await db.query<{payer_parent_id:string}>("SELECT payer_parent_id FROM billing_gift_item_entitlements WHERE source_gift_code_id=$1",[raceCode.codeId]);
+  assert.deepEqual(raceRows.rows,[{payer_parent_id:winner}]);
+  await db.query("DELETE FROM billing_gift_item_entitlements WHERE source_gift_code_id=$1",[raceCode.codeId]);
+  await db.query("DELETE FROM commerce_activation_gift_codes WHERE id=$1",[raceCode.codeId]);
+  console.log("ADMIN_GIFT_ACTIVATION=PASS (first-account-binding; concurrent-single-winner; permanent; replay-safe; no revenue; revocable)");
   const firstIssue=await issueActivationCode(issueRequest(issuePayload));
   assert.equal(firstIssue.status,201);
   const firstBody=await firstIssue.json() as {code:string;codeId:string;replayed:boolean};

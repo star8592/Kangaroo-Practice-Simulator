@@ -62,6 +62,9 @@ jobs:
       - name: Organization-seat backup invocation regression
         run: python3 scripts/test_billing_org_installer.py
 
+      - name: Install Chromium for public browser smoke
+        run: npx playwright install --with-deps chromium
+
       - name: Public quality gate
         run: npm run verify:public
 
@@ -179,6 +182,7 @@ jobs:
           export SOCTHINK_ACTIVATION_REDEMPTION_ENABLED=1
           export SOCTHINK_ACTIVATION_REVOCATION_ENABLED=1
           export SOCTHINK_ACTIVATION_TEST_ENABLED=1
+          export SOCTHINK_ACTIVATION_GIFT_ENABLED=1
           nohup backend/socthink-core/target/debug/socthink-commerce-api >"$RUNNER_TEMP/rust-commerce-api.log" 2>&1 &
           for i in $(seq 1 40); do
             if curl -fsS http://127.0.0.1:37872/internal/commerce/healthz; then break; fi

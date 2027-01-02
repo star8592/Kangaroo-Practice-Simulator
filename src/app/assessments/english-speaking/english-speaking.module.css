@@ -11,3 +11,28 @@
 @media(max-width:450px){.page{padding:17px 12px 48px}.hero{padding:24px 19px}.hero p:not(.eyebrow){font-size:15px}.heroLinks{flex-direction:column}.journey,.card,.quick,.retrain{padding:19px}.steps span{font-size:12px;padding:11px 8px}}
 
 .wuhanSubheading{margin:24px 0 12px;font-size:21px}.wuhanDrills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.wuhanDrills .card{padding:16px;gap:7px}.wuhanDrills h3{font-size:19px}.wuhanSchedule{margin-top:20px;border-top:1px solid #d9e9d8;padding-top:15px}.wuhanSchedule summary{font-weight:750;cursor:pointer}.wuhanSchedule .steps{margin:12px 0}.sessionGroup{font-size:13px;line-height:1.9;border:1px solid #dce9dc;background:#fff;padding:12px;border-radius:10px}.wuhanSchedule a{color:#176446;font-weight:700}@media(max-width:800px){.wuhanDrills{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:360px){.wuhanDrills{grid-template-columns:1fr}}
+
+.freeTrial{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:0 0 23px;padding:17px 19px;border:1px solid #b9d9c2;border-radius:14px;background:#fff}
+.freeTrial h2{margin:0 0 6px;font-size:19px;color:#1b5d3e}
+.freeTrial p{margin:0;color:#536959;font-size:14px;line-height:1.65}
+.freeTrial a{display:flex;align-items:center;justify-content:center;flex-shrink:0;min-height:44px;padding:10px 20px;border-radius:10px;background:#176b4b;color:#fff;text-decoration:none;font-weight:800}
+@media(max-width:600px){.freeTrial{align-items:stretch;flex-direction:column}.freeTrial a{width:100%}}
+
+/* Keep the free try-out directly beside the commercial action. */
+.purchaseActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.purchaseActions>span{font-size:13px;color:#536959}.buyAction,.trialAction{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 17px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:800}.buyAction{background:#176b4b;color:#fff}.trialAction{border:1px solid #176b4b;background:#fff;color:#176b4b}.checkoutHeading{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}.checkoutHeading h2{margin:0}.checkoutHeading .trialAction{margin:0}@media(max-width:600px){.purchaseActions{align-items:stretch;flex-direction:column}.purchaseActions>*{width:100%;text-align:center;box-sizing:border-box}.checkoutHeading{align-items:stretch;flex-direction:column}.checkoutHeading .trialAction{width:100%;box-sizing:border-box}}
+
+/* Wuhan page: keep the two free exam paths and card activation visible before checkout. */
+.freeExamChoices{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin:24px 0 14px}
+.freeExamPrimary,.freeExamSecondary{min-width:0;padding:23px;border:1px solid #cfe2d2;border-radius:16px;background:#f2f8f1;display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.freeExamPrimary{background:#eaf5e9;border-color:#a9cfb2}
+.freeExamTag{font-size:12px;font-weight:800;letter-spacing:.03em;color:#32704a}
+.freeExamPrimary h2,.freeExamSecondary h2{margin:0;font-size:23px;color:#183d2d}
+.freeExamPrimary p,.freeExamSecondary p{margin:0 0 5px;color:#52685a;font-size:14px;line-height:1.7}
+.freeExamPrimary a,.freeExamSecondary a,.activationEntry a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 17px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:800}
+.freeExamPrimary a{background:#176b4b;color:#fff}
+.freeExamSecondary a{border:1px solid #176b4b;background:#fff;color:#176b4b}
+.activationEntry{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 24px;padding:17px 20px;border:1px solid #dce5dc;border-radius:14px;background:#fff}
+.activationEntry h2{margin:0 0 5px;font-size:18px;color:#20392c}
+.activationEntry p{margin:0;color:#586b5e;font-size:13px;line-height:1.6}
+.activationEntry a{flex-shrink:0;background:#20392c;color:#fff}
+@media(max-width:650px){.freeExamChoices{grid-template-columns:1fr}.freeExamPrimary,.freeExamSecondary{padding:19px}.activationEntry{align-items:stretch;flex-direction:column;padding:17px}.activationEntry a{width:100%;box-sizing:border-box}}

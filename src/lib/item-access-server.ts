@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PARENT_SESSION_COOKIE, parentFromSessionToken } from "./parent-auth";
-import { billingConfigured, billingPool, hasVerifiedItemEntitlement, hasTemporaryTestItemEntitlement } from "./billing-ledger";
+import { billingConfigured, billingPool, hasVerifiedItemEntitlement, hasTemporaryTestItemEntitlement, hasGiftItemEntitlement } from "./billing-ledger";
 
 /**
  * Server-side exam item gate. Existing exams remain free to an authenticated
@@ -33,6 +33,7 @@ export async function canOpenItemExam(examId: string, verifiedBuyerId: string | 
   if (!res.rows[0]?.restricted) return true;
   if(verifiedBuyerId===null)return false;
   if(await hasVerifiedItemEntitlement(verifiedBuyerId,"exam",examId))return true;
+  if(await hasGiftItemEntitlement(verifiedBuyerId,"exam",examId))return true;
   return hasTemporaryTestItemEntitlement(verifiedBuyerId,"exam",examId);
 }
 

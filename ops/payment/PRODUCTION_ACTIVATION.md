@@ -223,3 +223,5 @@ The Nginx candidate now uses a named redirect location so the 401/403 auth gate 
 - 测试兑换写入 `commerce_activation_test_codes` 与 `billing_test_item_entitlements`，不创建 `billing_orders`、不产生 paid 状态、不计入营收/订单数。
 - 测试权益仅在有效期内通过统一 `hasVerifiedItemEntitlement` 访问检查；不会被视为已付款购买，仍允许用户走正常付费购买流程。
 - 测试卡和临时权益到期后自动失效；生产默认关闭，启用测试时仍需保留独立审计与 HMAC 内部调用。
+
+- 生产迁移由 PostgreSQL 数据库所有者执行；业务服务账号不授予 `public` Schema 的 CREATE 权限。迁移后再核验 `socthink_billing` 对新表的 SELECT/INSERT/UPDATE 权限。

@@ -30,6 +30,7 @@ async function run(){
     ...(originalUri?{"x-socthink-exam-original-uri":originalUri}:{}),
   }});
   const guard=(id?:string,paper="wuhan-2027")=>billingMe(request(id,"/english/pronunciation/app/exam-simulator?paper="+paper));
+  const freeFull="/english/pronunciation/app/exam-simulator?paper=wuhan-2027&mode=simulation&edition=city&version=W2&set=WH01&access=full-trial";
   const consent={policyVersion:DIGITAL_SALES_POLICY_VERSION,acceptedAt:new Date()};
   const make=()=>createBillingOrder(owner.id,WUHAN_EXAM_PRODUCT_ID,"wechat_native",consent);
   const owned=async(id?:string)=>{
@@ -52,6 +53,19 @@ async function run(){
     "Wuhan purchase must not activate global item sales");
   assert.equal((await guard()).status,401);
   assert.equal((await guard(owner.id)).status,403);
+  // The exact, fixed WH01 public full simulation bypasses paid rights only.
+  delete process.env.SOCTHINK_WUHAN_FULL_TRIAL_ENABLED;
+  assert.equal((await billingMe(request(undefined,freeFull))).status,401);
+  process.env.SOCTHINK_WUHAN_FULL_TRIAL_ENABLED="1";
+  assert.equal((await billingMe(request(undefined,freeFull))).status,204);
+  assert.equal((await billingMe(request(stranger.id,freeFull))).status,204);
+  for(const unsafe of [
+    freeFull+"&extra=1",
+    freeFull.replace("set=WH01","set=WH02"),
+    freeFull.replace("mode=simulation","mode=practice"),
+    freeFull.replace("access=full-trial","access=full-trial&access=full-trial"),
+  ]) assert.equal((await billingMe(request(undefined,unsafe))).status,401,
+    "non-canonical free trial query must remain behind the paid gate");
   assert.equal((await guard(undefined,"beijing-2026")).status,204);
   const order=await make();
   assert.equal(order.priceMinor,WUHAN_EXAM_PRICE_MINOR);

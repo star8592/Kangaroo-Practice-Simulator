@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 const route=readFileSync("src/app/api/activation/redeem/route.ts","utf8");
 for(const term of [
   '(process.env.SOCTHINK_ACTIVATION_REDEMPTION_ENABLED!=="1"&&',
-  'SOCTHINK_ACTIVATION_TEST_ENABLED!=="1")',
+  'SOCTHINK_ACTIVATION_TEST_ENABLED!=="1"&&process.env.SOCTHINK_ACTIVATION_GIFT_ENABLED!=="1")',
   'parentFromSessionToken',
   'PARENT_SESSION_COOKIE',
   'proxyCommerceRust',

@@ -1,4 +1,4 @@
-import {isWuhanExamReserved,wuhanProductSaleReady} from "./wuhan-exam-commerce";
+import {isWuhanExamReserved,wuhanProductSaleReady,isWuhanExamItem,wuhanInventoryCycleOpen} from "./wuhan-exam-commerce";
 import crypto from "node:crypto";
 import { Pool, type PoolClient } from "pg";
 import type { AccessGrant } from "./access-policy";
@@ -543,6 +543,27 @@ export async function hasTemporaryTestItemEntitlement(
       SELECT 1 FROM billing_test_item_entitlements t
       WHERE t.payer_parent_id=$1 AND t.content_kind='exam' AND t.content_id=$2
         AND t.revoked_at IS NULL AND t.expires_at>now()
+    ) AS active`,[buyerId,contentId]);
+  return r.rows[0]?.active===true;
+}
+/** Schema capability, independent of the switch that pauses new gift issuance. */
+export async function giftEntitlementSchemaAvailable():Promise<boolean>{
+  const r=await billingPool().query<{available:boolean}>("SELECT to_regclass('billing_gift_item_entitlements') IS NOT NULL AS available");
+  return r.rows[0]?.available===true;
+}
+export async function hasGiftItemEntitlement(
+  buyerId:string,contentKind:"exam",contentId:string,
+):Promise<boolean>{
+  if(!/^par_[a-zA-Z0-9_]+$/.test(buyerId) || contentKind!=="exam" ||
+     !contentId || contentId.length>200)
+    throw new BillingConflictError("Invalid gift entitlement lookup");
+  if(isWuhanExamItem(contentKind,contentId)&&!wuhanInventoryCycleOpen())return false;
+  if(!await giftEntitlementSchemaAvailable())return false;
+  const r=await billingPool().query<{active:boolean}>(`
+    SELECT EXISTS (
+      SELECT 1 FROM billing_gift_item_entitlements t
+      WHERE t.payer_parent_id=$1 AND t.content_kind='exam' AND t.content_id=$2
+        AND t.revoked_at IS NULL
     ) AS active`,[buyerId,contentId]);
   return r.rows[0]?.active===true;
 }
